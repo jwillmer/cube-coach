@@ -12,7 +12,7 @@ export default defineConfig({
     // opens offline. The relay and MCP endpoints are live data and never go through the cache.
     VitePWA({
       registerType: 'autoUpdate',
-      injectRegister: 'script',
+      injectRegister: false, // registered from src/web/main.tsx (auto-reload on update)
       includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'icon.svg'],
       manifest: {
         id: '/',
