@@ -93,11 +93,12 @@
     },
     "fun": {
       "title": "Pretty patterns",
-      "intro": "Just for fun: patterns that look great on a cube. Each one starts at the pattern and the steps undo it back to solved. Play it backwards to make the pattern yourself.",
+      "intro": "Just for fun: patterns that look great on a cube. Start with a solved cube and the steps show you how to make the pattern.",
       "tips": [
-        "Step backwards from the end to see how the pattern is made."
+        "Start from a solved cube, or the pattern will come out messy.",
+        "To get back to solved, play the steps backwards (or ask the solver)."
       ],
-      "goal": "Done when the cube is solved again."
+      "goal": "Done when your cube shows the pattern."
     }
   },
   "notation": {
@@ -645,59 +646,81 @@
     },
     "fun/checkerboard": {
       "name": "Checkerboard",
-      "description": "Every side looks like a chess board. Made with three middle-layer half turns: M2 E2 S2.",
+      "description": "Every side looks like a chess board. Just three middle-layer half turns from a solved cube.",
       "steps": [
         {
-          "title": "Undo S2",
-          "explain": "Turn the middle layer between front and back twice."
+          "title": "M2 — middle slice twice",
+          "explain": "Turn the middle layer between left and right twice (M2). Four sides get a stripe of the opposite colour."
         },
         {
-          "title": "Undo E2",
-          "explain": "Turn the middle layer between top and bottom twice."
+          "title": "E2 — equator twice",
+          "explain": "Turn the middle layer between top and bottom twice (E2). Front and back are chess boards already; left and right get a stripe across."
         },
         {
-          "title": "Undo M2",
-          "explain": "Turn the middle layer between left and right twice. Solved again."
+          "title": "S2 — standing slice twice",
+          "explain": "Turn the middle layer between front and back twice (S2). Every side is a chess board. Play it again to undo it."
+        }
+      ]
+    },
+    "fun/six-spots": {
+      "name": "Six spots",
+      "description": "Every side gets one spot in the middle, in a different colour from the rest of the side.",
+      "steps": [
+        {
+          "title": "Top one way, bottom the other",
+          "explain": "Turn the top clockwise and the bottom counter-clockwise (U D'). Each side now has a stripe across the middle."
+        },
+        {
+          "title": "Right and left",
+          "explain": "Same idea on the sides: right clockwise, left counter-clockwise (R L')."
+        },
+        {
+          "title": "Front and back",
+          "explain": "Front clockwise, back counter-clockwise (F B'). It looks messy — one more step."
+        },
+        {
+          "title": "Top and bottom again",
+          "explain": "U D' once more. Every centre is now a spot on a plain side."
         }
       ]
     },
     "fun/cube-in-cube": {
       "name": "Cube in a cube",
-      "description": "A small cube seems to sit in the corner of the big one.",
+      "description": "A small cube seems to sit in the corner of the big one. Fifteen moves from a solved cube.",
       "steps": [
         {
-          "title": "Undo, part 1",
-          "explain": "The first five moves of undoing the pattern."
+          "title": "Moves 1 to 5",
+          "explain": "Nothing to see yet — just follow the moves carefully."
         },
         {
-          "title": "Undo, part 2",
-          "explain": "Five more moves."
+          "title": "Moves 6 to 10",
+          "explain": "Keep going. It still looks like a scramble."
         },
         {
-          "title": "Undo, part 3",
-          "explain": "The last five moves bring the cube back to solved."
+          "title": "Moves 11 to 15",
+          "explain": "The last five moves. Look at the front-right-top corner: a little cube inside the big one."
         }
       ]
     },
     "fun/superflip": {
       "name": "Superflip",
-      "description": "Every edge is in its spot but flipped. A famous position: it needs at least 20 moves to solve.",
+      "description": "Every edge is in its spot but flipped. A famous position: it takes at least 20 moves to make, and 20 to undo.",
       "steps": [
         {
-          "title": "Undo, part 1",
-          "explain": "The first five of the twenty moves."
+          "title": "Moves 1 to 5",
+          "explain": "The first five of twenty moves. Go slowly — one slip and the pattern won't come out."
         },
         {
-          "title": "Undo, part 2",
-          "explain": "Moves 6 to 10."
+          "title": "Moves 6 to 10",
+          "explain": "A quarter done. It looks like a random scramble for now."
         },
         {
-          "title": "Undo, part 3",
-          "explain": "Moves 11 to 15."
+          "title": "Moves 11 to 15",
+          "explain": "Halfway and more. Keep counting."
         },
         {
-          "title": "Undo, part 4",
-          "explain": "The last five moves. Every edge is back the right way round."
+          "title": "Moves 16 to 20",
+          "explain": "The last five. Every edge sits in its place, flipped the wrong way round. The same 20 moves undo it."
         }
       ]
     }

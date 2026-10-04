@@ -31,6 +31,7 @@ import type { CubeViewHandle, ViewPreset } from '../cube3d/types';
 import { KEYS, loadStored, saveStored } from '../storage';
 import { usePatterns } from './patterns';
 import { useSettings } from './settings';
+import { trackIndex } from './track';
 import type { CubeApi, CubeApiV2, CubeTarget, Mode, PlayerState } from './types';
 
 /** Milliseconds per quarter turn at speed 1. Half turns take 1.5×. */
@@ -178,7 +179,7 @@ function loadInitial(): StoredCube {
     example: SOLVED,
     skeleton: v1?.skeleton ?? false,
     pinned: v1?.pinned ?? [],
-    mode: 'learn',
+    mode: 'mycube', // first visit: start straight away with your own cube
     patternsTarget: 'example',
     viewLocked: DEFAULT_LOCK,
   };
@@ -310,17 +311,14 @@ export function CubeProvider({ children }: { children: ReactNode }) {
   };
 
   /**
-   * Player index after a free move on `key`: one ahead if the cube now shows the next pattern
-   * position, one back if it shows the previous one (undo), otherwise unchanged (= detached).
+   * Player index after a free move on `key`: the nearest pattern position the cube now shows
+   * (next move, undo, U2 for "U U", back from a detour), otherwise unchanged (= detached).
    */
   const indexAfterFreeMove = (key: CubeTarget, move: string): number => {
     const l = loadedRef.current;
     const { cubes: c, index: i } = planned.current;
     if (!l || l.on !== key) return i;
-    const next = applyMoves(c[key], [move]);
-    if (l.states[i + 1] === next) return i + 1;
-    if (i > 0 && l.states[i - 1] === next) return i - 1;
-    return i;
+    return trackIndex(l.states, i, applyMoves(c[key], [move]));
   };
 
   const freeMove = useCallback(

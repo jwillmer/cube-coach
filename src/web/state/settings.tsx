@@ -1,8 +1,9 @@
 // Settings: colour scheme, animation speed, relay link code. Persisted in localStorage.
+// The language itself is kept by i18n (src/web/i18n); here the default colour names follow it.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { z } from 'zod';
 import { FACES, type Face } from '@shared/cube';
-import i18n from '../i18n';
+import i18n, { LANGUAGES } from '../i18n';
 import { KEYS, loadStored, saveStored } from '../storage';
 import type { ColourScheme, Settings, SettingsApi } from './types';
 
@@ -85,6 +86,33 @@ const TO_BOTTOM: Record<Face, Record<Face, Face>> = {
 };
 
 /** Re-map the scheme so the colour now on `face` becomes the start colour (on D). */
+/** The palette colour a sticker colour comes from (custom colours have none). */
+function colourKeyOf(hex: string): ColourKey | undefined {
+  const h = hex.toLowerCase();
+  const keys = Object.keys(HEX) as ColourKey[];
+  return keys.find((k) => HEX[k] === h) ?? keys.find((k) => NEON_HEX[k] === h);
+}
+
+/**
+ * Colour names the user never edited (they still read as the default name of their colour in
+ * any language) are renamed into `lang`. Edited names stay as they are.
+ */
+export function namesForLanguage(scheme: ColourScheme, lang: string): ColourScheme {
+  let names: Record<Face, string> | null = null;
+  for (const face of FACES) {
+    const key = colourKeyOf(scheme.colours[face]);
+    if (!key) continue;
+    const current = scheme.names[face].trim().toLowerCase();
+    const isDefault = LANGUAGES.some(
+      (l) => String(i18n.getResource(l.code, 'shell', `colourNames.${key}`) ?? '').toLowerCase() === current,
+    );
+    if (!isDefault) continue;
+    const name = i18n.t(`colourNames.${key}`, { ns: 'shell', lng: lang });
+    if (name !== scheme.names[face]) (names ??= { ...scheme.names })[face] = name;
+  }
+  return names ? { ...scheme, names } : scheme;
+}
+
 export function withStartFace(scheme: ColourScheme, face: Face): ColourScheme {
   const map = TO_BOTTOM[face];
   const colours = {} as Record<Face, string>;
@@ -129,8 +157,22 @@ const SettingsContext = createContext<SettingsApi | null>(null);
 export function SettingsProvider({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useState<Settings>(() => {
     const loaded = loadStored<Settings | null>(KEYS.settings, SettingsSchema, null);
-    return loaded ?? defaults();
+    return loaded ? { ...loaded, scheme: namesForLanguage(loaded.scheme, i18n.language) } : defaults();
   });
+
+  // Language switch: default colour names follow, and texts depending on resolveText refresh.
+  const [lang, setLang] = useState(i18n.language);
+  useEffect(() => {
+    const onChange = (l: string) => {
+      setLang(l);
+      setSettings((s) => {
+        const scheme = namesForLanguage(s.scheme, l);
+        return scheme === s.scheme ? s : { ...s, scheme };
+      });
+    };
+    i18n.on('languageChanged', onChange);
+    return () => i18n.off('languageChanged', onChange);
+  }, []);
 
   useEffect(() => {
     saveStored(KEYS.settings, settings);
@@ -150,7 +192,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const { names } = settings.scheme;
   const resolveText = useCallback(
     (text: string) => text.replaceAll('{start}', names.D).replaceAll('{last}', names.U),
-    [names],
+    // `lang`: a new function on a language switch, so memoised texts (stage, pattern) are redone.
+    [names, lang],
   );
 
   const api = useMemo<SettingsApi>(

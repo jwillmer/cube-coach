@@ -1,0 +1,63 @@
+{
+  "title": "Koppla in din AI",
+  "intro": "Koppla en AI-assistent, till exempel Claude, till den här sidan. Den kan titta på din kub, förklara nästa steg med enkla ord och skicka en lektion som du kan spela här, steg för steg. Varje drag den skickar kontrolleras först, så den kan inte lära dig fel drag.",
+  "withoutAi": "Du behöver ingen AI: allt på sidan fungerar utan.",
+  "status": {
+    "label": "Anslutning",
+    "off": "Inte ansluten — länkkoden är ogiltig",
+    "connecting": "Ansluter…",
+    "connected": "Klar — din AI når den här sidan",
+    "unavailable": "Inte tillgängligt på den här webbplatsen"
+  },
+  "unavailable": "AI-anslutningen finns inte på den här servern. Resten av Cube Coach fungerar som vanligt.",
+  "address": {
+    "label": "Din AI-adress",
+    "help": "Ge adressen till din AI en gång. Den innehåller din länkkod, så du behöver aldrig skriva koden i en chatt."
+  },
+  "copy": "Kopiera",
+  "copied": "Kopierat!",
+  "copyFailed": "Kunde inte kopiera — markera texten och kopiera den för hand.",
+  "link": {
+    "label": "Länkkod",
+    "help": "Sidor med samma länkkod är kopplade till varandra. Skriv samma kod på mobilen och datorn: fråga AI:n på datorn och titta på lektionen i mobilen.",
+    "invalid": "Använd 6 till 32 tecken: små bokstäver, siffror och \"-\".",
+    "save": "Använd koden",
+    "random": "Ny slumpkod",
+    "privacy": "Alla som känner till din länkkod kan skicka saker till din sida, så dela den inte offentligt. Inget om dig sparas på servern."
+  },
+  "setup": {
+    "title": "Så kopplar du in",
+    "desktopTitle": "Claude Desktop eller claude.ai",
+    "desktop1": "Öppna Inställningar → Kopplingar.",
+    "desktop2": "Välj \"Lägg till anpassad koppling\".",
+    "desktop3": "Ge den ett namn, till exempel Cube Coach, och klistra in din AI-adress.",
+    "desktop4": "Starta en ny chatt och fråga om din kub.",
+    "codeTitle": "Claude Code (terminal)",
+    "code1": "Kör det här kommandot en gång:",
+    "code2": "Starta sedan Claude Code och fråga om din kub.",
+    "otherTitle": "Andra AI-appar",
+    "other": "Alla appar som stöder MCP över HTTP kan använda samma adress."
+  },
+  "tools": {
+    "title": "Det här kan din AI göra",
+    "get_state": "Titta på din kub, med dina egna färgnamn, och se vilket steg som kommer härnäst.",
+    "set_state": "Ställa in en position på din kub.",
+    "apply_moves": "Vrida din kub.",
+    "solve_beginner": "Räkna ut lösningen med nybörjarmetoden, etapp för etapp.",
+    "find_pattern": "Hitta det inbyggda mönstret som passar din kub just nu.",
+    "verify": "Kontrollera att några drag verkligen gör det de ska.",
+    "publish_pattern": "Skicka en lektion som du spelar här; den sparas under AI-mönster.",
+    "set_focus": "Markera bitarna den pratar om."
+  },
+  "example": {
+    "title": "Prova att fråga",
+    "prompt": "Titta på min kub och lär mig nästa steg."
+  },
+  "question": {
+    "title": "Kopiera en fråga till din AI",
+    "help": "Kopierar en färdig fråga om din kub som du kan klistra in i chatten med din AI.",
+    "button": "Kopiera fråga till din AI",
+    "text": "Använd Cube Coach-verktygen (länkkod {{link}}). Titta på min kub och lär mig nästa steg i nybörjarmetoden i små steg, med enkla ord och mina färgnamn, och skicka sedan lektionen till min sida. Svara på svenska.",
+    "textPattern": "Använd Cube Coach-verktygen (länkkod {{link}}). Jag jobbar med \"{{pattern}}\". Titta på min kub och förklara det här fallet för mig i små steg, med enkla ord och mina färgnamn, och skicka sedan lektionen till min sida. Svara på svenska."
+  }
+}

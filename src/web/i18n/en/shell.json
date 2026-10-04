@@ -4,6 +4,7 @@
   "loading": "Getting the cube ready…",
   "header": {
     "legend": "Move legend",
+    "help": "Help",
     "settings": "Settings",
     "undo": "Undo last turn",
     "redo": "Redo turn",
@@ -15,7 +16,19 @@
   },
   "moveBar": {
     "label": "Turn a layer",
-    "turn": "Turn {{move}}"
+    "turn": "Turn {{move}}",
+    "modifiers": "Turn the other way or twice",
+    "prime": "Other way (') — next face turns anticlockwise",
+    "twice": "Twice (2) — next face turns a half turn",
+    "hint": "Tap ' or 2 first to turn a side the other way or twice.",
+    "hintPrime": "Now tap a side: it turns the other way.",
+    "hintTwice": "Now tap a side: it turns twice.",
+    "more": "More",
+    "less": "Less",
+    "extraLabel": "Middle layers and whole-cube turns",
+    "keyTurn": "{{move}} — press {{key}} · Shift+{{key}} = {{prime}} · 2 then {{key}} = {{twice}}",
+    "keyPrime": "Press ' (or hold Shift)",
+    "keyTwice": "Press 2"
   },
   "colourNames": {
     "white": "white",
@@ -38,6 +51,13 @@
   "legend": {
     "title": "Moves",
     "intro": "Each letter turns one layer. Hold a letter (or hover it) to see that layer light up on the cube.",
+    "read": {
+      "letter": "A letter is a side (R = right), turned clockwise as you look at that side.",
+      "prime": "' means the other way (anticlockwise).",
+      "double": "2 means turn it twice."
+    },
+    "more": "More moves",
+    "moreHint": "Not needed for the beginner method",
     "holdHint": "Press and hold a move to see it on the cube.",
     "modifiers": "Modifiers",
     "plain": "A letter on its own turns that layer a quarter turn clockwise, as if you were looking straight at that face.",
@@ -89,7 +109,37 @@
     "bodyWhite": "White",
     "bodyCustom": "Other",
     "startTag": "first layer",
-    "lastTag": "last layer"
+    "lastTag": "last layer",
+    "picker": {
+      "trigger": "{{label}}, now {{hex}}. Change it",
+      "bodyLabel": "Colour of the plastic",
+      "common": "Common cube colours",
+      "swatch": "{{colour}} ({{label}})",
+      "hex": "Colour code (hex)",
+      "hexInvalid": "Use a code like #ff7a1a: a # and six digits or letters a to f.",
+      "done": "Done",
+      "alike": "This looks a lot like {{other}}. Two faces that look alike make the cube hard to read.",
+      "swatches": {
+        "white": "White",
+        "yellow": "Yellow",
+        "red": "Red",
+        "orange": "Orange",
+        "blue": "Blue",
+        "green": "Green",
+        "lime": "Lime green",
+        "neonYellow": "Neon yellow",
+        "neonOrange": "Neon orange",
+        "pink": "Pink",
+        "purple": "Purple",
+        "cyan": "Cyan",
+        "sky": "Sky blue",
+        "magenta": "Magenta",
+        "black": "Black",
+        "jetBlack": "Jet black",
+        "smoke": "Smoky dark",
+        "grey": "Grey"
+      }
+    }
   },
   "import": {
     "notJson": "That is not a pattern file (it could not be read as JSON).",
@@ -119,7 +169,61 @@
     },
     "skeletonOn": "Show all pieces",
     "skeletonOff": "Skeleton view: fade everything except the pieces that matter",
-    "presetsLabel": "Preset views"
+    "presetsLabel": "Preset views",
+    "tip": {
+      "lock": "Lock: every drag turns a layer",
+      "unlock": "Unlock: drag beside the cube to look around",
+      "skeletonOff": "See-through: fade all but the pieces that matter",
+      "skeletonOn": "Show all pieces again"
+    },
+    "hint": {
+      "lock": "Lock: every drag turns a layer",
+      "skeleton": "See-through: fade the other pieces",
+      "presets": "Cubes: look from right, left or below",
+      "dismiss": "Got it, hide this tip"
+    }
+  },
+  "help": {
+    "title": "Help",
+    "close": "Close help",
+    "modes": {
+      "title": "Three ways to use Cube Coach",
+      "learn": "a step-by-step course from scrambled to solved.",
+      "patterns": "watch short examples, as often as you like.",
+      "mycube": "copy your real cube and see its next step."
+    },
+    "hold": {
+      "title": "How to hold your cube",
+      "body": "Hold it with the {start} centre on the bottom and {last} on top, like the cube on screen. Keep it that way while you solve; every move counts on it."
+    },
+    "moves": {
+      "title": "How to read moves",
+      "body": "A letter is a side (U top, D bottom, L left, R right, F front, B back) turned clockwise. ' means the other way, 2 means twice.",
+      "showAll": "Show all moves"
+    },
+    "turning": {
+      "title": "Turning and looking around",
+      "drag": "Drag across a layer of the cube to turn it.",
+      "look": "Drag beside the cube to turn the view and look around.",
+      "lock": "The lock makes every drag turn a layer, so the view stays put.",
+      "skeleton": "See-through fades all but the pieces that matter.",
+      "presets": "The cube buttons show the cube from the right, left or below."
+    },
+    "stuck": {
+      "title": "Stuck on your cube?",
+      "body": "\"What's wrong with your cube?\" in Patterns and My cube asks what you see and shows how to fix it.",
+      "button": "Find help for my cube"
+    },
+    "ai": {
+      "title": "Connect your AI",
+      "body": "Optional: connect your own AI assistant, and it can show moves and patterns right here on the page.",
+      "button": "Connect your AI"
+    }
+  },
+  "no3d": {
+    "top": "Your cube from the front and top",
+    "bottom": "Your cube from the front and bottom",
+    "message": "This browser can't show the 3D cube (WebGL is turned off or not supported), so here is a flat picture. The move buttons still work. Turning on hardware acceleration in the browser settings brings the 3D cube back."
   },
   "settings": {
     "version": "Version {{version}}",
@@ -129,41 +233,40 @@
     "colours": "Colours",
     "legend": "Legend",
     "mine": "My recordings",
-    "connect": "Connect your AI"
+    "connect": "Connect your AI",
+    "language": "Language",
+    "languageHint": "Changes all texts in the app."
   },
   "mycube": {
-    "title": "Your cube",
-    "hint": "Set it to match your real cube, then follow the next step.",
+    "title": "My cube",
+    "hint": "Make it match the cube in your hand, then follow the next step.",
+    "copyingHint": "Copying the cube in your hand. Your next step shows up again once you're done.",
     "next": {
-      "button": "What's next?",
-      "again": "Check again",
+      "title": "What's next?",
       "stage": "Next: {{stage}}",
       "firstStep": "First step: {{title}}",
       "stepsLeft_one": "This stage has {{count}} step.",
       "stepsLeft_other": "This stage has {{count}} steps.",
-      "showMe": "Show me on my cube",
-      "solved": "Your cube is solved 🎉",
-      "solvedHint": "Scramble it and try again, or pick a pattern to watch.",
-      "invalid": "This isn't a cube position that can be solved: {{reason}} Check the colours in Set up.",
-      "failed": "Could not work out the next step: {{reason}}",
-      "changed": "Your cube changed since you asked. Ask again for a fresh hint."
+      "moves": "Moves of the first step",
+      "showMe": "Show me how",
+      "solved": "Your cube is solved — well done!",
+      "solvedHint": "Mix it up and solve it again, or copy the cube in your hand.",
+      "scramble": "Scramble it",
+      "scrambling": "Scrambling…",
+      "copy": "Copy your real cube",
+      "invalid": "This isn't a cube position that can be solved: {{reason}} Copy your real cube again to fix it.",
+      "failed": "Couldn't work out the next step: {{reason}}",
+      "learn": "New to the cube? Learn it step by step →"
     },
     "setup": {
       "title": "Set up",
       "hint": "Copy your real cube side by side — or scramble or reset it."
     },
-    "guide": {
-      "label": "Following: {{stage}}",
-      "step": "Step {{n}} of {{total}}",
-      "moves": "Moves of this step",
-      "prev": "Back one move",
-      "next": "Next move",
-      "play": "Play",
-      "pause": "Pause",
-      "stop": "Stop",
-      "detached": "Your cube no longer matches this step.",
-      "restart": "Restart this step",
-      "done": "Stage done! Ask what's next for the next stage."
+    "player": {
+      "back": "Back to your cube",
+      "notice": "Follow along on your real cube, one move at a time.",
+      "whatsNext": "What's next?",
+      "name": "Your next step"
     }
   },
   "install": {

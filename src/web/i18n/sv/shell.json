@@ -1,0 +1,338 @@
+{
+  "appName": "Cube Coach",
+  "tagline": "Lär dig kuben, ett lager i taget",
+  "loading": "Gör i ordning kuben…",
+  "header": {
+    "legend": "Dragförklaring",
+    "help": "Hjälp",
+    "settings": "Inställningar",
+    "undo": "Ångra senaste vridning",
+    "redo": "Gör om vridning",
+    "resetView": "Återställ vyn"
+  },
+  "sheet": {
+    "title": "Kontroller",
+    "description": "Dra handtaget uppåt för mer plats, nedåt för att se mer av kuben."
+  },
+  "moveBar": {
+    "label": "Vrid ett lager",
+    "turn": "Vrid {{move}}",
+    "modifiers": "Vrid åt andra hållet eller två gånger",
+    "prime": "Andra hållet (') — nästa sida vrids moturs",
+    "twice": "Två gånger (2) — nästa sida vrids ett halvt varv",
+    "hint": "Tryck först på ' eller 2 för att vrida en sida åt andra hållet eller två gånger.",
+    "hintPrime": "Tryck nu på en sida: den vrids åt andra hållet.",
+    "hintTwice": "Tryck nu på en sida: den vrids två gånger.",
+    "more": "Mer",
+    "less": "Mindre",
+    "extraLabel": "Mittlager och vridningar av hela kuben",
+    "keyTurn": "{{move}} — tryck {{key}} · Skift+{{key}} = {{prime}} · 2 och sedan {{key}} = {{twice}}",
+    "keyPrime": "Tryck ' (eller håll ned Skift)",
+    "keyTwice": "Tryck 2"
+  },
+  "colourNames": {
+    "white": "vit",
+    "yellow": "gul",
+    "green": "grön",
+    "blue": "blå",
+    "red": "röd",
+    "orange": "orange",
+    "purple": "lila",
+    "pink": "rosa"
+  },
+  "faces": {
+    "U": "Upp",
+    "D": "Ner",
+    "F": "Fram",
+    "B": "Bak",
+    "R": "Höger",
+    "L": "Vänster"
+  },
+  "legend": {
+    "title": "Drag",
+    "intro": "Varje bokstav vrider ett lager. Håll in en bokstav (eller för musen över den) så lyser lagret upp på kuben.",
+    "read": {
+      "letter": "En bokstav är en sida (R = höger) som vrids medurs när du tittar på den sidan.",
+      "prime": "' betyder åt andra hållet (moturs).",
+      "double": "2 betyder att du vrider två gånger."
+    },
+    "more": "Fler drag",
+    "moreHint": "Behövs inte för nybörjarmetoden",
+    "holdHint": "Håll in ett drag för att se det på kuben.",
+    "modifiers": "Tillägg",
+    "plain": "En bokstav ensam vrider lagret ett kvarts varv medurs, som om du tittade rakt på den sidan.",
+    "keys": "Tangentbord",
+    "keyFor": "tangent {{key}}",
+    "shortcuts": {
+      "undo": "Ångra",
+      "redo": "Gör om",
+      "play": "Spela / pausa",
+      "move": "Ett drag bakåt / framåt",
+      "step": "Ett steg bakåt / framåt"
+    }
+  },
+  "setup": {
+    "title": "Gör som din riktiga kub",
+    "intro": "Vrid kuben, skriv en blandning eller måla bitarna så att det ser ut som kuben i din hand.",
+    "scrambleLabel": "Blandning",
+    "scramblePlaceholder": "t.ex. R U R' U'",
+    "applyScramble": "Blanda från löst",
+    "randomScramble": "Slumpa blandning",
+    "scrambling": "Blandar…",
+    "resetSolved": "Återställ till löst",
+    "empty": "Skriv in några drag först.",
+    "share": "Kopiera länk till kuben",
+    "copied": "Länken är kopierad",
+    "copyFailed": "Kunde inte kopiera. Här är länken:",
+    "speed": "Animeringshastighet",
+    "speedValue": "{{value}}×",
+    "otherWays": "Andra sätt att ställa in",
+    "otherWaysHint": "Skriv en blandning, slumpa, återställ eller dela."
+  },
+  "colours": {
+    "title": "Din kubs färger",
+    "intro": "Få skärmen att se ut som kuben i din hand.",
+    "preset": "Utgå från",
+    "presets": {
+      "standard": "Standard",
+      "japanese": "Japansk",
+      "neon": "Neon på svart",
+      "custom": "Egen"
+    },
+    "start": "Färg för första lagret",
+    "startHint": "Du bygger första lagret med den här färgen. Den sitter underst. Motsatt färg, {{last}}, hamnar överst.",
+    "faceRow": "{{face}}",
+    "colourPicker": "Färg för sidan {{face}}",
+    "namePicker": "Namn på färgen för {{face}}",
+    "body": "Plastens färg",
+    "bodyBlack": "Svart",
+    "bodyWhite": "Vit",
+    "bodyCustom": "Annan",
+    "startTag": "första lagret",
+    "lastTag": "sista lagret",
+    "picker": {
+      "trigger": "{{label}}, nu {{hex}}. Ändra",
+      "bodyLabel": "Plastens färg",
+      "common": "Vanliga kubfärger",
+      "swatch": "{{colour}} ({{label}})",
+      "hex": "Färgkod (hex)",
+      "hexInvalid": "Använd en kod som #ff7a1a: ett # och sex siffror eller bokstäver a till f.",
+      "done": "Klar",
+      "alike": "Den här liknar {{other}} mycket. Två sidor som ser likadana ut gör kuben svår att läsa.",
+      "swatches": {
+        "white": "Vit",
+        "yellow": "Gul",
+        "red": "Röd",
+        "orange": "Orange",
+        "blue": "Blå",
+        "green": "Grön",
+        "lime": "Limegrön",
+        "neonYellow": "Neongul",
+        "neonOrange": "Neonorange",
+        "pink": "Rosa",
+        "purple": "Lila",
+        "cyan": "Cyan",
+        "sky": "Himmelsblå",
+        "magenta": "Magenta",
+        "black": "Svart",
+        "jetBlack": "Kolsvart",
+        "smoke": "Rökmörk",
+        "grey": "Grå"
+      }
+    }
+  },
+  "import": {
+    "notJson": "Det är ingen mönsterfil (den gick inte att läsa som JSON).",
+    "noPatterns": "Inga mönster hittades i filen.",
+    "badFormat": "\"{{name}}\" hoppades över: {{reason}}",
+    "notVerified": "\"{{name}}\" hoppades över eftersom det inte fungerar: {{reason}}"
+  },
+  "panelError": {
+    "title": "Den här delen av sidan fick ett problem.",
+    "body": "Kuben och de andra lägena fungerar fortfarande. Försök igen eller byt till ett annat läge.",
+    "retry": "Försök igen"
+  },
+  "modes": {
+    "label": "Vad vill du göra?",
+    "learn": "Lär dig",
+    "patterns": "Mönster",
+    "mycube": "Min kub"
+  },
+  "view": {
+    "label": "Vykontroller",
+    "lock": "Lås vyn (bara lagervridningar)",
+    "unlock": "Lås upp vyn (dra bredvid kuben för att se dig omkring)",
+    "presets": {
+      "front-right": "Titta framifrån och från höger",
+      "front-left": "Titta framifrån och från vänster",
+      "below": "Titta underifrån"
+    },
+    "skeletonOn": "Visa alla bitar",
+    "skeletonOff": "Genomskinlig: tona ner allt utom bitarna som spelar roll",
+    "presetsLabel": "Färdiga vyer",
+    "tip": {
+      "lock": "Lås: varje drag vrider ett lager",
+      "unlock": "Lås upp: dra bredvid kuben för att se dig omkring",
+      "skeletonOff": "Genomskinlig: tona ner allt utom bitarna som spelar roll",
+      "skeletonOn": "Visa alla bitar igen"
+    },
+    "hint": {
+      "lock": "Lås: varje drag vrider ett lager",
+      "skeleton": "Genomskinlig: tona ner de andra bitarna",
+      "presets": "Kuberna: titta från höger, vänster eller underifrån",
+      "dismiss": "Uppfattat, dölj tipset"
+    }
+  },
+  "help": {
+    "title": "Hjälp",
+    "close": "Stäng hjälpen",
+    "modes": {
+      "title": "Tre sätt att använda Cube Coach",
+      "learn": "en kurs steg för steg, från blandad till löst kub.",
+      "patterns": "titta på korta exempel, så ofta du vill.",
+      "mycube": "kopiera din riktiga kub och se nästa steg."
+    },
+    "hold": {
+      "title": "Så håller du kuben",
+      "body": "Håll den med mittbiten i färgen {start} nedåt och {last} uppåt, som kuben på skärmen. Håll den så hela tiden när du löser; alla drag räknar med det."
+    },
+    "moves": {
+      "title": "Så läser du drag",
+      "body": "En bokstav är en sida (U upp, D ner, L vänster, R höger, F fram, B bak) som vrids medurs. ' betyder åt andra hållet, 2 betyder två gånger.",
+      "showAll": "Visa alla drag"
+    },
+    "turning": {
+      "title": "Vrida och se sig omkring",
+      "drag": "Dra över ett lager på kuben för att vrida det.",
+      "look": "Dra bredvid kuben för att vrida vyn och se dig omkring.",
+      "lock": "Låset gör att varje drag vrider ett lager, så vyn står still.",
+      "skeleton": "Genomskinlig tonar ner allt utom bitarna som spelar roll.",
+      "presets": "Kubknapparna visar kuben från höger, vänster eller underifrån."
+    },
+    "stuck": {
+      "title": "Fastnat med kuben?",
+      "body": "\"Vad är fel med din kub?\" under Mönster och Min kub frågar vad du ser och visar hur du fixar det.",
+      "button": "Hitta hjälp för min kub"
+    },
+    "ai": {
+      "title": "Koppla in din AI",
+      "body": "Valfritt: koppla in din egen AI-assistent, så kan den visa drag och mönster direkt här på sidan.",
+      "button": "Koppla in din AI"
+    }
+  },
+  "no3d": {
+    "top": "Din kub framifrån och ovanifrån",
+    "bottom": "Din kub framifrån och underifrån",
+    "message": "Den här webbläsaren kan inte visa 3D-kuben (WebGL är avstängt eller stöds inte), så här är en platt bild. Dragknapparna fungerar ändå. Slå på hårdvaruacceleration i webbläsarens inställningar så kommer 3D-kuben tillbaka."
+  },
+  "settings": {
+    "version": "Version {{version}}",
+    "title": "Inställningar",
+    "close": "Stäng inställningar",
+    "sections": "Delar av inställningarna",
+    "colours": "Färger",
+    "legend": "Förklaring",
+    "mine": "Mina inspelningar",
+    "connect": "Koppla in din AI",
+    "language": "Språk",
+    "languageHint": "Ändrar alla texter i appen."
+  },
+  "mycube": {
+    "title": "Min kub",
+    "hint": "Gör den likadan som kuben i din hand och följ sedan nästa steg.",
+    "copyingHint": "Kopierar kuben i din hand. Nästa steg visas igen när du är klar.",
+    "next": {
+      "title": "Vad är nästa steg?",
+      "stage": "Nästa: {{stage}}",
+      "firstStep": "Första steget: {{title}}",
+      "stepsLeft_one": "Den här etappen har {{count}} steg.",
+      "stepsLeft_other": "Den här etappen har {{count}} steg.",
+      "moves": "Drag i första steget",
+      "showMe": "Visa mig hur",
+      "solved": "Din kub är löst — bra jobbat!",
+      "solvedHint": "Blanda den och lös den igen, eller kopiera kuben i din hand.",
+      "scramble": "Blanda den",
+      "scrambling": "Blandar…",
+      "copy": "Kopiera din riktiga kub",
+      "invalid": "Den här kubställningen går inte att lösa: {{reason}} Kopiera din riktiga kub igen för att rätta det.",
+      "failed": "Kunde inte räkna ut nästa steg: {{reason}}",
+      "learn": "Ny med kuben? Lär dig steg för steg →"
+    },
+    "setup": {
+      "title": "Ställ in",
+      "hint": "Kopiera din riktiga kub sida för sida — eller blanda eller återställ den."
+    },
+    "player": {
+      "back": "Tillbaka till din kub",
+      "notice": "Gör samma sak på din riktiga kub, ett drag i taget.",
+      "whatsNext": "Vad är nästa steg?",
+      "name": "Ditt nästa steg"
+    }
+  },
+  "install": {
+    "why": "Lägg till Cube Coach på hemskärmen: den öppnas som en app, i helskärm, och fungerar offline.",
+    "button": "Installera app",
+    "ios": "Tips: tryck på Dela och sedan ”Lägg till på hemskärmen” så öppnas Cube Coach som en app, i helskärm."
+  },
+  "paint": {
+    "title": "Kopiera din riktiga kub",
+    "intro": "Kopiera kuben en sida i taget. Mellan sidorna vrider du hela kuben i handen; kuben på skärmen vrids med dig.",
+    "order": "Ordning: fram, sedan höger, bak och vänster (vrid kuben åt vänster varje gång), sedan upp och ner.",
+    "start": "Börja kopiera",
+    "continue": "Fortsätt (sida {{n}} av 6)",
+    "startOver": "Börja om",
+    "pause": "Pausa och fortsätt senare",
+    "sideOf": "Sida {{n}} av 6",
+    "summaryStep": "Kontroll",
+    "side": {
+      "F": "Framsida",
+      "R": "Högersida",
+      "B": "Baksida",
+      "L": "Vänstersida",
+      "U": "Översida",
+      "D": "Undersida"
+    },
+    "goSide": "Gå till {{side}} (mittbit: {{colour}})",
+    "goSummary": "Gå till kontrollen",
+    "how": {
+      "F": "Håll kuben med mittbiten i färgen {{start}} nedåt och mittbiten i färgen {{front}} mot dig. Kopiera sidan som är mot dig.",
+      "R": "Vrid hela kuben åt vänster, så att mittbiten i färgen {{face}} är mot dig. Håll {{start}} nedåt.",
+      "B": "Vrid hela kuben åt vänster igen, så att mittbiten i färgen {{face}} är mot dig. Håll {{start}} nedåt.",
+      "L": "Vrid hela kuben åt vänster igen, så att mittbiten i färgen {{face}} är mot dig. Håll {{start}} nedåt.",
+      "U": "Vrid kuben åt vänster en gång till, så att {{front}} är mot dig igen. Tippa sedan översidan mot dig, så att mittbiten i färgen {{face}} är mot dig.",
+      "D": "Tippa kuben bort från dig två gånger: först är {{front}} mot dig igen, sedan undersidan, med mittbiten i färgen {{face}}."
+    },
+    "onTop": "Mittbit överst: {{colour}}",
+    "centre": "Mittbit: {{colour}}",
+    "cell": "Ruta {{n}}: {{colour}}",
+    "unknown": "inte målad än",
+    "palette": "Färg att måla med",
+    "tapHelp": "Tryck på en ruta för att måla den. Tryck igen för att prova nästa färg.",
+    "fillRest": "Fyll resten med {{colour}}",
+    "clearSide": "Rensa den här sidan",
+    "leftOnSide_one": "{{count}} ruta kvar på den här sidan.",
+    "leftOnSide_other": "{{count}} rutor kvar på den här sidan.",
+    "sideDone": "Den här sidan är klar.",
+    "tooMany": "Färgen {{colour}} är målad {{count}} gånger, men en kub har bara 9 av varje färg.",
+    "back": "Tillbaka",
+    "next": "Nästa sida",
+    "check": "Kontrollera min kub",
+    "summaryTitle": "Kontrollera din kopia",
+    "missing_one": "{{side}}: {{count}} ruta är inte målad än",
+    "missing_other": "{{side}}: {{count}} rutor är inte målade än",
+    "missingIntro": "Några rutor är fortfarande grå. Måla dem först:",
+    "ok": "Det här är en riktig kubställning. Så här kan en kub se ut.",
+    "lookAgain": "Titta igen på de här sidorna:",
+    "problem": {
+      "colour-count": "Någon färg är målad fler eller färre än 9 gånger. Varje färg finns exakt 9 gånger på en kub.",
+      "centers": "Mittbitarna sitter inte där de ska. Håll kuben med {{start}} nedåt och {{front}} mot dig.",
+      "missing-piece": "En bit har en färgblandning som inte finns på en riktig kub, eller så finns en bit två gånger. Troligen är en ruta felmålad.",
+      "edge-flip": "En kantbit är vänd. Oftast är en ruta felmålad; annars har kantbiten plockats ut och satts tillbaka åt fel håll.",
+      "corner-twist": "En hörnbit är vriden. Oftast är en ruta felmålad; annars har hörnbiten vridits för hand.",
+      "parity": "Två bitar ser ut att ha bytt plats på ett sätt som vridningar inte kan göra. Oftast är två rutor målade åt fel håll."
+    },
+    "useThis": "Använd den här kuben",
+    "used": "Klart. Min kub ser nu ut som din riktiga kub.",
+    "countOff": "{{colour}}: {{count}} rutor (en kub har 9)"
+  }
+}

@@ -1,62 +1,152 @@
-// Under the cube: undo / redo, then a compact, horizontally scrolling row of move buttons.
-import { useEffect } from 'react';
+// Under the cube: a compact beginner move bar. Six face buttons in the user's colours, an
+// "other way" (') and a "twice" (2) modifier you tap before a face, undo / redo, and — in My cube
+// only — the middle-layer and whole-cube turns behind "More". Fits phones without scrolling.
+// With a mouse, hovering (or keyboard focus) shows each button's key shortcut.
+import { type ReactNode, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { Face } from '@shared/cube';
 import { useCube } from '../state/cube';
 import { useSettings } from '../state/settings';
-import { MOVE_FAMILIES } from './moves';
+import { type MoveModifier, useMoveBar } from './moveBar';
 import { IconButton, RedoIcon, UndoIcon } from './ui';
 
-const SUFFIXES = ['', "'", '2'] as const;
+const FACES: readonly Face[] = ['U', 'D', 'L', 'R', 'F', 'B'];
+const EXTRA = ['M', 'E', 'S', 'x', 'y', 'z'] as const;
+type Modifier = MoveModifier;
+
+/** The key-shortcut tooltip: only on devices with a real pointer that can hover, or on focus. */
+function KeyTip({ children }: { children: ReactNode }) {
+  return (
+    <span
+      role="tooltip"
+      className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-1.5 hidden -translate-x-1/2 rounded-md bg-[var(--text)] px-2 py-1 font-sans text-[12px] font-medium whitespace-nowrap text-[var(--bg)] shadow-[var(--shadow)] group-focus-visible:block [@media(hover:hover)_and_(pointer:fine)]:group-hover:block"
+    >
+      {children}
+    </span>
+  );
+}
+
+const KEY_BASE =
+  'relative flex h-11 min-w-0 items-center justify-center rounded-[10px] font-display text-[17px] font-semibold transition active:scale-95';
 
 export default function MoveButtons() {
   const { t } = useTranslation('shell');
   const cube = useCube();
   const { colours } = useSettings().settings.scheme;
   const { setHighlightMove } = cube;
+  const { modifier: mod, setModifier: setMod } = useMoveBar();
+  const [more, setMore] = useState(false);
+  // Middle layers and whole-cube turns are for My cube only, never for beginner practice.
+  const extrasAllowed = cube.mode === 'mycube';
+  const showExtra = extrasAllowed && more;
   // A hovered button can unmount under the mouse (bar hidden): don't leave its layer lit.
   useEffect(() => () => setHighlightMove(null), [setHighlightMove]);
 
+  const turn = (base: string) => {
+    void cube.turn(base + mod).catch(() => undefined);
+    setMod('');
+    setHighlightMove(null);
+  };
+  const toggleMod = (m: Modifier) => setMod(mod === m ? '' : m);
+
+  const moveKey = (base: string, face?: Face) => {
+    const move = base + mod;
+    const key = base.toUpperCase();
+    return (
+      <button
+        key={base}
+        type="button"
+        aria-label={t('moveBar.turn', { move })}
+        aria-keyshortcuts={`${key} Shift+${key}`}
+        onClick={() => turn(base)}
+        onPointerEnter={(e) => e.pointerType === 'mouse' && setHighlightMove(move)}
+        onPointerLeave={(e) => e.pointerType === 'mouse' && setHighlightMove(null)}
+        className={`${KEY_BASE} group text-[var(--text)] hover:bg-[var(--surface-2)]`}
+      >
+        <KeyTip>{t('moveBar.keyTurn', { move: base, key, prime: `${base}'`, twice: `${base}2` })}</KeyTip>
+        {face && (
+          <span
+            aria-hidden="true"
+            className="absolute top-1.5 left-1.5 size-2 rounded-[3px] ring-1 ring-black/15"
+            style={{ background: colours[face] }}
+          />
+        )}
+        {move}
+      </button>
+    );
+  };
+
+  const modKey = (m: Exclude<Modifier, ''>, label: string, keyTip: string) => (
+    <button
+      type="button"
+      aria-pressed={mod === m}
+      aria-label={label}
+      aria-keyshortcuts={m === "'" ? "' Shift" : '2'}
+      onClick={() => toggleMod(m)}
+      className={`${KEY_BASE} group w-11 shrink-0 ${
+        mod === m
+          ? 'bg-[var(--accent)] text-[var(--accent-text)]'
+          : 'text-[var(--text)] hover:bg-[var(--surface-2)]'
+      }`}
+    >
+      <KeyTip>{keyTip}</KeyTip>
+      <span className={m === "'" ? 'text-[26px] leading-none' : undefined}>{m}</span>
+    </button>
+  );
+
+  const hint = mod === "'" ? t('moveBar.hintPrime') : mod === '2' ? t('moveBar.hintTwice') : t('moveBar.hint');
+
   return (
-    <div className="flex shrink-0 items-center gap-1 pb-2 pl-2">
-      <div className="flex shrink-0 rounded-xl bg-[var(--surface)] p-0.5 shadow-[var(--shadow)]">
-        <IconButton label={t('header.undo')} disabled={!cube.canUndo} onClick={() => void cube.undo()}>
-          <UndoIcon className="size-5" />
-        </IconButton>
-        <IconButton label={t('header.redo')} disabled={!cube.canRedo} onClick={() => void cube.redo()}>
-          <RedoIcon className="size-5" />
-        </IconButton>
+    <nav aria-label={t('moveBar.label')} className="@container flex shrink-0 flex-col gap-1 px-2 pb-1.5">
+      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+        {/* faces: a full row on phones, inline on wider screens */}
+        <div className="grid w-full grid-cols-6 gap-0.5 rounded-xl bg-[var(--surface)] p-0.5 shadow-[var(--shadow)] @2xl:order-2 @2xl:w-[19rem]">
+          {FACES.map((f) => moveKey(f, f))}
+        </div>
+        <div className="flex shrink-0 rounded-xl bg-[var(--surface)] p-0.5 shadow-[var(--shadow)] @2xl:order-0">
+          <IconButton label={t('header.undo')} disabled={!cube.canUndo} onClick={() => void cube.undo()}>
+            <UndoIcon className="size-5" />
+          </IconButton>
+          <IconButton label={t('header.redo')} disabled={!cube.canRedo} onClick={() => void cube.redo()}>
+            <RedoIcon className="size-5" />
+          </IconButton>
+        </div>
+        <div
+          role="group"
+          aria-label={t('moveBar.modifiers')}
+          className="flex shrink-0 gap-0.5 rounded-xl bg-[var(--surface)] p-0.5 shadow-[var(--shadow)] @2xl:order-1"
+        >
+          {modKey("'", t('moveBar.prime'), t('moveBar.keyPrime'))}
+          {modKey('2', t('moveBar.twice'), t('moveBar.keyTwice'))}
+        </div>
+        <p
+          aria-live="polite"
+          className={`min-w-0 flex-1 text-[11.5px] leading-[1.25] text-[var(--muted)] @2xl:order-3 ${
+            extrasAllowed ? 'hidden @[22rem]:block' : ''
+          }`}
+        >
+          <span className="line-clamp-3">{hint}</span>
+        </p>
+        {extrasAllowed && (
+          <button
+            type="button"
+            aria-expanded={more}
+            onClick={() => setMore((v) => !v)}
+            className="ml-auto flex h-11 shrink-0 items-center rounded-xl px-2.5 text-[14px] font-semibold text-[var(--accent)] hover:bg-[var(--surface-2)] @2xl:order-4"
+          >
+            {more ? t('moveBar.less') : t('moveBar.more')}
+          </button>
+        )}
       </div>
-    <nav aria-label={t('moveBar.label')} className="scroll-x min-w-0 flex-1 pr-3 pl-1">
-      <div className="flex w-max gap-2 py-0.5">
-        {MOVE_FAMILIES.map((fam) => (
-          <div key={fam.move} className="flex rounded-xl bg-[var(--surface)] p-0.5 shadow-[var(--shadow)]">
-            {SUFFIXES.map((s) => {
-              const move = fam.move + s;
-              return (
-                <button
-                  key={move}
-                  type="button"
-                  aria-label={t('moveBar.turn', { move })}
-                  onClick={() => void cube.turn(move).catch(() => undefined)}
-                  onPointerEnter={(e) => e.pointerType === 'mouse' && cube.setHighlightMove(move)}
-                  onPointerLeave={(e) => e.pointerType === 'mouse' && cube.setHighlightMove(null)}
-                  className="relative flex h-11 min-w-11 items-center justify-center rounded-[10px] px-2 font-display text-[17px] font-semibold text-[var(--text)] transition hover:bg-[var(--surface-2)] active:scale-95"
-                >
-                  {fam.face && s === '' && (
-                    <span
-                      aria-hidden="true"
-                      className="absolute top-1.5 left-1.5 size-2 rounded-[3px] ring-1 ring-black/15"
-                      style={{ background: colours[fam.face] }}
-                    />
-                  )}
-                  {move}
-                </button>
-              );
-            })}
-          </div>
-        ))}
-      </div>
+      {showExtra && (
+        <div
+          role="group"
+          aria-label={t('moveBar.extraLabel')}
+          className="grid w-full grid-cols-6 gap-0.5 rounded-xl bg-[var(--surface)] p-0.5 shadow-[var(--shadow)] @2xl:w-[19rem]"
+        >
+          {EXTRA.map((m) => moveKey(m))}
+        </div>
+      )}
     </nav>
-    </div>
   );
 }

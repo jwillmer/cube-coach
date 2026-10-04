@@ -1,0 +1,338 @@
+{
+  "appName": "Cube Coach",
+  "tagline": "Lerne den Würfel, Ebene für Ebene",
+  "loading": "Der Würfel wird vorbereitet …",
+  "header": {
+    "legend": "Zug-Legende",
+    "help": "Hilfe",
+    "settings": "Einstellungen",
+    "undo": "Letzten Zug zurücknehmen",
+    "redo": "Zug wiederholen",
+    "resetView": "Ansicht zurücksetzen"
+  },
+  "sheet": {
+    "title": "Steuerung",
+    "description": "Zieh den Griff nach oben für mehr Platz, nach unten, um mehr vom Würfel zu sehen."
+  },
+  "moveBar": {
+    "label": "Eine Ebene drehen",
+    "turn": "{{move}} drehen",
+    "modifiers": "Andersherum oder zweimal drehen",
+    "prime": "Andersherum (') – die nächste Seite dreht gegen den Uhrzeigersinn",
+    "twice": "Zweimal (2) – die nächste Seite dreht eine halbe Drehung",
+    "hint": "Tippe zuerst ' oder 2, um eine Seite andersherum oder zweimal zu drehen.",
+    "hintPrime": "Tippe jetzt eine Seite an: Sie dreht andersherum.",
+    "hintTwice": "Tippe jetzt eine Seite an: Sie dreht zweimal.",
+    "more": "Mehr",
+    "less": "Weniger",
+    "extraLabel": "Mittlere Ebenen und ganzen Würfel drehen",
+    "keyTurn": "{{move}} – Taste {{key}} · Umschalt+{{key}} = {{prime}} · 2, dann {{key}} = {{twice}}",
+    "keyPrime": "Taste ' (oder Umschalt halten)",
+    "keyTwice": "Taste 2"
+  },
+  "colourNames": {
+    "white": "Weiß",
+    "yellow": "Gelb",
+    "green": "Grün",
+    "blue": "Blau",
+    "red": "Rot",
+    "orange": "Orange",
+    "purple": "Lila",
+    "pink": "Pink"
+  },
+  "faces": {
+    "U": "Oben",
+    "D": "Unten",
+    "F": "Vorne",
+    "B": "Hinten",
+    "R": "Rechts",
+    "L": "Links"
+  },
+  "legend": {
+    "title": "Züge",
+    "intro": "Jeder Buchstabe dreht eine Ebene. Halte einen Buchstaben gedrückt (oder fahr mit der Maus darüber), dann leuchtet diese Ebene am Würfel auf.",
+    "read": {
+      "letter": "Ein Buchstabe ist eine Seite (R = rechts), im Uhrzeigersinn gedreht, wenn du auf diese Seite schaust.",
+      "prime": "' heißt andersherum (gegen den Uhrzeigersinn).",
+      "double": "2 heißt zweimal drehen."
+    },
+    "more": "Weitere Züge",
+    "moreHint": "Für die Anfängermethode nicht nötig",
+    "holdHint": "Halte einen Zug gedrückt, um ihn am Würfel zu sehen.",
+    "modifiers": "Zusätze",
+    "plain": "Ein Buchstabe allein dreht diese Ebene um eine Vierteldrehung im Uhrzeigersinn, so als würdest du direkt auf diese Seite schauen.",
+    "keys": "Tastatur",
+    "keyFor": "Taste {{key}}",
+    "shortcuts": {
+      "undo": "Zurücknehmen",
+      "redo": "Wiederholen",
+      "play": "Abspielen / Pause",
+      "move": "Einen Zug zurück / vor",
+      "step": "Einen Schritt zurück / vor"
+    }
+  },
+  "setup": {
+    "title": "Wie dein echter Würfel",
+    "intro": "Dreh den Würfel, tippe Mischzüge ein oder male die Sticker an, bis er aussieht wie der Würfel in deiner Hand.",
+    "scrambleLabel": "Mischzüge",
+    "scramblePlaceholder": "z. B. R U R' U'",
+    "applyScramble": "Gelösten Würfel so mischen",
+    "randomScramble": "Zufällig mischen",
+    "scrambling": "Wird gemischt …",
+    "resetSolved": "Auf gelöst zurücksetzen",
+    "empty": "Tippe zuerst ein paar Züge ein.",
+    "share": "Link zu diesem Würfel kopieren",
+    "copied": "Link kopiert",
+    "copyFailed": "Kopieren hat nicht geklappt. Hier ist der Link:",
+    "speed": "Animationstempo",
+    "speedValue": "{{value}}×",
+    "otherWays": "Andere Wege zum Einstellen",
+    "otherWaysHint": "Mischzüge eintippen, zufällig mischen, zurücksetzen oder teilen."
+  },
+  "colours": {
+    "title": "Die Farben deines Würfels",
+    "intro": "Lass den Bildschirm aussehen wie den Würfel in deiner Hand.",
+    "preset": "Starte mit",
+    "presets": {
+      "standard": "Standard",
+      "japanese": "Japanisch",
+      "neon": "Neon auf Schwarz",
+      "custom": "Eigene"
+    },
+    "start": "Farbe der ersten Ebene",
+    "startHint": "Mit dieser Farbe baust du die erste Ebene. Sie liegt unten; die Gegenfarbe, {{last}}, kommt nach oben.",
+    "faceRow": "{{face}}",
+    "colourPicker": "Farbe der Seite {{face}}",
+    "namePicker": "Name der Farbe auf {{face}}",
+    "body": "Farbe des Plastiks",
+    "bodyBlack": "Schwarz",
+    "bodyWhite": "Weiß",
+    "bodyCustom": "Andere",
+    "startTag": "erste Ebene",
+    "lastTag": "letzte Ebene",
+    "picker": {
+      "trigger": "{{label}}, gerade {{hex}}. Ändern",
+      "bodyLabel": "Farbe des Plastiks",
+      "common": "Übliche Würfelfarben",
+      "swatch": "{{colour}} ({{label}})",
+      "hex": "Farbcode (Hex)",
+      "hexInvalid": "Nimm einen Code wie #ff7a1a: ein # und sechs Ziffern oder Buchstaben von a bis f.",
+      "done": "Fertig",
+      "alike": "Das sieht {{other}} sehr ähnlich. Zwei Seiten, die ähnlich aussehen, machen den Würfel schwer lesbar.",
+      "swatches": {
+        "white": "Weiß",
+        "yellow": "Gelb",
+        "red": "Rot",
+        "orange": "Orange",
+        "blue": "Blau",
+        "green": "Grün",
+        "lime": "Hellgrün",
+        "neonYellow": "Neongelb",
+        "neonOrange": "Neonorange",
+        "pink": "Pink",
+        "purple": "Lila",
+        "cyan": "Cyan",
+        "sky": "Himmelblau",
+        "magenta": "Magenta",
+        "black": "Schwarz",
+        "jetBlack": "Tiefschwarz",
+        "smoke": "Rauchgrau",
+        "grey": "Grau"
+      }
+    }
+  },
+  "import": {
+    "notJson": "Das ist keine Musterdatei (sie ließ sich nicht als JSON lesen).",
+    "noPatterns": "In dieser Datei sind keine Muster.",
+    "badFormat": "„{{name}}“ wurde übersprungen: {{reason}}",
+    "notVerified": "„{{name}}“ wurde übersprungen, weil es nicht funktioniert: {{reason}}"
+  },
+  "panelError": {
+    "title": "In diesem Teil der Seite ist ein Fehler passiert.",
+    "body": "Der Würfel und die anderen Bereiche funktionieren weiter. Versuch es noch einmal oder wechsle in einen anderen Bereich.",
+    "retry": "Nochmal versuchen"
+  },
+  "modes": {
+    "label": "Was möchtest du machen?",
+    "learn": "Lernen",
+    "patterns": "Muster",
+    "mycube": "Mein Würfel"
+  },
+  "view": {
+    "label": "Ansicht",
+    "lock": "Ansicht sperren (nur Ebenen drehen)",
+    "unlock": "Ansicht entsperren (neben dem Würfel ziehen, um dich umzusehen)",
+    "presets": {
+      "front-right": "Von vorne rechts ansehen",
+      "front-left": "Von vorne links ansehen",
+      "below": "Von unten ansehen"
+    },
+    "skeletonOn": "Alle Steine zeigen",
+    "skeletonOff": "Durchsichtig: alles außer den wichtigen Steinen ausblenden",
+    "presetsLabel": "Feste Ansichten",
+    "tip": {
+      "lock": "Sperren: Jedes Ziehen dreht eine Ebene",
+      "unlock": "Entsperren: Neben dem Würfel ziehen, um dich umzusehen",
+      "skeletonOff": "Durchsichtig: alles außer den wichtigen Steinen ausblenden",
+      "skeletonOn": "Wieder alle Steine zeigen"
+    },
+    "hint": {
+      "lock": "Sperren: Jedes Ziehen dreht eine Ebene",
+      "skeleton": "Durchsichtig: die anderen Steine ausblenden",
+      "presets": "Würfel: von rechts, links oder unten ansehen",
+      "dismiss": "Verstanden, Tipp ausblenden"
+    }
+  },
+  "help": {
+    "title": "Hilfe",
+    "close": "Hilfe schließen",
+    "modes": {
+      "title": "Drei Arten, Cube Coach zu nutzen",
+      "learn": "ein Kurs Schritt für Schritt, vom gemischten bis zum gelösten Würfel.",
+      "patterns": "kurze Beispiele ansehen, so oft du willst.",
+      "mycube": "deinen echten Würfel nachbauen und den nächsten Schritt sehen."
+    },
+    "hold": {
+      "title": "So hältst du den Würfel",
+      "body": "Halte ihn mit der Mitte in {start} unten und der Mitte in {last} oben, wie den Würfel auf dem Bildschirm. Lass ihn beim Lösen so; jeder Zug geht davon aus."
+    },
+    "moves": {
+      "title": "So liest du Züge",
+      "body": "Ein Buchstabe ist eine Seite (U oben, D unten, L links, R rechts, F vorne, B hinten), im Uhrzeigersinn gedreht. ' heißt andersherum, 2 heißt zweimal.",
+      "showAll": "Alle Züge zeigen"
+    },
+    "turning": {
+      "title": "Drehen und umsehen",
+      "drag": "Zieh über eine Ebene des Würfels, um sie zu drehen.",
+      "look": "Zieh neben dem Würfel, um die Ansicht zu drehen und dich umzusehen.",
+      "lock": "Mit dem Schloss dreht jedes Ziehen eine Ebene, die Ansicht bleibt dann stehen.",
+      "skeleton": "Durchsichtig blendet alles außer den wichtigen Steinen aus.",
+      "presets": "Die Würfel-Knöpfe zeigen den Würfel von rechts, links oder unten."
+    },
+    "stuck": {
+      "title": "Kommst du nicht weiter?",
+      "body": "„Was ist mit deinem Würfel los?“ in Muster und Mein Würfel fragt, was du siehst, und zeigt, wie du es löst.",
+      "button": "Hilfe für meinen Würfel"
+    },
+    "ai": {
+      "title": "Deine KI verbinden",
+      "body": "Optional: Verbinde deinen eigenen KI-Assistenten. Er kann dir dann Züge und Muster direkt hier auf der Seite zeigen.",
+      "button": "KI verbinden"
+    }
+  },
+  "no3d": {
+    "top": "Dein Würfel von vorne und oben",
+    "bottom": "Dein Würfel von vorne und unten",
+    "message": "Dieser Browser kann den 3D-Würfel nicht zeigen (WebGL ist aus oder wird nicht unterstützt), deshalb siehst du ein flaches Bild. Die Zug-Knöpfe funktionieren trotzdem. Wenn du in den Browser-Einstellungen die Hardwarebeschleunigung einschaltest, kommt der 3D-Würfel zurück."
+  },
+  "settings": {
+    "version": "Version {{version}}",
+    "title": "Einstellungen",
+    "close": "Einstellungen schließen",
+    "sections": "Bereiche der Einstellungen",
+    "colours": "Farben",
+    "legend": "Legende",
+    "mine": "Meine Aufnahmen",
+    "connect": "KI verbinden",
+    "language": "Sprache",
+    "languageHint": "Ändert alle Texte in der App."
+  },
+  "mycube": {
+    "title": "Mein Würfel",
+    "hint": "Mach ihn gleich wie den Würfel in deiner Hand und folge dann dem nächsten Schritt.",
+    "copyingHint": "Du baust gerade den Würfel in deiner Hand nach. Dein nächster Schritt erscheint wieder, sobald du fertig bist.",
+    "next": {
+      "title": "Wie geht's weiter?",
+      "stage": "Als Nächstes: {{stage}}",
+      "firstStep": "Erster Schritt: {{title}}",
+      "stepsLeft_one": "Diese Stufe hat {{count}} Schritt.",
+      "stepsLeft_other": "Diese Stufe hat {{count}} Schritte.",
+      "moves": "Züge des ersten Schritts",
+      "showMe": "Zeig's mir",
+      "solved": "Dein Würfel ist gelöst – super gemacht!",
+      "solvedHint": "Misch ihn und löse ihn nochmal, oder bau den Würfel in deiner Hand nach.",
+      "scramble": "Mischen",
+      "scrambling": "Wird gemischt …",
+      "copy": "Echten Würfel nachbauen",
+      "invalid": "Diese Würfelstellung lässt sich nicht lösen: {{reason}} Bau deinen echten Würfel nochmal nach, um das zu beheben.",
+      "failed": "Der nächste Schritt ließ sich nicht berechnen: {{reason}}",
+      "learn": "Neu beim Würfel? Lerne ihn Schritt für Schritt →"
+    },
+    "setup": {
+      "title": "Einstellen",
+      "hint": "Bau deinen echten Würfel Seite für Seite nach – oder misch ihn oder setz ihn zurück."
+    },
+    "player": {
+      "back": "Zurück zu deinem Würfel",
+      "notice": "Mach an deinem echten Würfel mit, Zug für Zug.",
+      "whatsNext": "Wie geht's weiter?",
+      "name": "Dein nächster Schritt"
+    }
+  },
+  "install": {
+    "why": "Leg Cube Coach auf deinen Startbildschirm: Es öffnet sich wie eine App, im Vollbild, und funktioniert auch offline.",
+    "button": "App installieren",
+    "ios": "Tipp: Tippe auf Teilen, dann auf „Zum Home-Bildschirm“, um Cube Coach wie eine App im Vollbild zu öffnen."
+  },
+  "paint": {
+    "title": "Echten Würfel nachbauen",
+    "intro": "Bau deinen Würfel Seite für Seite nach. Zwischen den Seiten drehst du den ganzen Würfel in deiner Hand; der Würfel auf dem Bildschirm dreht sich mit.",
+    "order": "Reihenfolge: vorne, dann rechts, hinten und links (dreh den Würfel jedes Mal nach links), dann oben und unten.",
+    "start": "Nachbauen starten",
+    "continue": "Weiter (Seite {{n}} von 6)",
+    "startOver": "Neu anfangen",
+    "pause": "Pause machen, später weiter",
+    "sideOf": "Seite {{n}} von 6",
+    "summaryStep": "Prüfen",
+    "side": {
+      "F": "Vorne",
+      "R": "Rechte Seite",
+      "B": "Hinten",
+      "L": "Linke Seite",
+      "U": "Oben",
+      "D": "Unten"
+    },
+    "goSide": "Zu: {{side}} (Mitte {{colour}})",
+    "goSummary": "Zur Prüfung",
+    "how": {
+      "F": "Halte deinen Würfel mit der Mitte in {{start}} unten und der Mitte in {{front}} zu dir. Bau die Seite nach, die zu dir zeigt.",
+      "R": "Dreh den ganzen Würfel nach links, sodass die Mitte in {{face}} zu dir zeigt. Unten bleibt {{start}}.",
+      "B": "Dreh den ganzen Würfel noch einmal nach links, sodass die Mitte in {{face}} zu dir zeigt. Unten bleibt {{start}}.",
+      "L": "Dreh den ganzen Würfel noch einmal nach links, sodass die Mitte in {{face}} zu dir zeigt. Unten bleibt {{start}}.",
+      "U": "Dreh den Würfel ein letztes Mal nach links, sodass wieder {{front}} zu dir zeigt. Dann kipp die Oberseite zu dir, sodass die Mitte in {{face}} zu dir zeigt.",
+      "D": "Kipp den Würfel zweimal von dir weg: Zuerst zeigt wieder {{front}} zu dir, dann die Unterseite mit der Mitte in {{face}}."
+    },
+    "onTop": "Mitte oben: {{colour}}",
+    "centre": "Mitte: {{colour}}",
+    "cell": "Sticker {{n}}: {{colour}}",
+    "unknown": "noch nicht angemalt",
+    "palette": "Farbe zum Anmalen",
+    "tapHelp": "Tippe einen Sticker an, um ihn anzumalen. Tippe nochmal, um die nächste Farbe zu probieren.",
+    "fillRest": "Rest mit {{colour}} füllen",
+    "clearSide": "Diese Seite leeren",
+    "leftOnSide_one": "Noch {{count}} Sticker auf dieser Seite.",
+    "leftOnSide_other": "Noch {{count}} Sticker auf dieser Seite.",
+    "sideDone": "Diese Seite ist fertig.",
+    "tooMany": "Die Farbe {{colour}} ist {{count}}-mal angemalt, aber ein Würfel hat nur 9 von jeder Farbe.",
+    "back": "Zurück",
+    "next": "Nächste Seite",
+    "check": "Würfel prüfen",
+    "summaryTitle": "Prüf deinen Nachbau",
+    "missing_one": "{{side}}: {{count}} Sticker noch nicht angemalt",
+    "missing_other": "{{side}}: {{count}} Sticker noch nicht angemalt",
+    "missingIntro": "Ein paar Sticker sind noch grau. Mal sie zuerst an:",
+    "ok": "Das ist eine echte Würfelstellung. So kann ein Würfel aussehen.",
+    "lookAgain": "Schau dir diese Seiten nochmal an:",
+    "problem": {
+      "colour-count": "Eine Farbe ist öfter oder seltener als 9-mal angemalt. Jede Farbe kommt auf einem Würfel genau 9-mal vor.",
+      "centers": "Die Mittelsteine sind nicht da, wo sie hingehören. Halte den Würfel mit {{start}} unten und {{front}} zu dir.",
+      "missing-piece": "Ein Stein hat eine Farbmischung, die es auf einem echten Würfel nicht gibt, oder ein Stein kommt doppelt vor. Wahrscheinlich ist ein Sticker falsch angemalt.",
+      "edge-flip": "Ein Kantenstein ist gekippt. Meist ist ein Sticker falsch angemalt; sonst wurde die Kante herausgenommen und verkehrt herum wieder eingesetzt.",
+      "corner-twist": "Eine Ecke ist verdreht. Meist ist ein Sticker falsch angemalt; sonst wurde die Ecke von Hand verdreht.",
+      "parity": "Zwei Steine sehen vertauscht aus, und das geht durch Drehen nicht. Meist sind zwei Sticker vertauscht angemalt."
+    },
+    "useThis": "Diesen Würfel nehmen",
+    "used": "Fertig. Mein Würfel sieht jetzt aus wie dein echter Würfel.",
+    "countOff": "{{colour}}: {{count}} Sticker (ein Würfel hat 9)"
+  }
+}

@@ -2,6 +2,7 @@
 import { useTranslation } from 'react-i18next';
 import type { Face } from '@shared/cube';
 import { PRESET_IDS, presetScheme, useSettings } from '../state/settings';
+import ColourPicker, { BODY_SWATCHES, FACE_SWATCHES } from './ColourPicker';
 import { Hint, SectionTitle } from './ui';
 
 const ROW_ORDER: Face[] = ['D', 'U', 'F', 'B', 'R', 'L'];
@@ -104,12 +105,13 @@ export default function ColoursPanel() {
       <div className="flex flex-col gap-2">
         {ROW_ORDER.map((f) => (
           <div key={f} className="flex items-center gap-3 rounded-2xl bg-[var(--surface-2)] p-2">
-            <input
-              type="color"
+            <ColourPicker
               value={scheme.colours[f]}
-              aria-label={t('colours.colourPicker', { face: t(`faces.${f}`) })}
-              onChange={(e) => updateScheme({ preset: 'custom', colours: { ...scheme.colours, [f]: e.target.value } })}
-              className="size-11 shrink-0 cursor-pointer rounded-xl border-0 bg-transparent p-0"
+              label={t('colours.colourPicker', { face: t(`faces.${f}`) })}
+              swatches={FACE_SWATCHES}
+              others={ROW_ORDER.filter((o) => o !== f).map((o) => ({ hex: scheme.colours[o], name: scheme.names[o] }))}
+              onChange={(hex) => updateScheme({ preset: 'custom', colours: { ...scheme.colours, [f]: hex } })}
+              className="size-11 shrink-0 cursor-pointer rounded-xl ring-1 ring-black/15 transition hover:scale-105 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
             />
             <div className="flex min-w-0 flex-1 flex-col">
               <span className="text-[13px] text-[var(--muted)]">
@@ -153,19 +155,18 @@ export default function ColoursPanel() {
               {t(k === 'black' ? 'colours.bodyBlack' : 'colours.bodyWhite')}
             </button>
           ))}
-          <label
+          <ColourPicker
+            value={scheme.body}
+            label={t('colours.picker.bodyLabel')}
+            swatches={BODY_SWATCHES}
+            onChange={(hex) => updateScheme({ body: hex })}
             className={`flex min-h-11 items-center gap-2 rounded-xl border-2 px-3 text-[15px] font-semibold ${
               bodyKind === 'custom' ? 'border-[var(--accent)] bg-[var(--accent-soft)]' : 'border-[var(--border)] bg-[var(--surface)]'
             }`}
           >
-            <input
-              type="color"
-              value={scheme.body}
-              onChange={(e) => updateScheme({ body: e.target.value })}
-              className="size-6 cursor-pointer rounded-md border-0 bg-transparent p-0"
-            />
+            <span aria-hidden="true" className="size-5 rounded-md ring-1 ring-black/20" style={{ background: scheme.body }} />
             {t('colours.bodyCustom')}
-          </label>
+          </ColourPicker>
         </div>
       </fieldset>
     </div>

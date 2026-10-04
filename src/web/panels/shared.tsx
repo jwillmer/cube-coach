@@ -310,6 +310,7 @@ export function MoveChips({ alg, className }: { alg: string; className?: string 
  * "/", each optionally followed by a note in brackets, e.g. "U R U' R' (right) · U' L' … (left)".
  */
 export function AlgorithmView({ alg, className }: { alg: string; className?: string }) {
+  const { t } = useTranslation('panels');
   const parts = alg
     .split(/[·/]/)
     .map((seg) => {
@@ -318,18 +319,31 @@ export function AlgorithmView({ alg, className }: { alg: string; className?: str
       return { movesText, note: m?.[2]?.trim(), moves: safeMoves(movesText) };
     })
     .filter((p) => p.movesText.length > 0);
+  // Several variants (e.g. "edge goes right" / "left"): each note becomes a heading above its
+  // moves, so it can't be mistaken for part of the sequence. A single one keeps it as a side note.
+  const variants = parts.length > 1;
   return (
-    <div className={cx('flex flex-col gap-2', className)}>
-      {parts.map((p, i) => (
-        <div key={i} className="flex flex-wrap items-center gap-1.5">
-          {p.moves.length > 0 ? (
+    <div className={cx('flex flex-col', variants ? 'gap-3' : 'gap-2', className)}>
+      {parts.map((p, i) => {
+        const note = p.note ? t(`learn.variant.${p.note.toLowerCase()}`, { defaultValue: p.note }) : undefined;
+        const chips =
+          p.moves.length > 0 ? (
             p.moves.map((mv, j) => <MoveChip key={j} move={mv} />)
           ) : (
             <span className="text-[15px] font-semibold text-[var(--text)]">{p.movesText}</span>
-          )}
-          {p.note && <span className="ml-1 text-[13px] text-[var(--muted)]">{p.note}</span>}
-        </div>
-      ))}
+          );
+        return variants ? (
+          <div key={i} className="flex flex-col gap-1">
+            {note && <p className="text-[14px] font-semibold text-[var(--text)]">{note}</p>}
+            <div className="flex flex-wrap items-center gap-1.5">{chips}</div>
+          </div>
+        ) : (
+          <div key={i} className="flex flex-wrap items-center gap-1.5">
+            {chips}
+            {note && <span className="ml-1 text-[13px] text-[var(--muted)]">{note}</span>}
+          </div>
+        );
+      })}
     </div>
   );
 }

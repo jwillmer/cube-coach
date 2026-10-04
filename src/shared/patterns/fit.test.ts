@@ -13,7 +13,7 @@ const byId = (id: string) => {
 describe('patternFits', () => {
   it('every built-in pattern fits its own start position without a pre-turn', () => {
     for (const p of BUILTIN_PATTERNS) {
-      if (p.stage === 'fun') continue; // fun patterns start from a solved-looking goal check
+      if (p.stage === 'fun') continue; // fun patterns build a picture from solved: they only fit a solved cube, covered elsewhere
       const fit = patternFits(p, patternStart(p));
       expect(fit, p.id).toEqual({ ok: true, preTurn: '' });
     }

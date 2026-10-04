@@ -20,6 +20,7 @@
     "hono": "^4.13.13",
     "i18next": "^26.4.2",
     "react": "^19.3.0",
+    "react-colorful": "^5.8.1",
     "react-dom": "^19.3.0",
     "react-i18next": "^17.0.15",
     "three": "^0.186.1",

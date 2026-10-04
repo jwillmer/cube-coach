@@ -12,7 +12,6 @@ const STAGE_GOAL: Record<string, string> = {
   'll-corners-position': 'll-corners-position',
   'll-corners-twist': 'solved',
   next: 'cross',
-  fun: 'solved',
 };
 
 describe('BUILTIN_PATTERNS', () => {
@@ -30,7 +29,7 @@ describe('BUILTIN_PATTERNS', () => {
   });
 
   it('goals are the stage goals (daisy cases may stop at the daisy)', () => {
-    for (const p of BUILTIN_PATTERNS) {
+    for (const p of BUILTIN_PATTERNS.filter((x) => x.stage !== 'fun')) {
       const ok = p.goal === STAGE_GOAL[p.stage] || (p.stage === 'cross' && p.goal === 'daisy');
       expect(ok, p.id).toBe(true);
     }
@@ -57,14 +56,58 @@ describe('BUILTIN_PATTERNS', () => {
     }
   });
 
-  it('pretty patterns look right', () => {
-    const superflip = applyMoves(SOLVED, BUILTIN_PATTERNS.find((p) => p.id === 'fun/superflip')!.setup!);
+  it('pretty patterns start solved and end exactly in their picture', () => {
+    const fun = BUILTIN_PATTERNS.filter((p) => p.stage === 'fun');
+    expect(fun.map((p) => p.id).sort()).toEqual(
+      ['fun/checkerboard', 'fun/cube-in-cube', 'fun/six-spots', 'fun/superflip'],
+    );
+    const end = (id: string) => {
+      const p = fun.find((x) => x.id === id)!;
+      expect(patternStart(p), id).toBe(SOLVED);
+      const f = applyMoves(SOLVED, p.steps.map((s) => s.moves).join(' '));
+      expect(p.goal, id).toEqual({ state: f });
+      expect(goalReached(f, p.goal)).toBe(true);
+      // every step but the last stops short of the picture
+      let g = SOLVED;
+      for (const s of p.steps.slice(0, -1)) {
+        g = applyMoves(g, s.moves);
+        expect(goalReached(g, p.goal), `${id}: ${s.title}`).toBe(false);
+      }
+      return f;
+    };
+    const faces = (f: string) => [0, 1, 2, 3, 4, 5].map((i) => f.slice(i * 9, i * 9 + 9));
+
+    // checkerboard: each side alternates its own colour with the opposite side's colour
+    const opp: Record<string, string> = { U: 'D', D: 'U', R: 'L', L: 'R', F: 'B', B: 'F' };
+    for (const face of faces(end('fun/checkerboard'))) {
+      const [a, b] = [face[0]!, face[1]!];
+      expect(b).toBe(opp[a]);
+      expect(face).toBe(`${a}${b}`.repeat(4) + a);
+    }
+
+    // six spots: each side is one colour with a differently coloured centre
+    for (const face of faces(end('fun/six-spots'))) {
+      const rim = face.slice(0, 4) + face.slice(5);
+      expect(rim).toBe(rim[0]!.repeat(8));
+      expect(face[4]).not.toBe(rim[0]);
+    }
+
+    // superflip: every edge home but flipped, every corner solved
+    const superflip = end('fun/superflip');
     for (const e of ['UF', 'UR', 'UB', 'UL', 'DF', 'DR', 'DB', 'DL', 'FR', 'FL', 'BR', 'BL'] as const) {
       expect(locatePiece(superflip, e)).toEqual({ position: e, oriented: false });
     }
     for (const c of ['UFR', 'URB', 'UBL', 'ULF', 'DRF', 'DFL', 'DLB', 'DBR'] as const) expect(pieceSolved(superflip, c)).toBe(true);
+
+    // cube in a cube: a real, unsolved position
+    expect(end('fun/cube-in-cube')).not.toBe(SOLVED);
+  });
+
+  it('an exact-picture goal is only reached by that picture', () => {
     const checker = applyMoves(SOLVED, 'M2 E2 S2');
-    expect(checker.slice(0, 9)).toBe('UDUDUDUDU');
+    expect(goalReached(checker, { state: checker })).toBe(true);
+    expect(goalReached(SOLVED, { state: checker })).toBe(false);
+    expect(goalReached(applyMoves(checker, 'U'), { state: checker })).toBe(false);
   });
 
   it('beginner cases for a nearly-done cross and a middle edge in the wrong spot', () => {

@@ -1,0 +1,75 @@
+{
+  "entry": {
+    "title": "Vad är fel med din kub?",
+    "body": "Berätta vad du ser, så hittar vi rätt mönster.",
+    "button": "Hitta hjälp för min kub"
+  },
+  "chooser": {
+    "back": "Tillbaka",
+    "close": "Stäng",
+    "partQuestion": "Vilken del jobbar du med?",
+    "partHint": "Håll kuben med sidan i färgen {{start}} nedåt.",
+    "symptomQuestion": "Vad ser du?",
+    "resultsTitle": "De här mönstren visar hur du fixar det",
+    "resultsHint": "Titta på exemplet först och prova sedan på din egen kub.",
+    "watch": "Titta på exemplet",
+    "noneFound": "Det finns inget mönster för det här än. Lösaren kan ändå visa nästa steg för din kub.",
+    "onYourCube": "På din egen kub",
+    "copyStep": "Gör Min kub likadan som kuben i din hand.",
+    "copy": "Kopiera min kub",
+    "showStep": "Se sedan dragen för din kub, ett i taget.",
+    "show": "Visa mig på min kub"
+  },
+  "parts": {
+    "cross": { "title": "Korset nere", "hint": "Kantbitarna med {{start}} runt mittbiten underst" },
+    "corners": { "title": "Hörnen nere", "hint": "Gör klart sidan med {{start}}" },
+    "middle": { "title": "Mittenkanter", "hint": "Andra lagret" },
+    "top-cross": { "title": "Korset uppe", "hint": "Ett kors i färgen {{last}} överst" },
+    "top-edges": { "title": "Kanterna uppe", "hint": "Få kanterna överst att passa sidorna" },
+    "top-corners": { "title": "Hörnen uppe", "hint": "De sista fyra bitarna" }
+  },
+  "symptoms": {
+    "cross": {
+      "start": { "title": "Jag vet inte hur jag ska börja", "hint": "Bygg först en blomma överst och ta sedan ner den." },
+      "middleLayer": { "title": "En kantbit sitter fast i mittlagret", "hint": "En kantbit med {{start}} sitter mellan två mittbitar på sidorna." },
+      "bottomWrong": { "title": "En kantbit är nere men på fel plats", "hint": "{{start}} pekar nedåt, men sidfärgen stämmer inte." },
+      "flipped": { "title": "En kantbit är vänd", "hint": "Kantbiten är på sin plats, men {{start}} pekar åt sidan." },
+      "onTop": { "title": "En kantbit är uppe, inte ovanför sin plats", "hint": "Vrid översidan tills den är ovanför rätt mittbit." }
+    },
+    "corners": {
+      "above": { "title": "En hörnbit är ovanför sin plats", "hint": "Den är i översta lagret, precis ovanför där den ska vara." },
+      "stuck": { "title": "En hörnbit är nere på fel plats", "hint": "Den måste upp till översidan först." },
+      "twisted": { "title": "En hörnbit är på rätt plats men vriden", "hint": "Ta ut den och sätt tillbaka den rätt." }
+    },
+    "middle": {
+      "onTop": { "title": "En mittenkant är i översta lagret", "hint": "Den ska ner åt vänster eller åt höger." },
+      "stuck": { "title": "En mittenkant sitter på fel plats", "hint": "Eller så är den på sin plats men vänd. Ta ut den först." }
+    },
+    "top-cross": {
+      "dot": { "title": "Bara mittbiten visar {{last}}", "hint": "En prick: ingen kantbit överst visar {{last}} än." },
+      "l": { "title": "Två kantbitar bildar ett L", "hint": "Två kantbitar bredvid varandra överst visar {{last}}." },
+      "line": { "title": "Två kantbitar bildar en linje", "hint": "Två motsatta kantbitar överst visar {{last}}." }
+    },
+    "top-edges": {
+      "adjacent": { "title": "Två kantbitar bredvid varandra är fel", "hint": "Två kantbitar överst har bytt plats med varandra." },
+      "opposite": { "title": "Två motsatta kantbitar är fel", "hint": "Bara två motsatta kantbitar passar sina sidor." }
+    },
+    "top-corners": {
+      "oneInPlace": { "title": "Bara en hörnbit är på sin plats", "hint": "En hörnbit sitter mellan sina tre matchande mittbitar." },
+      "noneInPlace": { "title": "Ingen hörnbit är på sin plats", "hint": "Inga hörnbitar överst passar sina mittbitar än." },
+      "twisted": { "title": "Hörnen uppe är på plats men vridna", "hint": "Varje hörnbit är på sin plats, men några visar fel färg uppåt." }
+    }
+  },
+  "fitsNow": {
+    "title": "Passar din kub nu",
+    "play": "Spela på din kub"
+  },
+  "next": {
+    "checking": "Räknar ut ditt nästa steg…",
+    "auto": "Uppdateras av sig själv när din kub ändras."
+  },
+  "ai": {
+    "hint": "Fastnat? Fråga din egen AI om din kub.",
+    "link": "Koppla in din AI"
+  }
+}

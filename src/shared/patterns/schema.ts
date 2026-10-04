@@ -31,10 +31,14 @@ export const FaceletsSchema = z
   .string()
   .regex(/^[URFDLB]{54}$/, 'A cube is 54 letters, each one of U R F D L B.');
 
-export const GoalSchema = z.union([
+/** Goals a solver can stop at: a stage name or a set of solved pieces. */
+export const StageGoalSchema = z.union([
   z.enum(GOAL_NAMES),
   z.object({ pieces: z.array(PieceIdSchema).min(1) }),
 ]);
+
+/** Any pattern goal: a stage goal, or `{ state }` = this exact picture (pretty patterns). */
+export const GoalSchema = z.union([StageGoalSchema, z.object({ state: FaceletsSchema })]);
 
 export const StepSchema = z.object({
   title: z.string().min(1),
@@ -102,7 +106,12 @@ export function verifyPattern(p: Pattern): { ok: true } | { ok: false; message: 
     }
   }
   if (!goalReached(cube, p.goal)) {
-    const goal = typeof p.goal === 'string' ? p.goal : `pieces ${p.goal.pieces.join(' ')} solved`;
+    const goal =
+      typeof p.goal === 'string'
+        ? p.goal
+        : 'state' in p.goal
+          ? 'the exact pattern picture'
+          : `pieces ${p.goal.pieces.join(' ')} solved`;
     return { ok: false, message: `Playing all steps does not reach the goal (${goal}).` };
   }
   return { ok: true };

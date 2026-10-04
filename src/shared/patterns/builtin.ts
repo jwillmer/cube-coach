@@ -3,7 +3,7 @@
 // titles and explanations) lives in content/en.json under the pattern id.
 // Each setup produces exactly its case from a solved cube; the steps use only the fixed
 // algorithm set (solver/algs.ts), and every pattern is replayed by a test (builtin.test.ts).
-import type { Goal, PieceId } from '../cube';
+import { type Goal, type PieceId, SOLVED, applyMoves } from '../cube';
 import { patternText } from '../content/content';
 import type { Pattern, Stage } from './schema';
 
@@ -25,6 +25,18 @@ const TRIGGER_TIMES = (n: number, focus?: PieceId[]) =>
   Array.from({ length: n }, () => ({ moves: "R U R' U'", ...(focus ? { focus } : {}) }));
 const TWIST_TIMES = (n: number, focus?: PieceId[]) =>
   Array.from({ length: n }, () => ({ moves: "R' D' R D", ...(focus ? { focus } : {}) }));
+
+/** A pretty pattern: built from a solved cube, done when the cube shows exactly the pattern. */
+function fun(id: string, steps: string[]): Def {
+  return {
+    id,
+    stage: 'fun',
+    setup: '',
+    goal: { state: applyMoves(SOLVED, steps.join(' ')) },
+    focus: [],
+    steps: steps.map((moves) => ({ moves })),
+  };
+}
 
 const DEFS: Def[] = [
   // 1. cross (daisy)
@@ -237,36 +249,12 @@ const DEFS: Def[] = [
     focus: ['DF'],
     steps: [{ moves: "U'" }, { moves: 'F2' }],
   },
-  // Pretty patterns: start at the pattern, the steps undo it.
-  {
-    id: 'fun/checkerboard',
-    stage: 'fun',
-    setup: 'M2 E2 S2',
-    goal: 'solved',
-    focus: [],
-    steps: [{ moves: 'S2' }, { moves: 'E2' }, { moves: 'M2' }],
-  },
-  {
-    id: 'fun/cube-in-cube',
-    stage: 'fun',
-    setup: "F L F U' R U F2 L2 U' L' B D' B' L2 U",
-    goal: 'solved',
-    focus: [],
-    steps: [{ moves: "U' L2 B D B'" }, { moves: "L U L2 F2 U'" }, { moves: "R' U F' L' F'" }],
-  },
-  {
-    id: 'fun/superflip',
-    stage: 'fun',
-    setup: "U R2 F B R B2 R U2 L B2 R U' D' R2 F R' L B2 U2 F2",
-    goal: 'solved',
-    focus: [],
-    steps: [
-      { moves: "F2 U2 B2 L' R" },
-      { moves: "F' R2 D U R'" },
-      { moves: "B2 L' U2 R' B2" },
-      { moves: "R' B' F' R2 U'" },
-    ],
-  },
+  // Pretty patterns: start from solved, the steps build the pattern. The goal is the exact
+  // picture, so the last step must land on it.
+  fun('fun/checkerboard', ['M2', 'E2', 'S2']),
+  fun('fun/six-spots', ["U D'", "R L'", "F B'", "U D'"]),
+  fun('fun/cube-in-cube', ["F L F U' R", "U F2 L2 U' L'", "B D' B' L2 U"]),
+  fun('fun/superflip', ["U R2 F B R", "B2 R U2 L B2", "R U' D' R2 F", "R' L B2 U2 F2"]),
 ];
 
 function build(d: Def): Pattern {

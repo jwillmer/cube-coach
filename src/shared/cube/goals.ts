@@ -15,7 +15,8 @@ export const GOAL_NAMES = [
 
 export type GoalName = (typeof GOAL_NAMES)[number];
 
-export type Goal = GoalName | { pieces: PieceId[] };
+/** A named stage goal, a set of pieces that must be solved, or one exact cube picture. */
+export type Goal = GoalName | { pieces: PieceId[] } | { state: Facelets };
 
 const D_EDGES: PieceId[] = ['DF', 'DR', 'DB', 'DL'];
 const D_CORNERS: PieceId[] = ['DRF', 'DFL', 'DLB', 'DBR'];
@@ -46,6 +47,8 @@ function piecesFor(goal: GoalName): PieceId[] {
 
 /** True if the cube, exactly as it is (no re-orienting), meets the goal. */
 export function goalReached(f: Facelets, goal: Goal): boolean {
+  // An exact picture may have moved centres (slice-move patterns), so compare it first.
+  if (typeof goal !== 'string' && 'state' in goal) return f === goal.state;
   if (!centersInPlace(f)) return false;
   if (typeof goal !== 'string') return allSolved(f, goal.pieces);
 

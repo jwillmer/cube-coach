@@ -1,0 +1,728 @@
+{
+  "sides": {
+    "F": "vorne",
+    "R": "rechts",
+    "B": "hinten",
+    "L": "links"
+  },
+  "stages": {
+    "cross": {
+      "title": "Kreuz in {start}",
+      "intro": "Zuerst machst du unten ein Pluszeichen aus Kanten mit {start}. Am einfachsten geht das mit dem Gänseblümchen: Sammle die vier Kanten mit {start} oben rund um den Mittelstein in {last}, wie Blütenblätter um eine Blume. Dann bringst du jedes Blütenblatt nach unten, eins nach dem anderen. Bevor ein Blütenblatt nach unten geht, drehst du die obere Ebene, bis seine andere Farbe zum Mittelstein darunter passt. So landet jede Kante am richtigen Platz.",
+      "algorithm": "F2 (die Seite zweimal drehen)",
+      "nickname": "Das Gänseblümchen",
+      "tips": [
+        "Wenn beim Bauen des Gänseblümchens ein Blütenblatt im Weg ist, dreh zuerst die obere Ebene. So wirfst du nie ein Blütenblatt herunter.",
+        "Schau auf die Seiten: Jede Kante des Kreuzes muss zum Mittelstein daneben passen und nicht nur unten {start} zeigen."
+      ],
+      "goal": "Fertig, wenn unten ein Pluszeichen in {start} ist und jede Kante des Kreuzes zum Mittelstein an der Seite passt."
+    },
+    "corners": {
+      "title": "Ecken in {start}",
+      "intro": "Jetzt füllst du die vier Ecken rund um das Kreuz in {start}, dann ist die erste Ebene fertig. Such in der oberen Ebene eine Ecke mit {start} und dreh die obere Ebene, bis sie genau über ihrem Platz steht. Halte den Würfel so, dass dieser Platz vorne rechts unten ist. Dann wiederhole einen kurzen Zug, den Grundzug, bis die Ecke richtig herum hineinfällt. Spätestens nach sechs Mal klappt es immer.",
+      "algorithm": "R U R' U'",
+      "nickname": "Der Grundzug",
+      "tips": [
+        "Mach den Grundzug 1, 3 oder 5 Mal. Wenn die Ecke über dem richtigen Platz steht, brauchst du nie mehr.",
+        "Steckt eine Ecke unten am falschen Platz, mach dort einmal den Grundzug, um sie nach oben herauszuholen."
+      ],
+      "goal": "Fertig, wenn die ganze Unterseite in {start} ist und die untere Reihe jeder Seite zu ihrem Mittelstein passt."
+    },
+    "middle": {
+      "title": "Mittlere Ebene",
+      "intro": "Als Nächstes bringst du die vier Kanten der mittleren Ebene an ihren Platz. Das sind die Kanten ohne {last}. Such eine in der oberen Ebene und dreh die obere Ebene, bis ihre vordere Farbe zum Mittelstein darunter passt. Das sieht aus wie ein umgedrehtes T. Schau auf ihre obere Farbe: Passt sie zum Mittelstein rechts, kommt die Kante nach rechts; passt sie zum Mittelstein links, kommt sie nach links. Dann mach den passenden Zug.",
+      "algorithm": "U R U' R' U' F' U F (rechts) · U' L' U L U F U' F' (links)",
+      "nickname": "Wegdrehen, zurückholen",
+      "tips": [
+        "Der Zug beginnt damit, dass du die obere Ebene von dem Platz wegdrehst, an den die Kante soll.",
+        "Steckt eine Kante falsch herum in der mittleren Ebene, setz irgendeine obere Kante an diesen Platz. Dann springt sie heraus."
+      ],
+      "goal": "Fertig, wenn die unteren zwei Ebenen komplett sind."
+    },
+    "ll-cross": {
+      "title": "Kreuz in {last}",
+      "intro": "Jetzt ist {last} oben. Mach oben ein Pluszeichen in {last}; die Farben an den Seiten sind noch egal. Schau auf die oberen Kanten: Du siehst einen Punkt, ein L, eine Linie oder schon das Kreuz. Ein einziger Algorithmus bringt dich weiter: vom Punkt zum L, dann zur Linie, dann zum Kreuz. Halte das L hinten links oder die Linie von links nach rechts, bevor du ihn machst.",
+      "algorithm": "F R U R' U' F'",
+      "nickname": "Vorne, Grundzug, vorne",
+      "tips": [
+        "Schau nur auf die vier Kanten-Sticker oben und auf die Mitte. Die Ecken sind hier egal.",
+        "Das L oder die Linie richtig zu halten ist der ganze Trick: Wenn sie wiederkommen, prüf, wie du den Würfel gehalten hast."
+      ],
+      "goal": "Fertig, wenn oben ein Pluszeichen in {last} ist."
+    },
+    "ll-edges": {
+      "title": "Kanten in {last}",
+      "intro": "Jetzt bringst du die oberen Kanten passend zu den Mittelsteinen an den Seiten. Dreh die obere Ebene, bis mindestens zwei Kanten zu ihren Mittelsteinen passen. Liegen die zwei passenden Kanten nebeneinander, halte sie hinten und rechts, mach den Algorithmus und dreh die obere Ebene noch einmal. Liegen sie einander gegenüber, mach den Algorithmus einmal von irgendwo aus. Dann hast du zwei nebeneinander.",
+      "algorithm": "R U R' U R U2 R' U",
+      "nickname": "Der Sune",
+      "tips": [
+        "Zähl bei jeder Drehung der oberen Ebene die passenden Kanten. Du findest immer mindestens zwei.",
+        "Der Algorithmus bringt die oberen Ecken durcheinander. Das ist in Ordnung: Die kommen als Nächstes."
+      ],
+      "goal": "Fertig, wenn jede obere Kante zum Mittelstein darunter passt."
+    },
+    "ll-corners-position": {
+      "title": "Ecken in {last} an ihren Platz",
+      "intro": "Jetzt bringst du die oberen Ecken an ihren richtigen Platz; verdreht dürfen sie noch sein. Eine Ecke ist an ihrem Platz, wenn sie dieselben drei Farben hat wie die drei Mittelsteine um sie herum. Such so eine Ecke und halte sie vorne rechts. Dann mach den Algorithmus ein- oder zweimal, damit die anderen drei herumwandern. Ist keine Ecke an ihrem Platz, mach den Algorithmus zuerst einmal von irgendwo aus.",
+      "algorithm": "U R U' L' U R' U' L",
+      "nickname": "Der Eckentausch",
+      "tips": [
+        "Hier zählen nur die Farben, nicht, in welche Richtung die Ecke zeigt.",
+        "Lass die gute Ecke die ganze Zeit vorne rechts."
+      ],
+      "goal": "Fertig, wenn jede obere Ecke zwischen ihren drei passenden Mittelsteinen sitzt."
+    },
+    "ll-corners-twist": {
+      "title": "Ecken in {last} drehen",
+      "intro": "Letzte Stufe: Dreh die oberen Ecken richtig, dann ist der ganze Würfel gelöst. Halte eine verdrehte Ecke oben vorne rechts und wiederhole den Algorithmus, bis ihr Sticker in {last} nach oben zeigt, also 2 oder 4 Mal. Dann dreh nur die obere Ebene, um die nächste verdrehte Ecke nach vorne rechts zu bringen, und mach dasselbe. Zwischendurch sehen die unteren Ebenen durcheinander aus. Keine Panik: Sie kommen zurück, wenn jede Ecke fertig ist.",
+      "algorithm": "R' D' R D",
+      "nickname": "Der untere Grundzug",
+      "tips": [
+        "Dreh in dieser Stufe nie den ganzen Würfel. Dreh zwischen den Ecken nur die obere Ebene.",
+        "Mach eine Ecke immer ganz fertig (bis ihr Sticker in {last} oben ist), bevor du zur nächsten gehst."
+      ],
+      "goal": "Fertig, wenn der ganze Würfel gelöst ist."
+    },
+    "next": {
+      "title": "Nächstes Level",
+      "intro": "Wenn sich die Anfängermethode leicht anfühlt, kannst du das Kreuz in {start} direkt unten bauen, ohne Gänseblümchen. Das braucht weniger Züge, aber mehr Nachdenken.",
+      "tips": [
+        "Löse eine Kante nach der anderen und lass die, die schon richtig sind, an ihrem Platz."
+      ],
+      "goal": "Fertig, wenn unten ein Pluszeichen in {start} ist, das zu den Mittelsteinen an den Seiten passt."
+    },
+    "fun": {
+      "title": "Schöne Muster",
+      "intro": "Einfach zum Spaß: Muster, die auf einem Würfel toll aussehen. Fang mit einem gelösten Würfel an, und die Schritte zeigen dir, wie du das Muster machst.",
+      "tips": [
+        "Fang mit einem gelösten Würfel an, sonst wird das Muster unordentlich.",
+        "Um wieder zum gelösten Würfel zu kommen, spiel die Schritte rückwärts (oder frag den Löser)."
+      ],
+      "goal": "Fertig, wenn dein Würfel das Muster zeigt."
+    }
+  },
+  "notation": {
+    "U": "U (up) dreht die obere Ebene im Uhrzeigersinn, von oben gesehen.",
+    "D": "D (down) dreht die untere Ebene im Uhrzeigersinn, von unten gesehen.",
+    "L": "L (left) dreht die linke Ebene im Uhrzeigersinn, von links gesehen.",
+    "R": "R (right) dreht die rechte Ebene im Uhrzeigersinn, von rechts gesehen.",
+    "F": "F (front) dreht die vordere Ebene im Uhrzeigersinn, von vorne gesehen.",
+    "B": "B (back) dreht die hintere Ebene im Uhrzeigersinn, von hinten gesehen.",
+    "prime": "Ein ' (sprich „Strich“) nach einem Buchstaben heißt: Dreh diese Ebene andersherum, gegen den Uhrzeigersinn.",
+    "double": "Eine 2 nach einem Buchstaben heißt: Dreh diese Ebene zweimal, eine halbe Drehung.",
+    "M": "M dreht die mittlere Ebene zwischen L und R, in dieselbe Richtung wie L.",
+    "E": "E dreht die mittlere Ebene zwischen U und D, in dieselbe Richtung wie D.",
+    "S": "S dreht die mittlere Ebene zwischen F und B, in dieselbe Richtung wie F.",
+    "x": "x dreht den ganzen Würfel in dieselbe Richtung wie R.",
+    "y": "y dreht den ganzen Würfel in dieselbe Richtung wie U.",
+    "z": "z dreht den ganzen Würfel in dieselbe Richtung wie F."
+  },
+  "solver": {
+    "daisy-up": {
+      "title": "Eine Kante mit {start} nach oben bringen",
+      "explain": "Bring diese Kante mit {start} in die obere Ebene, mit dem Sticker in {start} nach oben, neben den Mittelstein in {last}. Sie wird ein Blütenblatt des Gänseblümchens. Kommt zuerst eine Drehung der oberen Ebene, schiebt sie nur die anderen Blütenblätter aus dem Weg."
+    },
+    "daisy-down": {
+      "title": "Ein Blütenblatt nach unten bringen",
+      "explain": "Dreh die obere Ebene, bis die Seitenfarbe dieses Blütenblatts zum Mittelstein {side} passt. Dann dreh die Seite {side} zweimal ({face}2). Das Blütenblatt landet unten, mit {start} nach unten."
+    },
+    "cross-direct": {
+      "title": "Eine Kante mit {start} einsetzen",
+      "explain": "Bring diese Kante mit {start} direkt an ihren Platz unten, neben den Mittelstein {side}, ohne die Kanten des Kreuzes zu bewegen, die schon fertig sind."
+    },
+    "cross-align": {
+      "title": "Die untere Ebene ausrichten",
+      "explain": "Ein paar Kanten mit {start} unten sind schon richtig, nur verdreht. Dreh die untere Ebene ({move}), damit sie wieder zu ihren Mittelsteinen an den Seiten passen."
+    },
+    "cross-fix-flipped": {
+      "title": "Die Kante {side} umdrehen",
+      "explain": "Diese Kante ist am richtigen Platz, aber gekippt. Nimm sie heraus und setz sie andersherum wieder ein, sodass {start} nach unten zeigt. Die anderen Kanten des Kreuzes gehen kurz aus dem Weg und kommen zurück."
+    },
+    "cross-fix-swapped": {
+      "title": "Die Kante an ihren Platz bringen",
+      "explain": "Diese Kante ist am falschen Platz. Heb sie nach oben ({lift}), dreh die obere Ebene ({turn}), bis sie über ihrem eigenen Platz neben dem Mittelstein {side} steht, und setz sie unten ein ({down})."
+    },
+    "cross-fix-moved": {
+      "title": "Die Kante an ihren Platz bringen",
+      "explain": "Diese Kante ist am falschen Platz und steht auf dem Kopf. Nimm sie heraus und bring sie an ihren eigenen Platz neben dem Mittelstein {side}, mit {start} nach unten. Die Kanten des Kreuzes, die schon fertig sind, landen wieder an ihrem Platz."
+    },
+    "corner-lift": {
+      "title": "Die Ecke herausholen",
+      "explain": "Diese Ecke steckt unten am falschen Platz. Mach dort einmal den Grundzug ({alg}), um sie in die obere Ebene zu holen."
+    },
+    "corner-align": {
+      "title": "Die Ecke über ihren Platz bringen",
+      "explain": "Dreh die obere Ebene, bis die Ecke genau über ihrem Platz steht: zwischen den Mittelsteinen {a} und {b}."
+    },
+    "corner-insert-once": {
+      "title": "Den Grundzug machen",
+      "explain": "Halte die Seite {side} zu dir und mach einmal den Grundzug ({alg}). Die Ecke fällt hinein, mit {start} unten."
+    },
+    "corner-insert": {
+      "title": "Grundzug {n} von {times}",
+      "explain": "Halte die Seite {side} zu dir und mach den Grundzug ({alg}). Wiederhole ihn, bis die Ecke mit {start} unten hineinfällt: hier insgesamt {times}×."
+    },
+    "edge-pop": {
+      "title": "Die steckende Kante herausholen",
+      "explain": "Diese Kante steckt in der mittleren Ebene am falschen Platz. Halte die Seite {side} zu dir und setz irgendeine obere Kante dort ein ({alg}). Das schiebt die steckende Kante nach oben."
+    },
+    "edge-align": {
+      "title": "Die Kante ausrichten",
+      "explain": "Dreh die obere Ebene, bis die Seitenfarbe der Kante zum Mittelstein {side} darunter passt. Das sieht aus wie ein umgedrehtes T."
+    },
+    "edge-right": {
+      "title": "Nach rechts einsetzen",
+      "explain": "Die obere Farbe der Kante passt zum Mittelstein {other}, also kommt sie nach rechts. Halte die Seite {side} zu dir und mach {alg}."
+    },
+    "edge-left": {
+      "title": "Nach links einsetzen",
+      "explain": "Die obere Farbe der Kante passt zum Mittelstein {other}, also kommt sie nach links. Halte die Seite {side} zu dir und mach {alg}."
+    },
+    "llcross-dot": {
+      "title": "Punkt: Algorithmus machen",
+      "explain": "Noch keine obere Kante zeigt {last}, nur die Mitte: ein Punkt. Mach {alg} einmal von irgendeiner Seite aus. Du bekommst ein L oder eine Linie."
+    },
+    "llcross-align-l": {
+      "title": "Das L hinten links halten",
+      "explain": "Zwei Kanten neben der Mitte zeigen {last}: ein L. Dreh die obere Ebene so, dass das L nach hinten und nach links zeigt."
+    },
+    "llcross-l": {
+      "title": "L: Algorithmus machen",
+      "explain": "Mit dem L hinten links mach {alg}."
+    },
+    "llcross-align-line": {
+      "title": "Die Linie von links nach rechts halten",
+      "explain": "Zwei gegenüberliegende Kanten zeigen {last}: eine Linie. Dreh die obere Ebene so, dass die Linie von links nach rechts geht."
+    },
+    "llcross-line": {
+      "title": "Linie: Algorithmus machen",
+      "explain": "Mit der Linie von links nach rechts mach {alg}. Das Kreuz in {last} ist fertig."
+    },
+    "lledges-align": {
+      "title": "Zwei gute Kanten nach hinten und rechts",
+      "explain": "Dreh die obere Ebene so, dass die zwei Kanten, die zu ihren Mittelsteinen passen, hinten und rechts sind."
+    },
+    "lledges-swap": {
+      "title": "Die anderen zwei Kanten tauschen",
+      "explain": "Mach {alg} und dreh dann die obere Ebene so, dass jede Kante zu ihrem Mittelstein an der Seite passt."
+    },
+    "lledges-align-other": {
+      "title": "Die obere Ebene drehen",
+      "explain": "Zwei gegenüberliegende Kanten passen zu ihren Mittelsteinen, oder weniger. Dreh die obere Ebene zuerst in diese Stellung."
+    },
+    "lledges-other": {
+      "title": "Den Algorithmus einmal machen",
+      "explain": "Mach {alg} einmal. Danach passen zwei benachbarte Kanten zu ihren Mittelsteinen."
+    },
+    "lledges-turn": {
+      "title": "Die obere Ebene drehen",
+      "explain": "Dreh die obere Ebene, bis jede obere Kante zum Mittelstein darunter passt."
+    },
+    "llcp-none": {
+      "title": "Keine Ecke am Platz: Algorithmus machen",
+      "explain": "Noch keine obere Ecke sitzt zwischen ihren drei passenden Mittelsteinen. Mach {alg} einmal von irgendwo aus; danach ist eine Ecke an ihrem Platz."
+    },
+    "llcp-cycle": {
+      "title": "Die anderen drei Ecken bewegen",
+      "explain": "Diese Ecke ist schon an ihrem Platz. Halte die Seite {side} zu dir, sodass sie vorne rechts ist, und mach {alg}. Die anderen drei Ecken wandern herum."
+    },
+    "llct-next": {
+      "title": "Nächste Ecke nach vorne rechts",
+      "explain": "Dreh nur die obere Ebene, bis eine Ecke vorne rechts ist, deren Sticker in {last} nicht nach oben zeigt."
+    },
+    "llct-twist": {
+      "title": "Die Ecke drehen ({n} von {times})",
+      "explain": "Mach {alg}. Wiederhole es insgesamt {times} Mal, bis der Sticker in {last} dieser Ecke nach oben zeigt. Die unteren Ebenen sehen jetzt durcheinander aus. Keine Panik, sie kommen zurück."
+    },
+    "llct-twist-last": {
+      "title": "Die Ecke drehen ({n} von {times})",
+      "explain": "Mach {alg} ein letztes Mal. Jetzt zeigt der Sticker in {last} dieser Ecke nach oben."
+    },
+    "llct-finish": {
+      "title": "Zum Schluss oben drehen",
+      "explain": "Jede Ecke zeigt oben {last}, und die unteren Ebenen sind wieder da. Dreh die obere Ebene so, dass sie zu den Seiten passt, und der Würfel ist gelöst."
+    }
+  },
+  "patterns": {
+    "beginner/cross-petal-side": {
+      "name": "Gänseblümchen: Kante in der mittleren Ebene",
+      "description": "Drei Blütenblätter sind schon rund um den Mittelstein in {last}. Die letzte Kante mit {start} sitzt in der mittleren Ebene, {start} zeigt nach rechts.",
+      "steps": [
+        {
+          "title": "Nach oben heben",
+          "explain": "Dreh die vordere Seite zurück (F'), sodass der Sticker in {start} nach oben kommt, neben den Mittelstein in {last}. Der Platz darüber war frei, also fällt kein Blütenblatt herunter."
+        }
+      ]
+    },
+    "beginner/cross-petal-bottom": {
+      "name": "Gänseblümchen: Kante unten",
+      "description": "Drei Blütenblätter sind fertig. Die letzte Kante mit {start} ist unten, {start} zeigt nach unten, aber auf dem Platz darüber sitzt schon ein Blütenblatt.",
+      "steps": [
+        {
+          "title": "Platz machen",
+          "explain": "Dreh die obere Ebene (U'), sodass auf dem Platz über der Kante kein Blütenblatt ist. Sonst würde der nächste Zug dieses Blütenblatt herunterwerfen."
+        },
+        {
+          "title": "Nach oben holen",
+          "explain": "Dreh die vordere Seite zweimal (F2). Die Kante kommt nach oben, mit {start} nach oben: Das Gänseblümchen ist fertig."
+        }
+      ]
+    },
+    "beginner/cross-daisy": {
+      "name": "Gänseblümchen: Blütenblätter nach unten",
+      "description": "Das Gänseblümchen ist fertig: vier Kanten mit {start} rund um den Mittelstein in {last}. Bring jede nach unten, dann hast du das Kreuz in {start}.",
+      "steps": [
+        {
+          "title": "Vorderes Blütenblatt nach unten",
+          "explain": "Die Seitenfarbe des vorderen Blütenblatts passt schon zum Mittelstein vorne. Dreh die vordere Seite zweimal (F2), um es nach unten zu bringen."
+        },
+        {
+          "title": "Rechtes Blütenblatt nach unten",
+          "explain": "Dreh die obere Ebene (U), bis das nächste Blütenblatt zum Mittelstein rechts passt. Dann dreh die rechte Seite zweimal (R2)."
+        },
+        {
+          "title": "Hinteres Blütenblatt nach unten",
+          "explain": "Dieses Blütenblatt passt schon zum Mittelstein hinten. Dreh die hintere Seite zweimal (B2)."
+        },
+        {
+          "title": "Linkes Blütenblatt nach unten",
+          "explain": "Dreh die obere Ebene (U), bis das letzte Blütenblatt zum Mittelstein links passt. Dann dreh die linke Seite zweimal (L2). Das Kreuz in {start} ist fertig."
+        }
+      ]
+    },
+    "beginner/cross-edge-flipped": {
+      "name": "Kante im Kreuz gekippt",
+      "description": "Das Kreuz ist fast fertig, aber die vordere Kante mit {start} ist gekippt: {start} zeigt nach vorne statt nach unten. Fang kein neues Gänseblümchen an. Nimm die Kante heraus und setz sie andersherum wieder ein.",
+      "steps": [
+        {
+          "title": "Herausnehmen",
+          "explain": "Dreh die untere Ebene (D) und dann die rechte Seite (R). Die Kante verlässt die untere Ebene und wartet in der mittleren Ebene, schon richtig gedreht für den Rückweg."
+        },
+        {
+          "title": "Andersherum wieder einsetzen",
+          "explain": "Dreh die untere Ebene zurück (D'), damit die anderen Kanten des Kreuzes wieder am Platz sind. Dann dreh die vordere Seite (F). Die Kante fällt hinein, mit {start} nach unten."
+        }
+      ]
+    },
+    "beginner/corner-right": {
+      "name": "Ecke: {start} zeigt nach rechts",
+      "description": "Die Ecke steht genau über ihrem Platz (vorne rechts), ihr Sticker in {start} zeigt nach rechts.",
+      "steps": [
+        {
+          "title": "Einmal Grundzug",
+          "explain": "Mach einmal den Grundzug (R U R' U'). Die Ecke fällt an ihren Platz, mit {start} unten."
+        }
+      ]
+    },
+    "beginner/corner-front": {
+      "name": "Ecke: {start} zeigt nach vorne",
+      "description": "Die Ecke steht genau über ihrem Platz (vorne rechts), ihr Sticker in {start} zeigt zu dir. Mach den Grundzug fünfmal; zähl mit.",
+      "steps": [
+        {
+          "title": "Grundzug 1 von 5",
+          "explain": "Halte den Würfel mit der Ecke vorne rechts und mach den Grundzug (R U R' U'): rechte Seite hoch, oben nach links, rechte Seite runter, oben nach rechts."
+        },
+        {
+          "title": "Grundzug 2 von 5",
+          "explain": "Mach den Grundzug (R U R' U') nochmal. Die Ecke geht runter und kommt wieder hoch, jedes Mal ein bisschen weiter gedreht."
+        },
+        {
+          "title": "Grundzug 3 von 5",
+          "explain": "Mach den Grundzug (R U R' U') nochmal. Die Ecke geht runter und kommt wieder hoch, jedes Mal ein bisschen weiter gedreht."
+        },
+        {
+          "title": "Grundzug 4 von 5",
+          "explain": "Mach den Grundzug (R U R' U') nochmal. Die Ecke geht runter und kommt wieder hoch, jedes Mal ein bisschen weiter gedreht."
+        },
+        {
+          "title": "Grundzug 5 von 5",
+          "explain": "Mach den Grundzug (R U R' U') ein letztes Mal. Die Ecke landet mit {start} unten."
+        }
+      ]
+    },
+    "beginner/corner-up": {
+      "name": "Ecke: {start} zeigt nach oben",
+      "description": "Die Ecke steht genau über ihrem Platz (vorne rechts), ihr Sticker in {start} zeigt nach oben. Mach den Grundzug dreimal; zähl mit.",
+      "steps": [
+        {
+          "title": "Grundzug 1 von 3",
+          "explain": "Halte den Würfel mit der Ecke vorne rechts und mach den Grundzug (R U R' U'): rechte Seite hoch, oben nach links, rechte Seite runter, oben nach rechts."
+        },
+        {
+          "title": "Grundzug 2 von 3",
+          "explain": "Mach den Grundzug (R U R' U') nochmal. Die Ecke geht runter und kommt wieder hoch, jedes Mal ein bisschen weiter gedreht."
+        },
+        {
+          "title": "Grundzug 3 von 3",
+          "explain": "Mach den Grundzug (R U R' U') ein letztes Mal. Die Ecke landet mit {start} unten."
+        }
+      ]
+    },
+    "beginner/corner-stuck": {
+      "name": "Ecke steckt am falschen Platz",
+      "description": "Die Ecke für vorne rechts steckt unten vorne links fest. Deshalb lässt sich ihr eigener Platz noch nicht füllen.",
+      "steps": [
+        {
+          "title": "Herausholen",
+          "explain": "Halte die linke Seite zu dir: Die steckende Ecke ist jetzt vorne rechts. Mach dort einmal den Grundzug (F U F' U'), um sie nach oben zu holen."
+        },
+        {
+          "title": "Über ihren Platz bringen",
+          "explain": "Dreh die obere Ebene (U'), bis die Ecke genau über ihrem eigenen Platz vorne rechts steht."
+        },
+        {
+          "title": "Grundzug, bis sie hineinfällt",
+          "explain": "Mach den Grundzug (R U R' U'). Hier reicht einmal: Die Ecke fällt hinein, mit {start} unten."
+        },
+        {
+          "title": "Den anderen Platz füllen",
+          "explain": "Die Ecke, die nach vorne links gehört, steht jetzt genau über ihrem Platz. Halte die linke Seite zu dir und mach den Grundzug (F U F' U')."
+        }
+      ]
+    },
+    "beginner/middle-right": {
+      "name": "Mittlere Kante nach rechts",
+      "description": "Eine Kante der mittleren Ebene ist in der oberen Ebene. Ihre obere Farbe passt zum Mittelstein rechts, also kommt sie an den Platz vorne rechts.",
+      "steps": [
+        {
+          "title": "Die Kante ausrichten",
+          "explain": "Dreh die obere Ebene (U'), bis die vordere Farbe der Kante zum Mittelstein vorne passt: ein umgedrehtes T."
+        },
+        {
+          "title": "Wegdrehen",
+          "explain": "Dreh die obere Ebene vom Platz weg, dann heb die rechte Seite heraus und wieder zurück (U R U' R')."
+        },
+        {
+          "title": "Zurückholen",
+          "explain": "Jetzt dasselbe mit der vorderen Seite (U' F' U F). Die Kante fällt an den Platz vorne rechts."
+        }
+      ]
+    },
+    "beginner/middle-left": {
+      "name": "Mittlere Kante nach links",
+      "description": "Eine Kante der mittleren Ebene ist in der oberen Ebene. Ihre obere Farbe passt zum Mittelstein links, also kommt sie an den Platz vorne links.",
+      "steps": [
+        {
+          "title": "Die Kante ausrichten",
+          "explain": "Dreh die obere Ebene (U2), bis die vordere Farbe der Kante zum Mittelstein vorne passt: ein umgedrehtes T."
+        },
+        {
+          "title": "Wegdrehen",
+          "explain": "Dreh die obere Ebene vom Platz weg, dann heb die linke Seite heraus und wieder zurück (U' L' U L)."
+        },
+        {
+          "title": "Zurückholen",
+          "explain": "Jetzt dasselbe mit der vorderen Seite (U F U' F'). Die Kante fällt an den Platz vorne links."
+        }
+      ]
+    },
+    "beginner/middle-stuck": {
+      "name": "Mittlere Kante steckt gekippt",
+      "description": "Die Kante vorne rechts ist an ihrem Platz, aber falsch herum gekippt. Hol sie zuerst heraus.",
+      "steps": [
+        {
+          "title": "Herausholen",
+          "explain": "Setz irgendeine obere Kante an den Platz vorne rechts (U R U' R' U' F' U F). Das schiebt die gekippte Kante nach oben."
+        },
+        {
+          "title": "Die Kante ausrichten",
+          "explain": "Dreh die obere Ebene (U2), bis die vordere Farbe der Kante zum Mittelstein vorne passt."
+        },
+        {
+          "title": "Nach rechts einsetzen",
+          "explain": "Ihre obere Farbe passt zum Mittelstein rechts, also mach den Zug nach rechts (U R U' R' U' F' U F)."
+        }
+      ]
+    },
+    "beginner/middle-wrong-slot": {
+      "name": "Mittlere Kante am falschen Platz",
+      "description": "Die Kante für vorne rechts steckt am Platz vorne links. Hol sie heraus, indem du dort eine andere Kante einsetzt, und bring sie dann an ihren eigenen Platz.",
+      "steps": [
+        {
+          "title": "Herausholen",
+          "explain": "Halte die linke Seite zu dir und setz eine obere Kante an den falschen Platz (U F U' F' U' L' U L). Hier kommt genau die Kante hinein, die dorthin gehört, und die steckende Kante springt nach oben."
+        },
+        {
+          "title": "Die Kante ausrichten",
+          "explain": "Dreh die obere Ebene (U), bis die vordere Farbe der herausgeholten Kante zum Mittelstein vorne passt: ein umgedrehtes T."
+        },
+        {
+          "title": "Nach rechts einsetzen",
+          "explain": "Ihre obere Farbe passt zum Mittelstein rechts, also mach den Zug nach rechts (U R U' R' U' F' U F). Beide Kanten sind an ihrem Platz."
+        }
+      ]
+    },
+    "beginner/ll-cross-line": {
+      "name": "Kreuz in {last}: Linie",
+      "description": "Zwei gegenüberliegende obere Kanten zeigen {last}: eine Linie von links nach rechts.",
+      "steps": [
+        {
+          "title": "Linie: Algorithmus machen",
+          "explain": "Halte die Linie von links nach rechts und mach F R U R' U' F'. Das Kreuz in {last} ist fertig."
+        }
+      ]
+    },
+    "beginner/ll-cross-l": {
+      "name": "Kreuz in {last}: L",
+      "description": "Zwei benachbarte obere Kanten zeigen {last}: ein L, schon hinten links.",
+      "steps": [
+        {
+          "title": "L: Algorithmus machen",
+          "explain": "Mit dem L hinten links mach F R U R' U' F'. Du bekommst eine Linie."
+        },
+        {
+          "title": "Linie: nochmal",
+          "explain": "Die Linie geht von links nach rechts, also mach F R U R' U' F' noch einmal. Das Kreuz in {last} ist fertig."
+        }
+      ]
+    },
+    "beginner/ll-cross-dot": {
+      "name": "Kreuz in {last}: Punkt",
+      "description": "Noch keine obere Kante zeigt {last}, nur die Mitte: ein Punkt.",
+      "steps": [
+        {
+          "title": "Punkt: Algorithmus machen",
+          "explain": "Mach F R U R' U' F' einmal von irgendeiner Seite aus. Du bekommst ein L."
+        },
+        {
+          "title": "Das L hinten links halten",
+          "explain": "Dreh die obere Ebene (U2), sodass das L nach hinten und nach links zeigt."
+        },
+        {
+          "title": "L: Algorithmus machen",
+          "explain": "Mach F R U R' U' F'. Du bekommst eine Linie."
+        },
+        {
+          "title": "Linie: Algorithmus machen",
+          "explain": "Die Linie geht von links nach rechts, also mach F R U R' U' F' noch einmal. Das Kreuz in {last} ist fertig."
+        }
+      ]
+    },
+    "beginner/ll-edges-adjacent": {
+      "name": "Kanten in {last}: zwei gute nebeneinander",
+      "description": "Die obere Kante hinten und die rechts passen zu ihren Mittelsteinen; die vordere und die linke sind vertauscht.",
+      "steps": [
+        {
+          "title": "Die anderen zwei tauschen",
+          "explain": "Mit den guten Kanten hinten und rechts mach R U R' U R U2 R' und zum Schluss U. Jetzt passt jede obere Kante."
+        }
+      ]
+    },
+    "beginner/ll-edges-opposite": {
+      "name": "Kanten in {last}: zwei gute gegenüber",
+      "description": "Nur zwei gegenüberliegende obere Kanten lassen sich passend zu ihren Mittelsteinen drehen.",
+      "steps": [
+        {
+          "title": "Den Algorithmus einmal machen",
+          "explain": "Dreh die obere Ebene (U') und mach einmal R U R' U R U2 R'. Danach passen zwei benachbarte Kanten."
+        },
+        {
+          "title": "Gute Kanten nach hinten und rechts",
+          "explain": "Dreh die obere Ebene (U'), sodass die zwei passenden Kanten hinten und rechts sind."
+        },
+        {
+          "title": "Die anderen zwei tauschen",
+          "explain": "Mach R U R' U R U2 R' und zum Schluss U. Jetzt passt jede obere Kante."
+        }
+      ]
+    },
+    "beginner/ll-corners-one": {
+      "name": "Ecken in {last}: eine am Platz",
+      "description": "Die obere Ecke vorne rechts sitzt schon zwischen ihren drei passenden Mittelsteinen. Die anderen drei müssen herumwandern.",
+      "steps": [
+        {
+          "title": "Die anderen drei bewegen",
+          "explain": "Lass die gute Ecke vorne rechts und mach U R U' L' U R' U' L. Jetzt ist jede Ecke an ihrem Platz (manche sind vielleicht noch verdreht)."
+        }
+      ]
+    },
+    "beginner/ll-corners-none": {
+      "name": "Ecken in {last}: keine am Platz",
+      "description": "Noch keine obere Ecke sitzt zwischen ihren drei passenden Mittelsteinen.",
+      "steps": [
+        {
+          "title": "Den Algorithmus einmal machen",
+          "explain": "Mach U R U' L' U R' U' L von irgendeiner Seite aus. Jetzt ist eine Ecke an ihrem Platz: die hinten links."
+        },
+        {
+          "title": "Die anderen drei bewegen",
+          "explain": "Halte die hintere Seite zu dir, sodass die gute Ecke vorne rechts ist, und mach denselben Algorithmus (er heißt U B U' F' U B' U' F, wenn die Vorderseite vorne bleibt)."
+        }
+      ]
+    },
+    "beginner/ll-twist-two": {
+      "name": "Ecken in {last}: zwei drehen",
+      "description": "Jede Ecke ist an ihrem Platz, aber zwei davon sind verdreht.",
+      "steps": [
+        {
+          "title": "Erste Ecke drehen (1 von 2)",
+          "explain": "Mach R' D' R D, um die erste Ecke zu drehen. Wiederhole es insgesamt 2 Mal. Die unteren Ebenen sehen jetzt durcheinander aus. Keine Panik."
+        },
+        {
+          "title": "Erste Ecke drehen (2 von 2)",
+          "explain": "Mach R' D' R D ein letztes Mal. Die Ecke vorne rechts zeigt jetzt oben {last}."
+        },
+        {
+          "title": "Nächste Ecke nach vorne rechts",
+          "explain": "Dreh nur die obere Ebene (U), um die andere verdrehte Ecke nach vorne rechts zu bringen. Dreh nie den ganzen Würfel."
+        },
+        {
+          "title": "Zweite Ecke drehen (1 von 4)",
+          "explain": "Mach R' D' R D, um die zweite Ecke zu drehen. Wiederhole es insgesamt 4 Mal."
+        },
+        {
+          "title": "Zweite Ecke drehen (2 von 4)",
+          "explain": "Mach nochmal R' D' R D."
+        },
+        {
+          "title": "Zweite Ecke drehen (3 von 4)",
+          "explain": "Mach nochmal R' D' R D."
+        },
+        {
+          "title": "Zweite Ecke drehen (4 von 4)",
+          "explain": "Mach R' D' R D ein letztes Mal. Auch diese Ecke zeigt jetzt oben {last}, und die unteren Ebenen sind wieder da."
+        },
+        {
+          "title": "Zum Schluss oben drehen",
+          "explain": "Dreh die obere Ebene (U'), sodass sie zu den Seiten passt. Gelöst!"
+        }
+      ]
+    },
+    "beginner/ll-twist-three": {
+      "name": "Ecken in {last}: drei drehen",
+      "description": "Jede Ecke ist an ihrem Platz, aber drei davon sind in dieselbe Richtung verdreht.",
+      "steps": [
+        {
+          "title": "Erste Ecke drehen (1 von 2)",
+          "explain": "Mach R' D' R D, um die erste Ecke zu drehen. Wiederhole es insgesamt 2 Mal. Keine Panik wegen der unteren Ebenen."
+        },
+        {
+          "title": "Erste Ecke drehen (2 von 2)",
+          "explain": "Mach R' D' R D ein letztes Mal. Die Ecke vorne rechts zeigt jetzt oben {last}."
+        },
+        {
+          "title": "Nächste Ecke nach vorne rechts",
+          "explain": "Dreh nur die obere Ebene (U), um die nächste verdrehte Ecke nach vorne rechts zu bringen."
+        },
+        {
+          "title": "Zweite Ecke drehen (1 von 2)",
+          "explain": "Mach R' D' R D, um die zweite Ecke zu drehen. Wiederhole es insgesamt 2 Mal."
+        },
+        {
+          "title": "Zweite Ecke drehen (2 von 2)",
+          "explain": "Mach R' D' R D ein letztes Mal."
+        },
+        {
+          "title": "Nächste Ecke nach vorne rechts",
+          "explain": "Dreh wieder nur die obere Ebene (U)."
+        },
+        {
+          "title": "Dritte Ecke drehen (1 von 2)",
+          "explain": "Mach R' D' R D, um die dritte Ecke zu drehen. Wiederhole es insgesamt 2 Mal."
+        },
+        {
+          "title": "Dritte Ecke drehen (2 von 2)",
+          "explain": "Mach R' D' R D ein letztes Mal. Die unteren Ebenen kommen zurück."
+        },
+        {
+          "title": "Zum Schluss oben drehen",
+          "explain": "Dreh die obere Ebene (U2), sodass sie zu den Seiten passt. Gelöst!"
+        }
+      ]
+    },
+    "next/cross-edge-top": {
+      "name": "Direktes Kreuz: Kante oben",
+      "description": "Eine Kante mit {start} ist in der oberen Ebene, {start} zeigt nach oben, aber sie steht nicht über ihrem Platz.",
+      "steps": [
+        {
+          "title": "Ausrichten",
+          "explain": "Dreh die obere Ebene (U'), bis die Seitenfarbe der Kante zum Mittelstein vorne passt."
+        },
+        {
+          "title": "Nach unten bringen",
+          "explain": "Dreh die vordere Seite zweimal (F2). Die Kante landet im Kreuz."
+        }
+      ]
+    },
+    "fun/checkerboard": {
+      "name": "Schachbrett",
+      "description": "Jede Seite sieht aus wie ein Schachbrett. Nur drei halbe Drehungen der mittleren Ebenen, ausgehend vom gelösten Würfel.",
+      "steps": [
+        {
+          "title": "M2 – mittlere Scheibe zweimal",
+          "explain": "Dreh die mittlere Ebene zwischen links und rechts zweimal (M2). Vier Seiten bekommen einen Streifen in der Gegenfarbe."
+        },
+        {
+          "title": "E2 – Äquator zweimal",
+          "explain": "Dreh die mittlere Ebene zwischen oben und unten zweimal (E2). Vorne und hinten sind schon Schachbretter; links und rechts bekommen einen Streifen quer."
+        },
+        {
+          "title": "S2 – stehende Scheibe zweimal",
+          "explain": "Dreh die mittlere Ebene zwischen vorne und hinten zweimal (S2). Jede Seite ist ein Schachbrett. Spiel es nochmal ab, um es rückgängig zu machen."
+        }
+      ]
+    },
+    "fun/six-spots": {
+      "name": "Sechs Punkte",
+      "description": "Jede Seite bekommt in der Mitte einen Punkt, in einer anderen Farbe als der Rest der Seite.",
+      "steps": [
+        {
+          "title": "Oben hin, unten her",
+          "explain": "Dreh die obere Ebene im Uhrzeigersinn und die untere gegen den Uhrzeigersinn (U D'). Jede Seite hat jetzt einen Streifen quer durch die Mitte."
+        },
+        {
+          "title": "Rechts und links",
+          "explain": "Dieselbe Idee an den Seiten: rechts im Uhrzeigersinn, links gegen den Uhrzeigersinn (R L')."
+        },
+        {
+          "title": "Vorne und hinten",
+          "explain": "Vorne im Uhrzeigersinn, hinten gegen den Uhrzeigersinn (F B'). Sieht durcheinander aus – noch ein Schritt."
+        },
+        {
+          "title": "Nochmal oben und unten",
+          "explain": "Noch einmal U D'. Jeder Mittelstein ist jetzt ein Punkt auf einer einfarbigen Seite."
+        }
+      ]
+    },
+    "fun/cube-in-cube": {
+      "name": "Würfel im Würfel",
+      "description": "Ein kleiner Würfel scheint in der Ecke des großen zu sitzen. Fünfzehn Züge vom gelösten Würfel aus.",
+      "steps": [
+        {
+          "title": "Züge 1 bis 5",
+          "explain": "Noch nichts zu sehen – folge einfach genau den Zügen."
+        },
+        {
+          "title": "Züge 6 bis 10",
+          "explain": "Weiter so. Es sieht immer noch gemischt aus."
+        },
+        {
+          "title": "Züge 11 bis 15",
+          "explain": "Die letzten fünf Züge. Schau auf die Ecke vorne rechts oben: ein kleiner Würfel im großen."
+        }
+      ]
+    },
+    "fun/superflip": {
+      "name": "Superflip",
+      "description": "Jede Kante ist an ihrem Platz, aber gekippt. Eine berühmte Stellung: Man braucht mindestens 20 Züge, um sie zu machen, und 20, um sie aufzulösen.",
+      "steps": [
+        {
+          "title": "Züge 1 bis 5",
+          "explain": "Die ersten fünf von zwanzig Zügen. Mach langsam – ein Fehler, und das Muster klappt nicht."
+        },
+        {
+          "title": "Züge 6 bis 10",
+          "explain": "Ein Viertel geschafft. Im Moment sieht es aus wie zufällig gemischt."
+        },
+        {
+          "title": "Züge 11 bis 15",
+          "explain": "Mehr als die Hälfte. Zähl weiter mit."
+        },
+        {
+          "title": "Züge 16 bis 20",
+          "explain": "Die letzten fünf. Jede Kante sitzt an ihrem Platz, falsch herum gekippt. Dieselben 20 Züge machen es wieder rückgängig."
+        }
+      ]
+    }
+  }
+}

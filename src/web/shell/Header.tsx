@@ -1,8 +1,10 @@
-// Top bar: logo, the mode switch (Learn · Patterns · My cube), legend and settings.
+// Top bar: logo, the mode switch (Learn · Patterns · My cube), help and settings.
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Mode } from '../state/types';
 import { MODES, useCube } from '../state/cube';
 import { useSettings } from '../state/settings';
+import Help from './Help';
 import { GearIcon, HelpIcon, IconButton, LearnIcon, MyCubeIcon, PatternsIcon } from './ui';
 
 /** A tiny cube face in the user's own colours: the brand follows the cube in your hand. */
@@ -56,8 +58,11 @@ export function ModeSwitch() {
   );
 }
 
+/** `onLegend` opens Settings → Legend (from the help's "Show all moves"). */
 export default function Header({ onLegend, onSettings }: { onLegend: () => void; onSettings: () => void }) {
   const { t } = useTranslation('shell');
+  const [help, setHelp] = useState(false);
+  const closeHelp = useCallback(() => setHelp(false), []);
   return (
     <header className="flex h-[60px] shrink-0 items-center gap-1 px-2 sm:gap-2 sm:px-3">
       <div className="flex shrink-0 items-center gap-2 pl-1">
@@ -68,13 +73,20 @@ export default function Header({ onLegend, onSettings }: { onLegend: () => void;
         <ModeSwitch />
       </div>
       <div className="flex shrink-0 items-center">
-        <IconButton label={t('header.legend')} onClick={onLegend}>
+        <IconButton label={t('header.help')} pressed={help} onClick={() => setHelp((h) => !h)}>
           <HelpIcon />
         </IconButton>
-        <IconButton label={t('header.settings')} onClick={onSettings}>
+        <IconButton
+          label={t('header.settings')}
+          onClick={() => {
+            setHelp(false);
+            onSettings();
+          }}
+        >
           <GearIcon />
         </IconButton>
       </div>
+      {help && <Help onClose={closeHelp} onLegend={onLegend} />}
     </header>
   );
 }

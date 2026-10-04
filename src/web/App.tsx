@@ -1,6 +1,6 @@
 // Page shell: providers, the mode switch, layout (bottom sheet on phones, side panel on wide
 // screens), the cube stage with its view toolbar and move bar, settings and keyboard shortcuts.
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Drawer } from 'vaul';
 import CubeView from './cube3d/CubeView';
@@ -25,8 +25,18 @@ import type { Mode } from './state/types';
 /** Wide screens and phones on their side: cube left, panel right. */
 const WIDE_QUERY = '(min-width: 900px), (orientation: landscape) and (min-width: 560px)';
 
-/** Bottom-sheet snap points: panel heading only / half / almost full. */
-const SNAP_POINTS: (string | number)[] = ['112px', 0.5, 0.92];
+/** Bottom-sheet snap points: panel heading only / middle / almost full. The middle point is half
+ *  the screen, or nearly three quarters with a step player open (so its whole current step fits above the player
+ *  controls; the cube shrinks a little for it) — but never so high that the cube gets less than
+ *  MIN_STAGE px between the header and the move bar. */
+const SNAP_LOW = '112px';
+const SNAP_HIGH = 0.92;
+const MID_FRACTION = 0.5;
+const MID_FRACTION_PLAYER = 0.72;
+const MIN_STAGE = 200; // px of cube between header and move bar at the middle snap point
+const MIN_STAGE_PLAYER = 150; // …while watching a player, where the step text matters more
+const HEADER_H = 60;
+type SnapLevel = 0 | 1 | 2;
 const SHEET_CHROME = 24; // drag handle, px
 
 function snapPx(snap: string | number | null, vh: number): number {
@@ -59,12 +69,30 @@ function CubeStage() {
   );
 }
 
-function StageColumn() {
+function StageColumn({ onBarHeight }: { onBarHeight?: (h: number) => void }) {
   const moveBar = useMoveBar();
+  // Report the move bar's height, so the phone layout can keep the cube big enough above it.
+  const barRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = barRef.current;
+    if (!onBarHeight) return;
+    if (!el) {
+      onBarHeight(0);
+      return;
+    }
+    const ro = new ResizeObserver(() => onBarHeight(el.offsetHeight));
+    ro.observe(el);
+    onBarHeight(el.offsetHeight);
+    return () => ro.disconnect();
+  }, [moveBar.visible, onBarHeight]);
   return (
     <>
       <CubeStage />
-      {moveBar.visible && <MoveButtons />}
+      {moveBar.visible && (
+        <div ref={barRef} className="shrink-0">
+          <MoveButtons />
+        </div>
+      )}
     </>
   );
 }
@@ -87,11 +115,13 @@ function ModePanel({ mode }: { mode: Mode }) {
 }
 
 function MobileSheet({
+  snapPoints,
   snap,
   setSnap,
   vh,
   children,
 }: {
+  snapPoints: (string | number)[];
   snap: string | number | null;
   setSnap: (s: string | number | null) => void;
   vh: number;
@@ -99,6 +129,7 @@ function MobileSheet({
 }) {
   const { t } = useTranslation('shell');
   const visible = snapPx(snap, vh);
+  const bodyH = Math.max(0, visible - SHEET_CHROME);
 
   // vaul does not pass `modal={false}` on to Radix Dialog, which then hides the rest of the page
   // (the cube and its move bar) from screen readers with aria-hidden. The sheet is never modal,
@@ -123,7 +154,7 @@ function MobileSheet({
       modal={false}
       dismissible={false}
       noBodyStyles
-      snapPoints={SNAP_POINTS}
+      snapPoints={snapPoints}
       activeSnapPoint={snap}
       setActiveSnapPoint={setSnap}
     >
@@ -145,7 +176,9 @@ function MobileSheet({
             className="overflow-y-auto overscroll-contain px-4 pt-1"
             // No bottom padding here: the panel pads itself, and padding on the scroller would
             // leave a gap under the player's sticky controls.
-            style={{ height: Math.max(0, visible - SHEET_CHROME) }}
+            // data-sheet-body: panels can size themselves to what is visible (the player's step card).
+            data-sheet-body=""
+            style={{ height: bodyH }}
           >
             {children}
           </div>
@@ -162,7 +195,23 @@ function Shell() {
   const { mode, setMode } = cube;
   const wide = useMediaQuery(WIDE_QUERY);
   const vh = useViewportHeight();
-  const [snap, setSnap] = useState<string | number | null>(SNAP_POINTS[1]!);
+  const moveBar = useMoveBar();
+  const [barH, setBarH] = useState(0);
+  const roomyPlayer = moveBar.playerOpen && !moveBar.visible;
+  const midPx = Math.round(
+    Math.max(vh * 0.3, Math.min(vh * (roomyPlayer ? MID_FRACTION_PLAYER : MID_FRACTION), vh - HEADER_H - barH - (roomyPlayer ? MIN_STAGE_PLAYER : MIN_STAGE))),
+  );
+  const snapPoints = useMemo<(string | number)[]>(() => [SNAP_LOW, `${midPx}px`, SNAP_HIGH], [midPx]);
+  // Kept as a level, so the middle point can move (player open or not) without losing the place.
+  const [level, setLevel] = useState<SnapLevel>(1);
+  const snap = snapPoints[level]!;
+  const setSnap = useCallback(
+    (s: string | number | null) => {
+      const i = s === null ? 1 : snapPoints.indexOf(s);
+      if (i >= 0) setLevel(i as SnapLevel);
+    },
+    [snapPoints],
+  );
   const [settings, setSettings] = useState<SettingsSection | null>(null);
   const lastSection = useRef<SettingsSection>('colours');
 
@@ -173,13 +222,17 @@ function Shell() {
   const closeSettings = useCallback(() => setSettings(null), []);
 
   // Back button: settings closes first, then any mode returns to Learn.
-  useBackLayer(mode !== 'learn', () => setMode('learn'));
+  useBackLayer(mode !== 'mycube', () => setMode('mycube')); // My cube is home
   useBackLayer(settings !== null, closeSettings);
 
   // A new mode shows its panel: lift the sheet if it was pulled down to the handle.
   useEffect(() => {
-    setSnap((s) => (s === SNAP_POINTS[0] ? SNAP_POINTS[1]! : s));
+    setLevel((l) => (l === 0 ? 1 : l));
   }, [mode]);
+  // Opening a player lifts a pulled-down sheet too, so its current step is readable.
+  useEffect(() => {
+    if (moveBar.playerOpen) setLevel((l) => (l === 0 ? 1 : l));
+  }, [moveBar.playerOpen]);
 
   // Panels ask for another place with showTab() (a 'cube:show-tab' window event): a mode, or a
   // settings section. Legacy v0.1 tab ids map onto the new layout.
@@ -191,7 +244,7 @@ function Shell() {
       else if ((SETTINGS_SECTIONS as readonly string[]).includes(target)) openSettings(target as SettingsSection);
       else if (target === 'more') openSettings();
       else return;
-      setSnap((s) => (s === SNAP_POINTS[0] ? SNAP_POINTS[1]! : s));
+      setLevel((l) => (l === 0 ? 1 : l));
     };
     window.addEventListener('cube:show-tab', on);
     return () => window.removeEventListener('cube:show-tab', on);
@@ -218,7 +271,7 @@ function Shell() {
           <section className="flex min-w-0 flex-1 flex-col pb-[env(safe-area-inset-bottom)]">
             <StageColumn />
           </section>
-          <aside className="flex w-[min(440px,48vw)] shrink-0 flex-col border-l border-[var(--border)] bg-[var(--surface)]">
+          <aside className="flex w-[min(440px,48vw)] shrink-0 xl:w-[clamp(500px,40vw,760px)] xl:px-3 xl:[zoom:1.08] 2xl:px-5 2xl:[zoom:1.18] flex-col border-l border-[var(--border)] bg-[var(--surface)]">
             <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-5">
               <ModePanel mode={mode} />
             </div>
@@ -231,15 +284,15 @@ function Shell() {
 
   // Portrait phone: the cube owns the space above the sheet (but never shrinks below the
   // middle snap point — the full sheet simply covers it).
-  const sheetTop = snap === SNAP_POINTS[2] ? snapPx(SNAP_POINTS[1]!, vh) : snapPx(snap, vh);
-  const cubeArea = Math.max(220, vh - sheetTop);
+  const sheetTop = level === 2 ? snapPx(snapPoints[1]!, vh) : snapPx(snap, vh);
+  const cubeArea = Math.max(HEADER_H + MIN_STAGE_PLAYER, vh - sheetTop);
   return (
     <div className="flex h-dvh flex-col pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]">
       <div className="flex flex-col pt-[env(safe-area-inset-top)]" style={{ height: cubeArea }}>
         {header}
-        <StageColumn />
+        <StageColumn onBarHeight={setBarH} />
       </div>
-      <MobileSheet snap={snap} setSnap={setSnap} vh={vh}>
+      <MobileSheet snapPoints={snapPoints} snap={snap} setSnap={setSnap} vh={vh}>
         <ModePanel mode={mode} />
       </MobileSheet>
       {sheet}

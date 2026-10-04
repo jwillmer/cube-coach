@@ -1,0 +1,75 @@
+{
+  "entry": {
+    "title": "Was ist mit deinem Würfel los?",
+    "body": "Sag uns, was du siehst, und wir finden das passende Muster.",
+    "button": "Hilfe für meinen Würfel"
+  },
+  "chooser": {
+    "back": "Zurück",
+    "close": "Schließen",
+    "partQuestion": "An welchem Teil arbeitest du?",
+    "partHint": "Halte deinen Würfel mit der Seite in {{start}} nach unten.",
+    "symptomQuestion": "Was siehst du?",
+    "resultsTitle": "Diese Muster zeigen, wie du es löst",
+    "resultsHint": "Schau dir zuerst das Beispiel an, dann probier es an deinem eigenen Würfel.",
+    "watch": "Beispiel ansehen",
+    "noneFound": "Dafür gibt es noch kein Muster. Der Löser kann dir aber den nächsten Schritt für deinen Würfel zeigen.",
+    "onYourCube": "An deinem eigenen Würfel",
+    "copyStep": "Mach „Mein Würfel“ gleich wie den Würfel in deiner Hand.",
+    "copy": "Würfel nachbauen",
+    "showStep": "Dann sieh dir die Züge für deinen Würfel an, einen nach dem anderen.",
+    "show": "An meinem Würfel zeigen"
+  },
+  "parts": {
+    "cross": { "title": "Kreuz unten", "hint": "Die Kanten mit {{start}} rund um die Mitte unten" },
+    "corners": { "title": "Ecken unten", "hint": "Die Seite in {{start}} fertig machen" },
+    "middle": { "title": "Mittlere Kanten", "hint": "Die zweite Ebene" },
+    "top-cross": { "title": "Kreuz oben", "hint": "Ein Kreuz in {{last}} oben" },
+    "top-edges": { "title": "Kanten oben", "hint": "Die oberen Kanten passend zu den Seiten" },
+    "top-corners": { "title": "Ecken oben", "hint": "Die letzten vier Steine" }
+  },
+  "symptoms": {
+    "cross": {
+      "start": { "title": "Ich weiß nicht, wie ich anfangen soll", "hint": "Bau zuerst oben ein Gänseblümchen und bring es dann nach unten." },
+      "middleLayer": { "title": "Eine Kante steckt in der mittleren Ebene", "hint": "Eine Kante mit {{start}} sitzt zwischen zwei seitlichen Mittelsteinen." },
+      "bottomWrong": { "title": "Eine Kante ist unten am falschen Platz", "hint": "Nach unten zeigt {{start}}, aber die Seitenfarbe passt nicht." },
+      "flipped": { "title": "Eine Kante ist gekippt", "hint": "Die Kante ist an ihrem Platz, aber {{start}} zeigt zur Seite." },
+      "onTop": { "title": "Eine Kante ist oben, aber nicht über ihrem Platz", "hint": "Dreh die obere Ebene, bis sie über dem richtigen Mittelstein steht." }
+    },
+    "corners": {
+      "above": { "title": "Eine Ecke ist über ihrem Platz", "hint": "Sie ist in der oberen Ebene, genau über ihrem Platz." },
+      "stuck": { "title": "Eine Ecke ist unten am falschen Platz", "hint": "Sie muss zuerst nach oben heraus." },
+      "twisted": { "title": "Eine Ecke ist am richtigen Platz, aber verdreht", "hint": "Hol sie heraus und setz sie richtig herum wieder ein." }
+    },
+    "middle": {
+      "onTop": { "title": "Eine mittlere Kante ist in der oberen Ebene", "hint": "Sie muss nach links oder rechts unten." },
+      "stuck": { "title": "Eine mittlere Kante steckt am falschen Platz", "hint": "Oder sie ist an ihrem Platz, aber gekippt. Hol sie zuerst heraus." }
+    },
+    "top-cross": {
+      "dot": { "title": "Nur die Mitte zeigt {{last}}", "hint": "Ein Punkt: Noch keine obere Kante zeigt {{last}}." },
+      "l": { "title": "Zwei Kanten bilden ein L", "hint": "Zwei benachbarte obere Kanten zeigen {{last}}." },
+      "line": { "title": "Zwei Kanten bilden eine Linie", "hint": "Zwei gegenüberliegende obere Kanten zeigen {{last}}." }
+    },
+    "top-edges": {
+      "adjacent": { "title": "Zwei benachbarte Kanten sind falsch", "hint": "Zwei obere Kanten sind miteinander vertauscht." },
+      "opposite": { "title": "Zwei gegenüberliegende Kanten sind falsch", "hint": "Nur zwei gegenüberliegende Kanten passen zu ihren Seiten." }
+    },
+    "top-corners": {
+      "oneInPlace": { "title": "Nur eine Ecke ist an ihrem Platz", "hint": "Eine Ecke sitzt zwischen ihren drei passenden Mittelsteinen." },
+      "noneInPlace": { "title": "Keine Ecke ist an ihrem Platz", "hint": "Noch keine obere Ecke passt zu ihren Mittelsteinen." },
+      "twisted": { "title": "Die oberen Ecken sind am Platz, aber verdreht", "hint": "Jede Ecke ist an ihrem Platz, aber manche zeigen oben die falsche Farbe." }
+    }
+  },
+  "fitsNow": {
+    "title": "Passt jetzt zu deinem Würfel",
+    "play": "An deinem Würfel abspielen"
+  },
+  "next": {
+    "checking": "Dein nächster Schritt wird berechnet …",
+    "auto": "Aktualisiert sich von selbst, sobald sich dein Würfel ändert."
+  },
+  "ai": {
+    "hint": "Kommst du nicht weiter? Frag deine eigene KI zu deinem Würfel.",
+    "link": "KI verbinden"
+  }
+}

@@ -18,6 +18,7 @@ import {
   FaceletsSchema,
   GoalSchema,
   type Pattern,
+  StageGoalSchema,
   PieceIdSchema,
   StageSchema,
   StepSchema,
@@ -67,7 +68,7 @@ export const inputs = {
   },
   apply_moves: { moves: Moves },
   solve_beginner: {
-    upTo: GoalSchema.optional().describe(
+    upTo: StageGoalSchema.optional().describe(
       'Stop when this goal is reached (default "solved"). One of daisy, cross, first-layer, two-layers, ll-cross, ll-edges, ll-corners-position, solved.',
     ),
     cross: z
@@ -81,7 +82,9 @@ export const inputs = {
   },
   verify: {
     moves: Moves,
-    goal: GoalSchema.describe('A goal name (see solve_beginner) or {"pieces": ["FR", ...]}.'),
+    goal: GoalSchema.describe(
+      'A goal name (see solve_beginner), {"pieces": ["FR", ...]}, or {"state": "<54 facelets>"} for one exact picture.',
+    ),
     facelets: Facelets54.optional().describe('Start from this position instead of the page cube.'),
   },
   publish_pattern: {
@@ -175,7 +178,8 @@ const FACE_WORD: Record<Face, string> = {
 const OPPOSITE: Record<Face, Face> = { U: 'D', D: 'U', F: 'B', B: 'F', L: 'R', R: 'L' };
 
 function describeGoal(g: Goal): string {
-  return typeof g === 'string' ? GOAL_TEXT[g] : `pieces ${g.pieces.join(', ')} solved`;
+  if (typeof g === 'string') return GOAL_TEXT[g];
+  return 'state' in g ? `exactly the position ${g.state}` : `pieces ${g.pieces.join(', ')} solved`;
 }
 
 function stateText(r: Report, f: Facelets = r.facelets): string {
@@ -197,7 +201,7 @@ function stateText(r: Report, f: Facelets = r.facelets): string {
     `Done so far: ${reached ? describeGoal(reached) : 'nothing yet'}.`,
     `Next beginner stage: ${next ? `${next} — ${describeGoal(next)}` : 'none, the cube is solved'}.`,
     `Pattern loaded on the page: ${r.pattern ? `"${r.pattern.name}" (${r.pattern.id})` : 'none'}.`,
-    `Page language: ${r.lang}.`,
+    `Page language: ${r.lang}. Answer the user in that language (en = English, de = German, sv = Swedish).`,
   ].join('\n');
 }
 

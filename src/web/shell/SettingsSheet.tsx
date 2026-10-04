@@ -7,6 +7,7 @@ import ConnectAI from '../relay/ConnectAI';
 import ColoursPanel from './ColoursPanel';
 import ErrorBoundary from './ErrorBoundary';
 import InstallHint from './InstallHint';
+import LanguageSwitcher from './LanguageSwitcher';
 import Legend from './Legend';
 import { SpeedSetting } from './SetupPanel';
 import { CloseIcon, IconButton } from './ui';
@@ -61,7 +62,8 @@ export default function SettingsSheet({
         className={`pointer-events-auto flex flex-col bg-[var(--surface)] text-[var(--text)] shadow-[var(--shadow)] ${
           wide
             ? 'h-dvh w-[min(480px,60vw)] border-l border-[var(--border)] pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)]'
-            : 'h-[56dvh] w-full rounded-t-[24px] border-t border-[var(--border)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]'
+            : // The legend is lower, so the layer a held move lights up stays in view above it.
+              `${section === 'legend' ? 'h-[46dvh]' : 'h-[56dvh]'} w-full rounded-t-[24px] border-t border-[var(--border)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]`
         }`}
       >
         <div className="flex shrink-0 items-center gap-2 px-3 pt-2 sm:px-4 sm:pt-3">
@@ -102,6 +104,8 @@ export default function SettingsSheet({
           <ErrorBoundary key={section}>
             {section === 'colours' && (
               <div className="flex flex-col gap-6">
+                <LanguageSwitcher />
+                <hr className="border-[var(--border)]" />
                 <ColoursPanel />
                 <hr className="border-[var(--border)]" />
                 <SpeedSetting />

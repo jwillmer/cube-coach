@@ -43,13 +43,14 @@ function isTyping(target: EventTarget | null): boolean {
 }
 
 /**
- * Desktop shortcuts: U D L R F B M E S X Y Z turn (Shift = prime), Ctrl+Z / Ctrl+Shift+Z undo
+ * Desktop shortcuts: U D L R F B M E S X Y Z turn (Shift = prime; ' or 2 first arms "other way"
+ * or "twice" for the next letter, like the move bar's toggles), Ctrl+Z / Ctrl+Shift+Z undo
  * and redo, Space play/pause, ←/→ one move, Alt+←/→ one step. Turning and undo/redo only
  * work while the move bar is shown (My cube, or Learn's "Try it yourself").
  */
 export function useKeyboardShortcuts(): void {
   const cube = useCube();
-  const turnsOn = useMoveBar().visible;
+  const { visible: turnsOn, modifier, setModifier } = useMoveBar();
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || isTyping(e.target)) return;
@@ -83,12 +84,18 @@ export function useKeyboardShortcuts(): void {
         return;
       }
       if (e.altKey || e.repeat || !turnsOn) return;
+      if (e.key === "'" || e.key === '2') {
+        e.preventDefault();
+        setModifier(modifier === e.key ? '' : e.key);
+        return;
+      }
       const family = KEY_TO_MOVE[key];
       if (!family) return;
       e.preventDefault();
-      void cube.turn(family + (e.shiftKey ? "'" : '')).catch(() => undefined);
+      void cube.turn(family + (e.shiftKey ? "'" : modifier)).catch(() => undefined);
+      setModifier('');
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [cube, turnsOn]);
+  }, [cube, turnsOn, modifier, setModifier]);
 }

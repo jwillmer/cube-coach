@@ -1,24 +1,38 @@
 // Small overlays in the top corners of the cube stage: view lock and (where it helps) the
-// skeleton toggle on the left, the three preset views on the right.
-import type { ReactNode } from 'react';
+// skeleton toggle on the left, the three preset views on the right. Each button names what it
+// does: a tooltip on hover (mouse), and on touch screens a one-time hint the first time the
+// toolbar shows.
+import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { z } from 'zod';
 import type { ViewPreset } from '../cube3d/types';
 import { useCube } from '../state/cube';
-import { LockIcon, PresetIcon, SkeletonIcon, UnlockIcon } from './ui';
+import { loadStored, saveStored } from '../storage';
+import { webglAvailable } from '../cube3d/NoWebGL';
+import { CloseIcon, LockIcon, PresetIcon, SkeletonIcon, UnlockIcon } from './ui';
 
 const PRESETS: readonly ViewPreset[] = ['front-right', 'front-left', 'below'];
+const HINT_KEY = 'hint.stageToolbar.v1';
 
 /** Two small pills in the top corners: stacked on phones (beside the cube), in a row on wider screens. */
 const PILL =
   'absolute top-2 z-10 flex flex-col gap-0.5 rounded-[18px] border border-[var(--border)] bg-[color-mix(in_srgb,var(--surface)_82%,transparent)] p-0.5 shadow-[var(--shadow)] backdrop-blur-sm sm:flex-row';
 
+/** Tooltip on hover-capable devices only; touch screens get the one-time hint instead. */
+const TIP =
+  'pointer-events-none absolute top-full z-20 mt-1.5 hidden w-max max-w-[220px] rounded-lg bg-[var(--text)] px-2.5 py-1.5 text-left text-[13px] leading-snug font-medium text-[var(--bg)] opacity-0 shadow-[var(--shadow)] transition-opacity delay-150 [@media(hover:hover)]:block group-hover:opacity-100 group-focus-visible:opacity-100';
+
 function ToolButton({
   label,
+  tip,
+  side,
   pressed,
   onClick,
   children,
 }: {
   label: string;
+  tip: string;
+  side: 'left' | 'right';
   pressed?: boolean;
   onClick: () => void;
   children: ReactNode;
@@ -27,47 +41,110 @@ function ToolButton({
     <button
       type="button"
       aria-label={label}
-      title={label}
       aria-pressed={pressed}
       onClick={onClick}
-      className={`inline-flex size-11 items-center justify-center rounded-[14px] transition active:scale-95 ${
+      className={`group relative inline-flex size-11 items-center justify-center rounded-[14px] transition active:scale-95 ${
         pressed ? 'bg-[var(--accent-soft)] text-[var(--accent)]' : 'text-[var(--muted)] hover:text-[var(--text)]'
       }`}
     >
       {children}
+      <span aria-hidden="true" className={`${TIP} ${side === 'left' ? 'left-0' : 'right-0'}`}>
+        {tip}
+      </span>
     </button>
   );
+}
+
+/** First time on a touch screen: say once, quietly, what the corner buttons do. */
+function useFirstHint(): [boolean, () => void] {
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    const touch = window.matchMedia('(hover: none)').matches;
+    if (touch && !loadStored(HINT_KEY, z.boolean(), false)) setShow(true);
+  }, []);
+  const dismiss = () => {
+    setShow(false);
+    saveStored(HINT_KEY, true);
+  };
+  return [show, dismiss];
 }
 
 export default function StageToolbar() {
   const { t } = useTranslation('shell');
   const cube = useCube();
+  const [hint, dismissHint] = useFirstHint();
+  const tap = (fn: () => void) => () => {
+    if (hint) dismissHint();
+    fn();
+  };
+  // The flat fallback picture (no WebGL) can't be turned, faded or viewed from elsewhere.
+  if (!webglAvailable) return null;
   return (
     <>
       <div role="toolbar" aria-label={t('view.label')} className={`${PILL} left-2`}>
         <ToolButton
           label={cube.viewLocked ? t('view.unlock') : t('view.lock')}
+          tip={cube.viewLocked ? t('view.tip.unlock') : t('view.tip.lock')}
+          side="left"
           pressed={cube.viewLocked}
-          onClick={() => cube.setViewLocked(!cube.viewLocked)}
+          onClick={tap(() => cube.setViewLocked(!cube.viewLocked))}
         >
           {cube.viewLocked ? <LockIcon className="size-5" /> : <UnlockIcon className="size-5" />}
         </ToolButton>
         {/* Always under the lock: see-through helps to understand how the layers move. */}
         <ToolButton
           label={cube.skeleton ? t('view.skeletonOn') : t('view.skeletonOff')}
+          tip={cube.skeleton ? t('view.tip.skeletonOn') : t('view.tip.skeletonOff')}
+          side="left"
           pressed={cube.skeleton}
-          onClick={() => cube.setSkeleton(!cube.skeleton)}
+          onClick={tap(() => cube.setSkeleton(!cube.skeleton))}
         >
           <SkeletonIcon className="size-5" />
         </ToolButton>
       </div>
       <div role="toolbar" aria-label={t('view.presetsLabel')} className={`${PILL} right-2`}>
         {PRESETS.map((p) => (
-          <ToolButton key={p} label={t(`view.presets.${p}`)} pressed={cube.viewPreset === p} onClick={() => cube.setViewPreset(p)}>
+          <ToolButton
+            key={p}
+            label={t(`view.presets.${p}`)}
+            tip={t(`view.presets.${p}`)}
+            side="right"
+            pressed={cube.viewPreset === p}
+            onClick={tap(() => cube.setViewPreset(p))}
+          >
             <PresetIcon preset={p} className="size-[22px]" />
           </ToolButton>
         ))}
       </div>
+      {hint && (
+        <div
+          role="note"
+          className="absolute right-2 bottom-2 left-2 z-10 mx-auto flex max-w-[360px] items-start gap-1 rounded-2xl border border-[var(--border)] bg-[color-mix(in_srgb,var(--surface)_90%,transparent)] py-1.5 pl-3 text-[13px] leading-snug shadow-[var(--shadow)] backdrop-blur-sm"
+        >
+          <ul className="flex min-w-0 flex-1 flex-col gap-1 py-1">
+            <li className="flex items-center gap-2">
+              <LockIcon className="size-4 shrink-0 text-[var(--accent)]" />
+              {t('view.hint.lock')}
+            </li>
+            <li className="flex items-center gap-2">
+              <SkeletonIcon className="size-4 shrink-0 text-[var(--accent)]" />
+              {t('view.hint.skeleton')}
+            </li>
+            <li className="flex items-center gap-2">
+              <PresetIcon preset="front-right" className="size-4 shrink-0 text-[var(--accent)]" />
+              {t('view.hint.presets')}
+            </li>
+          </ul>
+          <button
+            type="button"
+            aria-label={t('view.hint.dismiss')}
+            onClick={dismissHint}
+            className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl text-[var(--muted)] hover:text-[var(--text)]"
+          >
+            <CloseIcon className="size-4" />
+          </button>
+        </div>
+      )}
     </>
   );
 }

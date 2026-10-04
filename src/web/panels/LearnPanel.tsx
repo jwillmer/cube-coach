@@ -1,7 +1,7 @@
 // Learn mode: the seven stages of the beginner's method as one path, each with its intro,
 // algorithm, tips, patterns and a "try it yourself" practice cube. Works on the example cube;
 // "Show me" and the stage's patterns play in the player shown right here.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 import {
@@ -96,6 +96,34 @@ function savePractice(p: PracticeSession | null) {
   else removeStored(PRACTICE_KEY);
 }
 
+/**
+ * Stages the learner skipped ("I already know this"). A skipped stage is also marked done in
+ * progress, so it unlocks the next one, but it is shown as "skipped", not as learned. Kept here
+ * (not in the progress store) so the progress contract stays a plain done map.
+ */
+const SKIPPED_KEY = 'learn-skipped.v1';
+const SkippedSchema = z.array(z.string()) as unknown as z.ZodType<string[]>;
+let skipped: ReadonlySet<string> = new Set(loadStored<string[]>(SKIPPED_KEY, SkippedSchema, []));
+const skippedListeners = new Set<() => void>();
+function setSkipped(stage: CourseStage, value: boolean) {
+  if (skipped.has(stage) === value) return;
+  const next = new Set(skipped);
+  if (value) next.add(stage);
+  else next.delete(stage);
+  skipped = next;
+  saveStored(SKIPPED_KEY, [...next]);
+  skippedListeners.forEach((l) => l());
+}
+function useSkipped(): ReadonlySet<string> {
+  return useSyncExternalStore(
+    (l) => {
+      skippedListeners.add(l);
+      return () => skippedListeners.delete(l);
+    },
+    () => skipped,
+  );
+}
+
 /** Moves of a beginner solution up to `goal` (empty when already there). */
 function solutionMoves(f: Facelets, goal: Goal): string[] {
   return solveBeginner(f, { upTo: goal }).flatMap((s) => s.steps.flatMap((st) => safeMoves(st.moves)));
@@ -104,12 +132,16 @@ function solutionMoves(f: Facelets, goal: Goal): string[] {
 export default function LearnPanel() {
   const { t } = useTranslation('panels');
   const { done, setDone } = useProgress();
+  const skippedSet = useSkipped();
   const cube = useCube();
   const firstOpen = COURSE.findIndex((c) => !done[c.stage]);
   const current = firstOpen === -1 ? COURSE.length : firstOpen;
-  const doneCount = COURSE.filter((c) => done[c.stage]).length;
-  const allDone = doneCount === COURSE.length;
-  const brandNew = doneCount === 0;
+  // Skipped stages unlock the next one but don't count as learned.
+  const passedCount = COURSE.filter((c) => done[c.stage]).length;
+  const skippedCount = COURSE.filter((c) => done[c.stage] && skippedSet.has(c.stage)).length;
+  const doneCount = passedCount - skippedCount;
+  const allDone = passedCount === COURSE.length;
+  const brandNew = passedCount === 0;
   const currentStage = COURSE[Math.min(current, COURSE.length - 1)]!.stage;
   // After a reload, an unfinished practice cube brings its stage back open.
   const [open, setOpen] = useState<CourseStage | null>(
@@ -180,6 +212,7 @@ export default function LearnPanel() {
               // Finished the stage by watching: the practice cube has done its job.
               if (practice?.stage === playerFor) savePractice(null);
               setDone(playerFor, true);
+              setSkipped(playerFor, false);
               advance(playerFor);
             },
           }
@@ -208,7 +241,10 @@ export default function LearnPanel() {
         <div>
           <h2 className="font-display text-[22px] leading-tight font-semibold text-[var(--text)]">{t('learn.title')}</h2>
           <p className="text-[14px] text-[var(--muted)]">
-            {allDone ? t('learn.allDone') : t('learn.progress', { done: doneCount, total: COURSE.length })}
+            {allDone && skippedCount === 0
+              ? t('learn.allDone')
+              : t('learn.progress', { done: doneCount, total: COURSE.length })}
+            {skippedCount > 0 && ` · ${t('learn.skippedCount', { count: skippedCount })}`}
           </p>
         </div>
         <ProgressRing value={doneCount} total={COURSE.length} />
@@ -231,36 +267,27 @@ export default function LearnPanel() {
         </section>
       )}
 
-      {brandNew && open === null && (
-        <div className="flex flex-col gap-3 rounded-2xl bg-[var(--surface-2)] p-4">
-          <p className="text-[15px] leading-relaxed text-[var(--text)]">{t('learn.welcome')}</p>
-          <Button
-            variant="primary"
-            className="self-start"
-            onClick={() => {
-              setIntroOpen(false);
-              setOpen(currentStage);
-              scrollTo(`learn-stage-${currentStage}`);
-            }}
-          >
-            {t('learn.startStage1')}
-            <Icon name="next" className="h-4 w-4" />
-          </Button>
-        </div>
-      )}
-
-      {!allDone && (
-        <Intro
-          open={introOpen}
-          onToggle={() => setIntroOpen((v) => !v)}
+      {brandNew && open === null ? (
+        <FirstSteps
           onStart={() => {
             setIntroOpen(false);
             setOpen(currentStage);
             scrollTo(`learn-stage-${currentStage}`);
           }}
         />
+      ) : (
+        !allDone && (
+          <Intro
+            open={introOpen}
+            onToggle={() => setIntroOpen((v) => !v)}
+            onStart={() => {
+              setIntroOpen(false);
+              setOpen(currentStage);
+              scrollTo(`learn-stage-${currentStage}`);
+            }}
+          />
+        )
       )}
-
       <ol className="relative flex flex-col">
         {COURSE.map((c, i) => (
           <StageRow
@@ -302,6 +329,96 @@ function ProgressRing({ value, total }: { value: number; total: number }) {
       <text x="22" y="26.5" textAnchor="middle" fontSize="13" fontWeight="700" fill="var(--text)">
         {value}
       </text>
+    </svg>
+  );
+}
+
+/**
+ * What a brand-new learner sees first: the three things to know before turning (how to hold the
+ * cube, how to read a move, how the method goes), a picture of the cube held the right way, then
+ * the button into stage 1.
+ */
+function FirstSteps({ onStart }: { onStart: () => void }) {
+  const { t } = useTranslation('panels');
+  const { resolveText } = useSettings();
+  const bullets = ['hold', 'moves', 'method'] as const;
+  return (
+    <section className="flex flex-col gap-3 rounded-2xl bg-[var(--surface-2)] p-4">
+      <h3 className="text-[17px] font-bold text-[var(--text)]">{t('learn.intro.title')}</h3>
+      <div className="flex items-start gap-3">
+        <ul className="flex min-w-0 flex-1 flex-col gap-2">
+          {bullets.map((k) => (
+            <li key={k} className="flex gap-2 text-[15px] leading-snug text-[var(--text)]">
+              <Icon name="dot" className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent)]" />
+              <span>{resolveText(t(`learn.first.${k}`))}</span>
+            </li>
+          ))}
+        </ul>
+        <HoldPicture />
+      </div>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <MoveChips alg="R R' R2" />
+        <Button variant="link" onClick={() => showTab('legend')}>
+          {t('learn.first.readMoves')}
+        </Button>
+      </div>
+      <p className="text-[14px] leading-snug text-[var(--muted)]">{t('learn.welcome')}</p>
+      <Button variant="primary" className="self-start" onClick={onStart}>
+        {t('learn.startStage1')}
+        <Icon name="next" className="h-4 w-4" />
+      </Button>
+    </section>
+  );
+}
+
+/**
+ * A tiny cube seen from above with its bottom face drawn pulled out underneath: the last-layer
+ * colour on top, the start colour on the bottom — how to hold the cube for the whole solve.
+ */
+function HoldPicture() {
+  const { t } = useTranslation('panels');
+  const { settings, resolveText } = useSettings();
+  const top = settings.scheme.colours.U;
+  const bottom = settings.scheme.colours.D;
+  const side = 'color-mix(in srgb, #888 30%, var(--surface))';
+  // Isometric unit vectors (x to the right-down, y to the left-down, z up).
+  const X = [20, 11.5] as const;
+  const Y = [-20, 11.5] as const;
+  const DROP = 30;
+  const pt = (x: number, y: number, z: number, oy = 0) =>
+    `${48 + x * X[0] + y * Y[0]},${26 + x * X[1] + y * Y[1] - z * 23 + oy}`;
+  const quad = (a: number[], b: number[], c: number[], d: number[], oy = 0) =>
+    [a, b, c, d].map(([x, y, z]) => pt(x!, y!, z!, oy)).join(' ');
+  const stickers: { points: string; fill: string }[] = [];
+  for (let i = 0; i < 3; i++)
+    for (let j = 0; j < 3; j++) {
+      const [a, b] = [i / 3, (i + 1) / 3];
+      const [c, d] = [j / 3, (j + 1) / 3];
+      // top face (z = 1), front-right (y = 1), front-left (x = 1), pulled-out bottom (z = 0)
+      stickers.push({ points: quad([a, c, 1], [b, c, 1], [b, d, 1], [a, d, 1]), fill: top });
+      stickers.push({ points: quad([a, 1, 1 - c], [b, 1, 1 - c], [b, 1, 1 - d], [a, 1, 1 - d]), fill: side });
+      stickers.push({ points: quad([1, a, 1 - c], [1, b, 1 - c], [1, b, 1 - d], [1, a, 1 - d]), fill: side });
+      stickers.push({ points: quad([a, c, 0], [b, c, 0], [b, d, 0], [a, d, 0], DROP), fill: bottom });
+    }
+  const label = resolveText(t('learn.first.pictureLabel'));
+  return (
+    <svg viewBox="26 0 44 84" className="h-[100px] w-[52px] shrink-0" role="img" aria-label={label}>
+      <title>{label}</title>
+      {/* dashed guides from the cube's bottom corners to the pulled-out bottom face */}
+      {[
+        [1, 0, 0],
+        [1, 1, 0],
+        [0, 1, 0],
+      ].map(([x, y, z], i) => {
+        const [x1, y1] = pt(x!, y!, z!).split(',').map(Number);
+        const [x2, y2] = pt(x!, y!, z!, DROP).split(',').map(Number);
+        return (
+          <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke="var(--muted)" strokeWidth="1" strokeDasharray="2 2" />
+        );
+      })}
+      {stickers.map((st, i) => (
+        <polygon key={i} points={st.points} fill={st.fill} stroke="rgb(0 0 0 / 0.55)" strokeWidth="1" strokeLinejoin="round" />
+      ))}
     </svg>
   );
 }
@@ -356,7 +473,17 @@ function Intro({ open, onToggle, onStart }: { open: boolean; onToggle: () => voi
  * A small picture of the cube's three layers with the one this stage works on in its colour:
  * the start colour for the bottom, the last-layer colour for the top.
  */
-function LayerMark({ layer, done, current }: { layer: 'bottom' | 'middle' | 'top'; done: boolean; current: boolean }) {
+function LayerMark({
+  layer,
+  done,
+  skipped,
+  current,
+}: {
+  layer: 'bottom' | 'middle' | 'top';
+  done: boolean;
+  skipped: boolean;
+  current: boolean;
+}) {
   const { settings } = useSettings();
   const start = settings.scheme.startFace;
   const colour =
@@ -385,7 +512,12 @@ function LayerMark({ layer, done, current }: { layer: 'bottom' | 'middle' | 'top
           }}
         />
       ))}
-      {done && (
+      {done && skipped && (
+        <span className="absolute -right-1.5 -bottom-1.5 grid h-5 w-5 place-items-center rounded-full border-2 border-[var(--surface)] bg-[var(--muted)] text-[var(--surface)]">
+          <Icon name="stepNext" className="h-3 w-3" />
+        </span>
+      )}
+      {done && !skipped && (
         <span className="absolute -right-1.5 -bottom-1.5 grid h-5 w-5 place-items-center rounded-full border-2 border-[var(--surface)] bg-[var(--ok)] text-white">
           <Icon name="check" className="h-3 w-3" />
         </span>
@@ -418,6 +550,8 @@ function StageRow({
   const stageText = useStageText();
   const text = stageText(entry.stage);
   const isDone = done[entry.stage] === true;
+  const skippedSet = useSkipped();
+  const isSkipped = isDone && skippedSet.has(entry.stage);
 
   return (
     <li id={`learn-stage-${entry.stage}`} className="relative flex scroll-mt-3 gap-3">
@@ -427,11 +561,11 @@ function StageRow({
           aria-hidden
           className={cx(
             'absolute top-11 bottom-0 left-[21px] w-0.5',
-            isDone ? 'bg-[var(--ok)]' : 'bg-[var(--border)]',
+            isDone && !isSkipped ? 'bg-[var(--ok)]' : 'bg-[var(--border)]',
           )}
         />
       )}
-      <LayerMark layer={entry.layer} done={isDone} current={isCurrent} />
+      <LayerMark layer={entry.layer} done={isDone} skipped={isSkipped} current={isCurrent} />
       <div className={cx('min-w-0 flex-1', !isLast && 'pb-4')}>
         <button
           type="button"
@@ -443,6 +577,7 @@ function StageRow({
             <span className="block text-[12px] font-semibold text-[var(--muted)]">
               {t('learn.stageN', { n: index + 1 })}
               {isCurrent && !isDone && <span className="ml-2 text-[var(--accent)]">{t('learn.upNext')}</span>}
+              {isSkipped && <span className="ml-2">· {t('learn.skippedLabel')}</span>}
             </span>
             <span className="block text-[16px] leading-tight font-bold text-[var(--text)]">{text.title}</span>
           </span>
@@ -471,6 +606,10 @@ function StageBody({
   const text = stageText(entry.stage);
   const patterns = BUILTIN_PATTERNS.filter((p) => p.stage === entry.stage);
   const isDone = done[entry.stage] === true;
+  const skippedSet = useSkipped();
+  const isSkipped = isDone && skippedSet.has(entry.stage);
+  const [confirmSkip, setConfirmSkip] = useState(false);
+  const stageNumber = COURSE.findIndex((c) => c.stage === entry.stage) + 1;
   const [tipsOpen, setTipsOpen] = useState(false);
   const isLastStage = entry.stage === COURSE[COURSE.length - 1]!.stage;
 
@@ -553,19 +692,48 @@ function StageBody({
           </Button>
           <button
             type="button"
-            onClick={() => setDone(entry.stage, false)}
+            onClick={() => {
+              setDone(entry.stage, false);
+              setSkipped(entry.stage, false);
+            }}
             className="min-h-11 rounded-lg px-1 text-[14px] text-[var(--muted)] underline underline-offset-4 hover:text-[var(--text)] focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
           >
-            {t('learn.markNotDone')}
+            {isSkipped ? t('learn.undoSkip') : t('learn.markNotDone')}
           </button>
+        </div>
+      ) : confirmSkip ? (
+        <div
+          role="group"
+          aria-label={t('learn.skip.confirm', { n: stageNumber })}
+          className="flex flex-col gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3"
+        >
+          <p className="text-[15px] leading-snug text-[var(--text)]">
+            <strong>{t('learn.skip.confirm', { n: stageNumber })}</strong> {t('learn.skip.body')}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="primary"
+              onClick={() => {
+                setConfirmSkip(false);
+                setSkipped(entry.stage, true);
+                setDone(entry.stage, true);
+                // The skipped stage's practice cube has no job any more.
+                if (practice?.stage === entry.stage) savePractice(null);
+                onAdvance();
+              }}
+            >
+              {t('learn.skip.yes')}
+            </Button>
+            <Button onClick={() => setConfirmSkip(false)}>{t('learn.skip.no')}</Button>
+          </div>
         </div>
       ) : (
         <button
           type="button"
-          onClick={() => setDone(entry.stage, true)}
+          onClick={() => setConfirmSkip(true)}
           className="min-h-11 self-start rounded-lg px-1 text-[14px] text-[var(--muted)] underline underline-offset-4 hover:text-[var(--text)] focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
         >
-          {t('learn.markDone')}
+          {t('learn.skip.button')}
         </button>
       )}
     </div>
@@ -627,6 +795,7 @@ function Practice({ entry, onShowPlayer }: { entry: (typeof COURSE)[number]; onS
     if (reached && !success && !byPlayer) {
       setSuccess(true);
       setDone(entry.stage, true);
+      setSkipped(entry.stage, false);
       // Bring "Next stage" into view: on a phone it sits below the fold.
       requestAnimationFrame(() =>
         document.getElementById(`learn-next-${entry.stage}`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }),

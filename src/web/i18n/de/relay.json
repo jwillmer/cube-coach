@@ -1,0 +1,63 @@
+{
+  "title": "Deine KI verbinden",
+  "intro": "Verbinde einen KI-Assistenten wie Claude mit dieser Seite. Er kann sich deinen Würfel ansehen, den nächsten Schritt in einfachen Worten erklären und dir eine Lektion schicken, die du hier Schritt für Schritt abspielst. Jeder Zug, den er schickt, wird vorher geprüft. Er kann dir also keine falschen Züge beibringen.",
+  "withoutAi": "Du brauchst keine KI: Alles auf dieser Seite funktioniert auch ohne.",
+  "status": {
+    "label": "Verbindung",
+    "off": "Nicht verbunden – der Verbindungscode ist ungültig",
+    "connecting": "Verbinde …",
+    "connected": "Bereit – deine KI erreicht diese Seite",
+    "unavailable": "Auf dieser Website nicht verfügbar"
+  },
+  "unavailable": "Die KI-Verbindung ist auf diesem Server nicht verfügbar. Der Rest von Cube Coach funktioniert wie gewohnt.",
+  "address": {
+    "label": "Deine KI-Adresse",
+    "help": "Gib diese Adresse einmal deiner KI. Sie enthält deinen Verbindungscode, du musst den Code also nie in einen Chat tippen."
+  },
+  "copy": "Kopieren",
+  "copied": "Kopiert!",
+  "copyFailed": "Kopieren hat nicht geklappt – markier den Text und kopier ihn von Hand.",
+  "link": {
+    "label": "Verbindungscode",
+    "help": "Seiten mit demselben Verbindungscode sind miteinander verbunden. Gib auf Handy und Laptop denselben Code ein: Frag die KI am Laptop und sieh dir die Lektion auf dem Handy an.",
+    "invalid": "Verwende 6 bis 32 Zeichen: Kleinbuchstaben, Ziffern und \"-\".",
+    "save": "Diesen Code nehmen",
+    "random": "Neuer Zufallscode",
+    "privacy": "Wer deinen Verbindungscode kennt, kann Dinge an deine Seite schicken. Teile ihn also nicht öffentlich. Über dich wird nichts auf dem Server gespeichert."
+  },
+  "setup": {
+    "title": "So verbindest du sie",
+    "desktopTitle": "Claude Desktop oder claude.ai",
+    "desktop1": "Öffne Einstellungen → Konnektoren.",
+    "desktop2": "Wähle „Benutzerdefinierten Konnektor hinzufügen“.",
+    "desktop3": "Gib ihm einen Namen, zum Beispiel Cube Coach, und füge deine KI-Adresse ein.",
+    "desktop4": "Starte einen neuen Chat und frag nach deinem Würfel.",
+    "codeTitle": "Claude Code (Terminal)",
+    "code1": "Führ diesen Befehl einmal aus:",
+    "code2": "Starte dann Claude Code und frag nach deinem Würfel.",
+    "otherTitle": "Andere KI-Apps",
+    "other": "Jede App, die MCP über HTTP unterstützt, kann dieselbe Adresse nutzen."
+  },
+  "tools": {
+    "title": "Was deine KI kann",
+    "get_state": "Deinen Würfel ansehen, mit deinen eigenen Farbnamen, und sehen, welcher Schritt als Nächstes kommt.",
+    "set_state": "Eine Stellung auf deinem Würfel einstellen.",
+    "apply_moves": "Deinen Würfel drehen.",
+    "solve_beginner": "Die Lösung mit der Anfängermethode berechnen, Stufe für Stufe.",
+    "find_pattern": "Das eingebaute Muster finden, das gerade zu deinem Würfel passt.",
+    "verify": "Prüfen, ob Züge wirklich das tun, was sie sollen.",
+    "publish_pattern": "Dir eine Lektion zum Abspielen schicken; sie wird unter KI-Muster gespeichert.",
+    "set_focus": "Die Steine hervorheben, um die es gerade geht."
+  },
+  "example": {
+    "title": "Frag zum Beispiel",
+    "prompt": "Sieh dir meinen Würfel an und bring mir den nächsten Schritt bei."
+  },
+  "question": {
+    "title": "Frage für deine KI kopieren",
+    "help": "Kopiert eine fertige Frage zu deinem Würfel, die du in den Chat mit deiner KI einfügen kannst.",
+    "button": "Frage für KI kopieren",
+    "text": "Bitte nutze die Cube-Coach-Tools (Verbindungscode {{link}}). Sieh dir meinen Würfel an und bring mir den nächsten Schritt der Anfängermethode bei – in kleinen Schritten, mit einfachen Worten und meinen Farbnamen. Schick die Lektion dann an meine Seite. Bitte antworte auf Deutsch.",
+    "textPattern": "Bitte nutze die Cube-Coach-Tools (Verbindungscode {{link}}). Ich arbeite gerade an „{{pattern}}“. Sieh dir meinen Würfel an und erklär mir diesen Fall in kleinen Schritten, mit einfachen Worten und meinen Farbnamen. Schick die Lektion dann an meine Seite. Bitte antworte auf Deutsch."
+  }
+}

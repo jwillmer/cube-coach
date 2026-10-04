@@ -111,3 +111,14 @@ button:disabled {
     animation-duration: 0.01ms !important;
   }
 }
+
+/* Mode switch on the narrowest phones (320px): tighter tabs so "My cube" stays on one line. */
+@media (max-width: 359px) {
+  #mode-learn,
+  #mode-patterns,
+  #mode-mycube {
+    padding-inline: 5px;
+    font-size: 11px;
+    letter-spacing: -0.01em;
+  }
+}

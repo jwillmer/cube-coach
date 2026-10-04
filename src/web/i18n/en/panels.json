@@ -89,7 +89,10 @@
       "success": "You did it!",
       "successBody": "The cube is exactly where this step should end.",
       "nextStep": "Next step",
-      "finish": "Finish"
+      "finish": "Finish",
+      "offPath": "Not quite — keep going, or start the step again.",
+      "hintOffPath": "Start the step again to get a hint.",
+      "successGoalBody": "You reached the goal of this pattern."
     },
     "back": "Back",
     "showAll_one": "Show the step and speed",
@@ -137,7 +140,28 @@
     "algorithm": "The algorithm",
     "chipHint": "Hover or press and hold a move to see which layer it turns.",
     "patterns": "Watch it first",
-    "markDone": "Mark this stage as done",
+    "skip": {
+      "button": "I already know this — skip",
+      "confirm": "Skip stage {{n}}?",
+      "body": "You can come back any time.",
+      "yes": "Skip it",
+      "no": "Cancel"
+    },
+    "skippedLabel": "Skipped",
+    "skippedCount_one": "{{count}} skipped",
+    "skippedCount_other": "{{count}} skipped",
+    "undoSkip": "Undo skip",
+    "variant": {
+      "right": "Edge goes right →",
+      "left": "← Edge goes left"
+    },
+    "first": {
+      "hold": "Hold the cube with the {start} centre on the bottom and the {last} centre on top, and keep it that way.",
+      "moves": "Moves are letters for the sides: R is the right side, U the top, F the front. R' turns it the other way, R2 turns it twice.",
+      "method": "You solve one layer at a time, bottom to top, with a few short move sequences.",
+      "readMoves": "How to read moves",
+      "pictureLabel": "A cube held with {start} on the bottom and {last} on top"
+    },
     "markNotDone": "Mark as not done",
     "intro": {
       "title": "Before you start",
@@ -256,12 +280,14 @@
   "patterns": {
     "allPatterns": "All patterns",
     "target": {
-      "label": "Which cube to play on",
-      "example": "Example",
-      "mine": "My cube"
+      "label": "Show on",
+      "example": "Example cube",
+      "mine": "Your cube",
+      "exampleShort": "Example",
+      "mineShort": "Your cube"
     },
     "fits": "Fits your cube",
-    "exampleIntro": "Watch any case on the example cube. Switch to My cube to see which ones fit your own cube right now.",
+    "exampleIntro": "Watch any case on the example cube. Switch to Your cube to see which ones fit your own cube right now.",
     "mineIntro_one": "{{count}} pattern fits your cube right now. It's marked and listed first.",
     "mineIntro_other": "{{count}} patterns fit your cube right now. They're marked and listed first.",
     "mineNone": "None of these fit your cube right now. The solver can show you the next step instead."
@@ -283,14 +309,14 @@
     "invalid": "Your cube isn't set up yet, or a colour is wrong. Set it up in My cube first.",
     "solved": "Your cube is solved — there is no next step.",
     "setUp": "Set up my cube",
-    "nextStep": "Show the next step for my cube",
-    "backToExample": "Back to the example",
+    "nextStep": "Show the next step for your cube",
+    "backToExample": "Back to the example cube",
     "preTurnTitle": "Turn the top first",
     "preTurnExplain": "Turn the top layer so the pieces line up with the pattern.",
     "postTurnTitle": "Line up the top",
     "postTurnExplain": "Turn the top layer once more so its colours match the sides below.",
     "preTurnNotice": "We turned the top first ({{move}}) so it lines up — it's step 1. Do the same on your real cube.",
-    "nextName": "Next step for my cube: {{stage}}",
+    "nextName": "Next step for your cube: {{stage}}",
     "nextDescription": "The solution from your cube as it is now, up to the end of this stage.",
     "nextNotice": "This is the solver's next step for your cube as it is now. Follow along on your real cube.",
     "solverFailed": "Could not work out the next step: {{reason}}"

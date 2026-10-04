@@ -21,6 +21,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { STICKERS, locatePiece, moveGeometry, parseMoves, type PieceId } from '@shared/cube';
 import type { CubeViewHandle, CubeViewProps, ViewPreset } from './types';
+import { FlatCube, WebGLBoundary, webglAvailable } from './NoWebGL';
 import { pickSticker, swipeToMove, type Vec2, type Vec3 } from './swipe';
 
 // --- static geometry -----------------------------------------------------------------------
@@ -707,7 +708,9 @@ const CubeView = forwardRef<CubeViewHandle, CubeViewProps>(function CubeView(pro
   useImperativeHandle(
     ref,
     () => ({
-      animateMove: (move, ms) => api.current?.animateMove(move, ms) ?? Promise.resolve(),
+      // Without a 3D view (no WebGL) a turn just takes its time, so the player keeps its rhythm.
+      animateMove: (move, ms) =>
+        api.current?.animateMove(move, ms) ?? new Promise<void>((done) => window.setTimeout(done, ms)),
       resetView: () => api.current?.resetView(),
       setView: (preset) => api.current?.setView(preset),
     }),
@@ -718,6 +721,10 @@ const CubeView = forwardRef<CubeViewHandle, CubeViewProps>(function CubeView(pro
       className={props.className}
       style={{ position: 'relative', width: '100%', height: '100%', touchAction: 'none' }}
     >
+      {!webglAvailable ? (
+        <FlatCube facelets={props.facelets} />
+      ) : (
+      <WebGLBoundary fallback={<FlatCube facelets={props.facelets} />}>
       <Canvas
         frameloop="demand"
         flat
@@ -728,6 +735,8 @@ const CubeView = forwardRef<CubeViewHandle, CubeViewProps>(function CubeView(pro
       >
         <Scene {...props} apiRef={api} />
       </Canvas>
+      </WebGLBoundary>
+      )}
     </div>
   );
 });

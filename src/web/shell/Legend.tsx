@@ -1,13 +1,19 @@
 // Notation legend. Hover (mouse) or press and hold (touch) a move to light up its layer on the cube.
+// Beginners only need the six side letters; the slice and whole-cube moves sit folded away below.
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCube } from '../state/cube';
 import { useSettings } from '../state/settings';
 import { type NotationKey, notationText } from '@shared/content/content';
-import { MOVE_FAMILIES } from './moves';
-import { Hint, SectionTitle } from './ui';
+import { MOVE_FAMILIES, type MoveFamily } from './moves';
+import { ChevronIcon, Hint, SectionTitle } from './ui';
 
 const HOLD_MS = 180;
+
+/** The six side letters, in the order a beginner reads them: top/bottom, left/right, front/back. */
+const BASIC_ORDER = ['U', 'D', 'L', 'R', 'F', 'B'];
+const BASIC = BASIC_ORDER.map((m) => MOVE_FAMILIES.find((f) => f.move === m)!).filter(Boolean);
+const MORE = MOVE_FAMILIES.filter((f) => !BASIC_ORDER.includes(f.move));
 
 function MoveChip({ move }: { move: string }) {
   const { setHighlightMove } = useCube();
@@ -51,6 +57,54 @@ function Kbd({ children }: { children: string }) {
   );
 }
 
+/** Front face with the right column lit and an arrow up: what R does, as a tiny picture. */
+function MovePicture({ colour }: { colour: string }) {
+  const cells = [0, 1, 2].flatMap((r) => [0, 1, 2].map((c) => ({ r, c })));
+  return (
+    <svg viewBox="0 0 64 64" className="hidden size-14 shrink-0 min-[360px]:block" aria-hidden="true">
+      <rect x="4" y="4" width="48" height="56" rx="7" fill="var(--text)" opacity="0.88" />
+      {cells.map(({ r, c }) => (
+        <rect
+          key={`${r}${c}`}
+          x={8 + c * 14.5}
+          y={8 + r * 17}
+          width="12"
+          height="14.5"
+          rx="2.5"
+          fill={c === 2 ? colour : 'var(--surface-2)'}
+        />
+      ))}
+      <path d="M58 54V12" stroke="var(--accent)" strokeWidth="3.2" strokeLinecap="round" />
+      <path d="m52.5 17.5 5.5-6 5.5 6" fill="none" stroke="var(--accent)" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function FamilyRow({ fam }: { fam: MoveFamily }) {
+  const { t } = useTranslation('shell');
+  const { colours } = useSettings().settings.scheme;
+  return (
+    <li className="flex items-center gap-3 rounded-2xl bg-[var(--surface-2)] p-2 pr-3">
+      <div className="flex gap-1">
+        {[fam.move, `${fam.move}'`, `${fam.move}2`].map((m) => (
+          <MoveChip key={m} move={m} />
+        ))}
+      </div>
+      <div className="min-w-0 flex-1 text-[14px] leading-snug">
+        <span className="flex items-center gap-1.5">
+          {fam.face && (
+            <span aria-hidden="true" className="size-2.5 shrink-0 rounded-[3px] ring-1 ring-black/15" style={{ background: colours[fam.face] }} />
+          )}
+          {notationText(fam.move as NotationKey)}
+        </span>
+      </div>
+      <span className="hidden shrink-0 [@media(pointer:fine)]:inline" aria-label={t('legend.keyFor', { key: fam.key })}>
+        <Kbd>{fam.key}</Kbd>
+      </span>
+    </li>
+  );
+}
+
 export default function Legend() {
   const { t } = useTranslation('shell');
   const { colours } = useSettings().settings.scheme;
@@ -62,40 +116,39 @@ export default function Legend() {
         <Hint>{t('legend.intro')}</Hint>
       </div>
 
+      {/* How to read a move: letter = side, ' = the other way, 2 = twice. */}
+      <div className="flex items-center gap-3 rounded-2xl border border-[var(--border)] p-3">
+        <MovePicture colour={colours.R} />
+        <dl className="grid flex-1 grid-cols-[2.5rem_1fr] items-baseline gap-x-2 gap-y-1 text-[14px] leading-snug">
+          <dt className="font-display text-[17px] font-semibold">R</dt>
+          <dd>{t('legend.read.letter')}</dd>
+          <dt className="font-display text-[17px] font-semibold">R'</dt>
+          <dd>{t('legend.read.prime')}</dd>
+          <dt className="font-display text-[17px] font-semibold">R2</dt>
+          <dd>{t('legend.read.double')}</dd>
+        </dl>
+      </div>
+
       <ul className="grid gap-2">
-        {MOVE_FAMILIES.map((fam) => (
-          <li key={fam.move} className="flex items-center gap-3 rounded-2xl bg-[var(--surface-2)] p-2 pr-3">
-            <div className="flex gap-1">
-              {[fam.move, `${fam.move}'`, `${fam.move}2`].map((m) => (
-                <MoveChip key={m} move={m} />
-              ))}
-            </div>
-            <div className="min-w-0 flex-1 text-[14px] leading-snug">
-              <span className="flex items-center gap-1.5">
-                {fam.face && (
-                  <span aria-hidden="true" className="size-2.5 shrink-0 rounded-[3px] ring-1 ring-black/15" style={{ background: colours[fam.face] }} />
-                )}
-                {notationText(fam.move as NotationKey)}
-              </span>
-            </div>
-            <span className="hidden shrink-0 [@media(pointer:fine)]:inline" aria-label={t('legend.keyFor', { key: fam.key })}>
-              <Kbd>{fam.key}</Kbd>
-            </span>
-          </li>
+        {BASIC.map((fam) => (
+          <FamilyRow key={fam.move} fam={fam} />
         ))}
       </ul>
 
-      <div className="flex flex-col gap-2 rounded-2xl border border-[var(--border)] p-3">
-        <h3 className="font-display text-base font-semibold">{t('legend.modifiers')}</h3>
-        <dl className="grid grid-cols-[2.75rem_1fr] gap-x-2 gap-y-2 text-[14px] leading-relaxed">
-          {(['plain', 'prime', 'double'] as const).map((k, i) => (
-            <div key={k} className="contents">
-              <dt className="font-display text-[17px] font-semibold">{['R', "R'", 'R2'][i]}</dt>
-              <dd>{k === 'plain' ? t('legend.plain') : notationText(k)}</dd>
-            </div>
+      <details className="group rounded-2xl border border-[var(--border)]">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 py-2 text-[15px] font-semibold [&::-webkit-details-marker]:hidden">
+          <span className="flex-1">
+            {t('legend.more')}
+            <span className="block text-[13px] font-normal text-[var(--muted)]">{t('legend.moreHint')}</span>
+          </span>
+          <ChevronIcon className="size-5 shrink-0 text-[var(--muted)] transition group-open:rotate-180" />
+        </summary>
+        <ul className="grid gap-2 px-2 pb-2">
+          {MORE.map((fam) => (
+            <FamilyRow key={fam.move} fam={fam} />
           ))}
-        </dl>
-      </div>
+        </ul>
+      </details>
 
       <div className="hidden flex-col gap-2 rounded-2xl border border-[var(--border)] p-3 [@media(pointer:fine)]:flex">
         <h3 className="font-display text-base font-semibold">{t('legend.keys')}</h3>

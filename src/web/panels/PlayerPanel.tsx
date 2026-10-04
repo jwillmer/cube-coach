@@ -1,6 +1,6 @@
 // The step player: walk through a loaded pattern move by move or step by step, or try each
 // step yourself on the cube. Embedded in Learn and Patterns (no tab of its own any more).
-import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { applyMoves, type Facelets } from '@shared/cube';
 import { BUILTIN_PATTERNS, type Pattern, patternMoves, patternStart } from '@shared/patterns';
@@ -20,6 +20,7 @@ import {
   usePatternText,
   useStageText,
 } from './shared';
+import { tryStatus } from './tryStep';
 
 const SPEEDS = [0.5, 1, 1.5, 2] as const;
 
@@ -116,32 +117,52 @@ function LoadedPlayer({
   // ---- try it yourself ----
   const [tryOn, setTryOn] = useState(false);
   const [tryStep, setTryStep] = useState(player.stepIndex);
-  const [hints, setHints] = useState(0);
+  // Hints: the moves up to (not including) this index are revealed.
+  const [revealed, setRevealed] = useState(0);
+  const [hintOffPath, setHintOffPath] = useState(false);
   const [showAll, setShowAll] = useState(!compact);
   // While trying a step yourself, borrow the move bar so turning is easy on any screen.
-  const { request } = useMoveBar();
+  const { request, setPlayerOpen } = useMoveBar();
   useEffect(() => {
     request(tryOn);
   }, [tryOn, request]);
   useEffect(() => () => request(false), [request]);
+  // Tell the shell a player is open: on phones the sheet then starts taller.
+  useEffect(() => {
+    setPlayerOpen(true);
+    return () => setPlayerOpen(false);
+  }, [setPlayerOpen]);
   const tryStart = stepStarts[tryStep] ?? 0;
   const tryEnd = stepEnd(tryStep);
-  const trySolved = tryOn && !cube.busy && cube.facelets === states[tryEnd];
+  // Judged by the cube alone: any sequence that reaches the end of the step counts.
+  const status = tryStatus({
+    moves,
+    states,
+    start: tryStart,
+    end: tryEnd,
+    facelets: cube.facelets,
+    goal: p.goal,
+    lastStep: tryStep === p.steps.length - 1,
+  });
+  const trySolved = tryOn && !cube.busy && status.solved;
+  const tryOffPath = tryOn && !cube.busy && !trySolved && status.at === null;
 
   // Keep the player's index in line once the learner reaches the end of the step their way.
   const syncedRef = useRef(false);
   useEffect(() => {
-    if (trySolved && player.index !== tryEnd && !syncedRef.current) {
+    if (trySolved && status.exact && player.index !== tryEnd && !syncedRef.current) {
       syncedRef.current = true;
       void cube.goTo(tryEnd);
     }
     if (!trySolved) syncedRef.current = false;
-  }, [trySolved, player.index, tryEnd, cube]);
+  }, [trySolved, status.exact, player.index, tryEnd, cube]);
 
+  const s0 = (step: number) => stepStarts[step] ?? 0;
   const startTry = async (step: number) => {
     cube.pause();
     setTryStep(step);
-    setHints(0);
+    setRevealed(s0(step));
+    setHintOffPath(false);
     setTryOn(true);
     const s = stepStarts[step] ?? 0;
     if (player.index !== s || isDetached) await backTo(s);
@@ -167,17 +188,38 @@ function LoadedPlayer({
   const curEnd = stepEnd(curStep);
   const curText = text.steps[curStep];
   const stepMoves = moves.slice(curStart, curEnd);
-  const nextHintMove = player.index >= tryStart && player.index < tryEnd ? moves[player.index] : undefined;
+  // While trying, where the learner is on the solution (-1 = off it); otherwise the player's index.
+  const pos = tryOn ? (trySolved ? tryEnd : status.at ?? -1) : player.index;
+  // Off the solution there is no "next move": ask to start the step again instead.
+  const showHint = () => {
+    const at = status.at;
+    if (at === null) setHintOffPath(true);
+    else setRevealed((r) => Math.min(Math.max(r, at) + 1, tryEnd));
+  };
+  useEffect(() => {
+    if (status.at !== null) setHintOffPath(false);
+  }, [status.at]);
 
   const chipState = (abs: number): ChipState => {
-    if (tryOn) {
-      const visible = abs < tryStart + hints || (abs < player.index && !isDetached);
-      if (!visible) return 'hidden';
-    }
-    if (abs < player.index) return 'done';
-    if (abs === player.index) return 'next';
+    if (tryOn && !(abs < revealed || abs < pos)) return 'hidden';
+    if (abs < pos) return 'done';
+    if (abs === pos) return 'next';
     return 'todo';
   };
+
+  const cardRef = useRef<HTMLElement>(null);
+  const transportRef = useRef<HTMLDivElement>(null);
+  const cardMax = useStepCardFit(cardRef, transportRef);
+
+  // The "Done!" card appears at the top: scroll it fully into view, clear of the sticky controls.
+  const doneRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = doneRef.current;
+    if (!finished || !el) return;
+    el.style.scrollMarginTop = '8px';
+    el.style.scrollMarginBottom = `${(transportRef.current?.offsetHeight ?? 0) + 8}px`;
+    el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [finished]);
 
   // Keep the current step visible in the step list.
   const listRef = useRef<HTMLOListElement>(null);
@@ -192,7 +234,7 @@ function LoadedPlayer({
 
   return (
     <div className="flex min-h-full flex-col">
-      <div className="flex flex-col gap-4 p-4 pb-2">
+      <div className="flex flex-col gap-4 p-4 pb-2 max-[899px]:gap-3">
         {onClose && <BackButton onClose={onClose} label={closeLabel} />}
         {/* header */}
         <header className={cx(onClose && '-mt-2')}>
@@ -207,14 +249,15 @@ function LoadedPlayer({
 
         {notice && <div className="max-[899px]:order-first">{notice}</div>}
 
-        {isDetached && !trySolved && (
+        {/* Not while trying a step yourself: turning your own way is the point there. */}
+        {isDetached && !tryOn && (
           <div className="flex flex-col gap-2 rounded-xl border border-[var(--danger)] bg-[color-mix(in_srgb,var(--danger)_10%,transparent)] p-3">
             <p className="text-[15px] font-semibold text-[var(--text)]">{t('player.detached.title')}</p>
             <p className="text-[14px] leading-snug text-[var(--muted)]">{t('player.detached.body')}</p>
             <Button
               variant="primary"
               className="self-start"
-              onClick={() => void backTo(tryOn ? tryStart : stepStarts[player.stepIndex] ?? 0)}
+              onClick={() => void backTo(stepStarts[player.stepIndex] ?? 0)}
             >
               {t('player.detached.back')}
             </Button>
@@ -222,7 +265,7 @@ function LoadedPlayer({
         )}
 
         {finished && (
-          <div className="flex flex-col gap-3 rounded-2xl bg-[color-mix(in_srgb,var(--ok)_16%,var(--surface))] p-4 max-[899px]:order-first">
+          <div ref={doneRef} className="flex flex-col gap-3 rounded-2xl bg-[color-mix(in_srgb,var(--ok)_16%,var(--surface))] p-4 max-[899px]:order-first">
             <div className="flex items-center gap-3">
               <span className="grid h-10 w-10 place-items-center rounded-full bg-[var(--ok)] text-white">
                 <Icon name="check" className="h-6 w-6" />
@@ -263,9 +306,13 @@ function LoadedPlayer({
         {/* current step */}
         {curText && (
           // On phones the panel is short: show the step to do first, above the pattern's name.
+          // It never hides behind the player controls: if the sheet is too low for all of it,
+          // the card scrolls on its own (see useStepCardFit).
           <section
             aria-live="polite"
-            className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3 max-[899px]:order-first"
+                       ref={cardRef}
+            style={cardMax ? { maxHeight: cardMax } : undefined}
+            className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3 max-[899px]:order-first max-[899px]:overflow-y-auto max-[899px]:overscroll-contain"
           >
             <p className="text-[13px] font-semibold text-[var(--muted)]">
               {t('player.stepOf', { n: curStep + 1, total: p.steps.length })}
@@ -299,8 +346,11 @@ function LoadedPlayer({
               <div className="mt-3 flex flex-col gap-2">
                 {trySolved ? (
                   <Notice tone="ok">
-                    <strong>{t('player.try.success')}</strong> {t('player.try.successBody')}
+                    <strong>{t('player.try.success')}</strong>{' '}
+                    {status.exact ? t('player.try.successBody') : t('player.try.successGoalBody')}
                   </Notice>
+                ) : tryOffPath ? (
+                  <p className="text-[14px] leading-snug text-[var(--text)]">{t('player.try.offPath')}</p>
                 ) : (
                   <p className="text-[14px] leading-snug text-[var(--muted)]">
                     {t('player.try.instructions')}
@@ -317,6 +367,8 @@ function LoadedPlayer({
                         variant="primary"
                         onClick={() => {
                           setTryOn(false);
+                          // Reached the goal another way: put the player at the end ("Done!").
+                          if (player.index !== total || !status.exact) void cube.goTo(total);
                         }}
                       >
                         {t('player.try.finish')}
@@ -325,10 +377,8 @@ function LoadedPlayer({
                   ) : (
                     <>
                       <Button
-                        onClick={() =>
-                          setHints((h) => Math.min(Math.max(h, player.index - tryStart) + 1, tryEnd - tryStart))
-                        }
-                        disabled={isDetached || tryStart + hints >= tryEnd}
+                        onClick={showHint}
+                        disabled={status.at !== null && revealed >= tryEnd}
                       >
                         {t('player.try.hint')}
                       </Button>
@@ -338,10 +388,13 @@ function LoadedPlayer({
                     </>
                   )}
                 </div>
-                {!trySolved && hints > 0 && nextHintMove && !isDetached && (
+                {!trySolved && status.at !== null && status.nextMove && revealed > status.at && (
                   <p className="text-[14px] text-[var(--text)]">
-                    {t('player.try.nextMoveIs')} <strong className="text-[17px]">{nextHintMove}</strong>
+                    {t('player.try.nextMoveIs')} <strong className="text-[17px]">{status.nextMove}</strong>
                   </p>
+                )}
+                {tryOffPath && hintOffPath && (
+                  <p className="text-[14px] text-[var(--muted)]">{t('player.try.hintOffPath')}</p>
                 )}
               </div>
             )}
@@ -451,8 +504,10 @@ function LoadedPlayer({
         )}
       </div>
 
-      {/* transport — sticks to the bottom, in thumb reach */}
-      <div className="sticky bottom-0 mt-auto border-t border-[var(--border)] bg-[var(--surface)]/95 px-4 pt-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur">
+      {/* transport — sticks to the bottom, in thumb reach. Hidden while trying a step yourself
+          (it would all be disabled then), which leaves room for the move bar's step text. */}
+      {!tryOn && (
+      <div ref={transportRef} className="sticky bottom-0 mt-auto border-t border-[var(--border)] bg-[var(--surface)]/95 px-4 pt-0.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] backdrop-blur">
         <div className="flex items-center gap-3">
           <div className="min-w-0 flex-1">
             <Scrubber
@@ -468,7 +523,7 @@ function LoadedPlayer({
             {t('player.progress', { index: player.index, total })}
           </span>
         </div>
-        <div className="mt-1 flex items-center justify-between gap-1">
+        <div className="flex items-center justify-between gap-1">
           <TransportButton label={t('player.stepBack')} icon="stepPrev" onClick={() => void cube.stepBack()} disabled={tryOn || player.index === 0} />
           <TransportButton label={t('player.moveBack')} icon="prev" onClick={() => void cube.moveBack()} disabled={tryOn || player.index === 0} />
           <button
@@ -488,8 +543,41 @@ function LoadedPlayer({
           <TransportButton label={t('player.stepForward')} icon="stepNext" onClick={() => void cube.stepForward()} disabled={tryOn || player.index >= total} />
         </div>
       </div>
+      )}
     </div>
   );
+}
+
+/**
+ * In the phone bottom sheet, the tallest the current-step card may be so that, with the sheet
+ * scrolled to the top, all of it sits above the sticky player controls. null elsewhere.
+ */
+function useStepCardFit(
+  cardRef: RefObject<HTMLElement | null>,
+  transportRef: RefObject<HTMLElement | null>,
+): number | null {
+  const [max, setMax] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    const card = cardRef.current;
+    const sheet = card?.closest<HTMLElement>('[data-sheet-body]');
+    if (!card || !sheet) {
+      setMax(null);
+      return;
+    }
+    const measure = () => {
+      // Card top within the sheet's content, independent of how far the sheet is scrolled.
+      const top = card.getBoundingClientRect().top - sheet.getBoundingClientRect().top + sheet.scrollTop;
+      const controls = transportRef.current?.offsetHeight ?? 0;
+      setMax(Math.max(96, Math.floor(sheet.clientHeight - top - controls - 8)));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(sheet);
+    if (card.parentElement) ro.observe(card.parentElement);
+    if (transportRef.current) ro.observe(transportRef.current);
+    return () => ro.disconnect();
+  });
+  return max;
 }
 
 function TransportButton({
@@ -510,7 +598,7 @@ function TransportButton({
       title={label}
       onClick={onClick}
       disabled={disabled}
-      className="grid h-12 w-12 place-items-center rounded-full text-[var(--text)] transition-colors hover:bg-[var(--surface-2)] focus-visible:outline-2 focus-visible:outline-[var(--accent)] disabled:opacity-30"
+      className="grid h-11 w-11 place-items-center rounded-full text-[var(--text)] transition-colors hover:bg-[var(--surface-2)] focus-visible:outline-2 focus-visible:outline-[var(--accent)] disabled:opacity-30"
     >
       <Icon name={icon} className="h-6 w-6" />
     </button>
@@ -535,7 +623,7 @@ function Scrubber({
 }) {
   const pct = (i: number) => (total === 0 ? 0 : (i / total) * 100);
   return (
-    <div className="relative h-11">
+    <div className="relative h-9">
       <div className="pointer-events-none absolute inset-x-[11px] top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-[var(--surface-2)]">
         <div
           className="h-full rounded-full bg-[var(--accent)]"
@@ -563,7 +651,7 @@ function Scrubber({
       <style>{`
         .cc-scrubber::-webkit-slider-runnable-track{background:transparent;height:100%}
         .cc-scrubber::-moz-range-track{background:transparent}
-        .cc-scrubber::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:22px;height:22px;margin-top:calc((2.75rem - 22px)/2);border-radius:999px;background:var(--surface);border:3px solid var(--accent);box-shadow:0 1px 3px rgb(0 0 0/.25)}
+        .cc-scrubber::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:22px;height:22px;margin-top:calc((2.25rem - 22px)/2);border-radius:999px;background:var(--surface);border:3px solid var(--accent);box-shadow:0 1px 3px rgb(0 0 0/.25)}
         .cc-scrubber::-moz-range-thumb{width:16px;height:16px;border-radius:999px;background:var(--surface);border:3px solid var(--accent)}
         .cc-scrubber:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:12px}
       `}</style>

@@ -1,0 +1,728 @@
+{
+  "sides": {
+    "F": "framsidan",
+    "R": "högersidan",
+    "B": "baksidan",
+    "L": "vänstersidan"
+  },
+  "stages": {
+    "cross": {
+      "title": "Kors: {start}",
+      "intro": "Först gör du ett plustecken av kantbitar med {start} på undersidan. Det enkla sättet är blomman (daisy): samla de fyra kantbitarna med {start} runt mittbiten i färgen {last} överst, som kronblad runt en blomma. Ta sedan ner varje kronblad till undersidan, ett i taget. Innan ett kronblad går ner vrider du översidan tills kronbladets andra färg passar mittbiten under det. Då hamnar varje kantbit på rätt plats.",
+      "algorithm": "F2 (vrid sidan två gånger)",
+      "nickname": "Blomman",
+      "tips": [
+        "Medan du bygger blomman: vrid översidan först om ett kronblad är i vägen, så slår du aldrig bort ett kronblad.",
+        "Kolla sidorna: varje kantbit i korset ska passa mittbiten bredvid sig, inte bara visa {start} nedåt."
+      ],
+      "goal": "Klart när undersidan visar ett plustecken i färgen {start} och varje kantbit i korset passar mittbiten på sidan bredvid."
+    },
+    "corners": {
+      "title": "Hörnbitar: {start}",
+      "intro": "Nu fyller du i de fyra hörnen runt korset i färgen {start} för att göra klart första lagret. Leta upp en hörnbit med {start} på i översta lagret och vrid översidan tills den sitter precis ovanför platsen där den ska vara. Håll kuben så att den platsen är nere fram till höger. Upprepa sedan ett kort drag, triggern, tills hörnbiten trillar ner åt rätt håll. Det fungerar alltid inom sex gånger.",
+      "algorithm": "R U R' U'",
+      "nickname": "Triggern",
+      "tips": [
+        "Upprepa triggern 1, 3 eller 5 gånger. Om hörnbiten är på rätt plats behövs aldrig fler.",
+        "Om en hörnbit sitter fast på fel plats nere, gör triggern en gång där för att lyfta upp den till översidan."
+      ],
+      "goal": "Klart när hela undersidan är {start} och nedersta raden på varje sida passar sin mittbit."
+    },
+    "middle": {
+      "title": "Mittlagret",
+      "intro": "Sedan sätter du de fyra kantbitarna i mittlagret på plats. Det är kantbitarna utan {last} på. Leta upp en i översta lagret och vrid översidan tills dess främre färg passar mittbiten under den, så att det blir ett upp-och-nervänt T. Titta på dess övre färg: om den passar mittbiten till höger ska kantbiten åt höger; om den passar mittbiten till vänster ska den åt vänster. Gör sedan det drag som passar.",
+      "algorithm": "U R U' R' U' F' U F (höger) · U' L' U L U F U' F' (vänster)",
+      "nickname": "Gå bort, kom tillbaka",
+      "tips": [
+        "Draget börjar med att översidan vrids bort från där kantbiten ska.",
+        "Om en kantbit sitter fel i mittlagret, sätt in valfri kantbit från översidan på den platsen för att trycka ut den."
+      ],
+      "goal": "Klart när de två nedersta lagren är färdiga."
+    },
+    "ll-cross": {
+      "title": "Kors: {last}",
+      "intro": "Med {last} uppåt gör du nu ett plustecken i färgen {last} överst; sidornas färger spelar ingen roll än. Titta på kantbitarna överst: du ser en prick, ett L, en linje eller redan ett kors. En algoritm tar dig vidare: prick, sedan L, sedan linje, sedan kors. Håll L:et bak till vänster, eller linjen från vänster till höger, innan du gör den.",
+      "algorithm": "F R U R' U' F'",
+      "nickname": "Fram, trigger, fram",
+      "tips": [
+        "Titta bara på de fyra kantrutorna överst och mittbiten. Bry dig inte om hörnen.",
+        "Att hålla L:et eller linjen rätt är hela tricket: om det kommer tillbaka, kolla hur du höll kuben."
+      ],
+      "goal": "Klart när översidan visar ett plustecken i färgen {last}."
+    },
+    "ll-edges": {
+      "title": "Kantbitar: {last}",
+      "intro": "Nu ska kantbitarna överst passa mittbitarna på sidorna. Vrid översidan tills minst två kantbitar passar sina mittbitar. Om de två som passar sitter bredvid varandra, håll dem bak och till höger, gör algoritmen och vrid översidan en gång till. Om de sitter mittemot varandra, gör algoritmen en gång var som helst ifrån, så får du två bredvid varandra.",
+      "algorithm": "R U R' U R U2 R' U",
+      "nickname": "Sune",
+      "tips": [
+        "Räkna kantbitarna som passar för varje sätt att vrida översidan. Du hittar alltid minst två.",
+        "Algoritmen stökar till hörnen överst. Det gör inget: de kommer härnäst."
+      ],
+      "goal": "Klart när varje kantbit överst passar mittbiten på sidan under."
+    },
+    "ll-corners-position": {
+      "title": "Hörnbitar på plats: {last}",
+      "intro": "Nu flyttar du hörnbitarna överst till rätt platser; de får fortfarande vara vridna. En hörnbit är på sin plats när den har samma tre färger som de tre mittbitarna runt den. Hitta en sådan hörnbit och håll den fram till höger. Gör sedan algoritmen, en eller två gånger, för att flytta runt de andra tre. Om ingen hörnbit är på sin plats, gör algoritmen en gång var som helst ifrån först.",
+      "algorithm": "U R U' L' U R' U' L",
+      "nickname": "Hörnbytet",
+      "tips": [
+        "Här spelar bara färgerna roll, inte åt vilket håll hörnbiten pekar.",
+        "Håll den bra hörnbiten fram till höger hela tiden."
+      ],
+      "goal": "Klart när varje hörnbit överst sitter mellan sina tre matchande mittbitar."
+    },
+    "ll-corners-twist": {
+      "title": "Vrid hörnbitar: {last}",
+      "intro": "Sista etappen: vrid hörnbitarna överst så att hela kuben blir löst. Håll en vriden hörnbit uppe fram till höger och upprepa algoritmen tills färgen {last} pekar uppåt, 2 eller 4 gånger. Vrid sedan bara översidan för att få nästa vridna hörnbit fram till höger, och gör likadant. Halvvägs ser de nedre lagren blandade ut. Ingen panik: de kommer tillbaka när alla hörn är klara.",
+      "algorithm": "R' D' R D",
+      "nickname": "Undertriggern",
+      "tips": [
+        "Vrid aldrig hela kuben under den här etappen. Vrid bara översidan mellan hörnen.",
+        "Gör alltid klart en hörnbit (tills färgen {last} pekar uppåt) innan du går vidare till nästa."
+      ],
+      "goal": "Klart när hela kuben är löst."
+    },
+    "next": {
+      "title": "Nästa nivå",
+      "intro": "När nybörjarmetoden känns lätt kan du göra korset i färgen {start} direkt på undersidan, utan blomman. Det tar färre drag men kräver mer tänkande.",
+      "tips": [
+        "Lös en kantbit i taget och behåll dem du redan har satt på plats."
+      ],
+      "goal": "Klart när undersidan visar ett plustecken i färgen {start} som passar mittbitarna på sidorna."
+    },
+    "fun": {
+      "title": "Snygga mönster",
+      "intro": "Bara för skojs skull: mönster som ser häftiga ut på en kub. Börja med en löst kub, så visar stegen hur du gör mönstret.",
+      "tips": [
+        "Börja från en löst kub, annars blir mönstret rörigt.",
+        "För att komma tillbaka till löst, spela stegen baklänges (eller fråga lösaren)."
+      ],
+      "goal": "Klart när din kub visar mönstret."
+    }
+  },
+  "notation": {
+    "U": "U (upp) vrider översta lagret medurs, sett ovanifrån.",
+    "D": "D (ner) vrider nedersta lagret medurs, sett underifrån.",
+    "L": "L (vänster) vrider vänstra lagret medurs, sett från vänster.",
+    "R": "R (höger) vrider högra lagret medurs, sett från höger.",
+    "F": "F (fram) vrider främre lagret medurs, sett framifrån.",
+    "B": "B (bak) vrider bakre lagret medurs, sett bakifrån.",
+    "prime": "En ' (säg \"prim\") efter en bokstav betyder att du vrider lagret åt andra hållet, moturs.",
+    "double": "En 2 efter en bokstav betyder att du vrider lagret två gånger, ett halvt varv.",
+    "M": "M vrider mittlagret mellan L och R, åt samma håll som L.",
+    "E": "E vrider mittlagret mellan U och D, åt samma håll som D.",
+    "S": "S vrider mittlagret mellan F och B, åt samma håll som F.",
+    "x": "x vrider hela kuben åt samma håll som R.",
+    "y": "y vrider hela kuben åt samma håll som U.",
+    "z": "z vrider hela kuben åt samma håll som F."
+  },
+  "solver": {
+    "daisy-up": {
+      "title": "Lyft upp en kantbit med {start}",
+      "explain": "Flytta den här kantbiten med {start} till översta lagret, med färgen {start} uppåt, bredvid mittbiten i färgen {last}. Den blir ett kronblad i blomman. Om en vridning av översidan kommer först, flyttar den bara de andra kronbladen ur vägen."
+    },
+    "daisy-down": {
+      "title": "Ta ner ett kronblad",
+      "explain": "Vrid översidan tills kronbladets sidfärg passar mittbiten på {side}, och vrid sedan {side} två gånger ({face}2). Kronbladet hamnar på undersidan med {start} nedåt."
+    },
+    "cross-direct": {
+      "title": "Sätt en kantbit med {start}",
+      "explain": "Flytta den här kantbiten med {start} direkt till sin plats på undersidan, bredvid mittbiten på {side}, utan att flytta kantbitarna i korset som redan är klara."
+    },
+    "cross-align": {
+      "title": "Rätta till undersidan",
+      "explain": "Några kantbitar med {start} på undersidan är redan rätt, bara vridna. Vrid undersidan ({move}) så att de passar mittbitarna på sidorna igen."
+    },
+    "cross-fix-flipped": {
+      "title": "Vänd kantbiten på {side}",
+      "explain": "Den här kantbiten är på rätt plats men vänd. Ta ut den och sätt tillbaka den åt andra hållet, så att {start} pekar nedåt. De andra kantbitarna i korset flyttar sig undan en stund och kommer sedan tillbaka."
+    },
+    "cross-fix-swapped": {
+      "title": "Flytta kantbiten till sin plats",
+      "explain": "Den här kantbiten är på fel plats. Lyft upp den ({lift}), vrid översidan ({turn}) tills den är ovanför sin egen plats bredvid mittbiten på {side}, och sätt ner den ({down})."
+    },
+    "cross-fix-moved": {
+      "title": "Flytta kantbiten till sin plats",
+      "explain": "Den här kantbiten är på fel plats och upp och ner. Ta ut den och flytta den till sin egen plats bredvid mittbiten på {side}, med {start} nedåt. Kantbitarna i korset som redan är klara hamnar på plats igen."
+    },
+    "corner-lift": {
+      "title": "Lyft ut hörnbiten",
+      "explain": "Den här hörnbiten sitter fast på fel plats nere. Gör triggern en gång där ({alg}) för att lyfta upp den till översta lagret."
+    },
+    "corner-align": {
+      "title": "Flytta hörnbiten ovanför sin plats",
+      "explain": "Vrid översidan tills hörnbiten är precis ovanför där den ska vara: mellan mittbitarna på {a} och {b}."
+    },
+    "corner-insert-once": {
+      "title": "Gör triggern",
+      "explain": "Håll {side} mot dig och gör triggern ({alg}) en gång. Hörnbiten trillar ner med {start} nedåt."
+    },
+    "corner-insert": {
+      "title": "Trigger {n} av {times}",
+      "explain": "Håll {side} mot dig och gör triggern ({alg}). Upprepa tills hörnbiten trillar ner med {start} nedåt: {times}× totalt här."
+    },
+    "edge-pop": {
+      "title": "Tryck ut kantbiten som sitter fast",
+      "explain": "Den här kantbiten sitter fast på fel plats i mittlagret. Håll {side} mot dig och sätt in valfri kantbit från översidan där ({alg}). Då trycks kantbiten som satt fast upp till översidan."
+    },
+    "edge-align": {
+      "title": "Rätta till kantbiten",
+      "explain": "Vrid översidan tills kantbitens sidfärg passar mittbiten på {side} under den. Det blir ett upp-och-nervänt T."
+    },
+    "edge-right": {
+      "title": "Sätt in åt höger",
+      "explain": "Kantbitens övre färg passar mittbiten på {other}, så den ska åt höger. Håll {side} mot dig och gör {alg}."
+    },
+    "edge-left": {
+      "title": "Sätt in åt vänster",
+      "explain": "Kantbitens övre färg passar mittbiten på {other}, så den ska åt vänster. Håll {side} mot dig och gör {alg}."
+    },
+    "llcross-dot": {
+      "title": "Prick: gör algoritmen",
+      "explain": "Ingen kantbit överst visar {last} än, bara mittbiten: en prick. Gör {alg} en gång från valfri sida. Du får ett L eller en linje."
+    },
+    "llcross-align-l": {
+      "title": "Håll L:et bak till vänster",
+      "explain": "Två kantbitar bredvid mittbiten visar {last}: ett L. Vrid översidan så att L:et pekar bakåt och åt vänster."
+    },
+    "llcross-l": {
+      "title": "L: gör algoritmen",
+      "explain": "Med L:et bak till vänster, gör {alg}."
+    },
+    "llcross-align-line": {
+      "title": "Håll linjen från vänster till höger",
+      "explain": "Två motsatta kantbitar visar {last}: en linje. Vrid översidan så att linjen går från vänster till höger."
+    },
+    "llcross-line": {
+      "title": "Linje: gör algoritmen",
+      "explain": "Med linjen från vänster till höger, gör {alg}. Korset i färgen {last} är klart."
+    },
+    "lledges-align": {
+      "title": "Två bra kantbitar bak och till höger",
+      "explain": "Vrid översidan så att de två kantbitarna som passar sina mittbitar sitter bak och till höger."
+    },
+    "lledges-swap": {
+      "title": "Byt plats på de andra två",
+      "explain": "Gör {alg} och vrid sedan översidan så att varje kantbit passar sin mittbit på sidan."
+    },
+    "lledges-align-other": {
+      "title": "Vrid översidan",
+      "explain": "Två motsatta kantbitar passar sina mittbitar, eller färre. Vrid översidan till den här positionen först."
+    },
+    "lledges-other": {
+      "title": "Gör algoritmen en gång",
+      "explain": "Gör {alg} en gång. Efteråt passar två kantbitar bredvid varandra sina mittbitar."
+    },
+    "lledges-turn": {
+      "title": "Vrid översidan",
+      "explain": "Vrid översidan tills varje kantbit överst passar mittbiten på sidan under."
+    },
+    "llcp-none": {
+      "title": "Ingen hörnbit på plats: gör algoritmen",
+      "explain": "Ingen hörnbit överst sitter mellan sina tre matchande mittbitar än. Gör {alg} en gång var som helst ifrån; efteråt är en hörnbit på sin plats."
+    },
+    "llcp-cycle": {
+      "title": "Flytta de andra tre hörnbitarna",
+      "explain": "Den här hörnbiten är redan på sin plats. Håll {side} mot dig så att den är fram till höger, och gör {alg}. De andra tre hörnbitarna flyttar runt."
+    },
+    "llct-next": {
+      "title": "Nästa hörnbit fram till höger",
+      "explain": "Vrid bara översidan tills en hörnbit där färgen {last} inte pekar uppåt sitter fram till höger."
+    },
+    "llct-twist": {
+      "title": "Vrid hörnbiten ({n} av {times})",
+      "explain": "Gör {alg}. Upprepa {times} gånger totalt, tills färgen {last} på hörnbiten pekar uppåt. De nedre lagren ser blandade ut nu. Ingen panik, de kommer tillbaka."
+    },
+    "llct-twist-last": {
+      "title": "Vrid hörnbiten ({n} av {times})",
+      "explain": "Gör {alg} en sista gång. Nu pekar färgen {last} på hörnbiten uppåt."
+    },
+    "llct-finish": {
+      "title": "Vrid översidan för att avsluta",
+      "explain": "Varje hörnbit visar {last} uppåt och de nedre lagren är tillbaka. Vrid översidan så att den passar sidorna, så är kuben löst."
+    }
+  },
+  "patterns": {
+    "beginner/cross-petal-side": {
+      "name": "Blomma: kantbit i mittlagret",
+      "description": "Tre kronblad sitter redan runt mittbiten i färgen {last}. Den sista kantbiten med {start} sitter i mittlagret med {start} åt höger.",
+      "steps": [
+        {
+          "title": "Lyft upp den",
+          "explain": "Vrid framsidan bakåt (F') så att färgen {start} kommer upp till översidan, bredvid mittbiten i färgen {last}. Platsen ovanför var ledig, så inget kronblad ramlar av."
+        }
+      ]
+    },
+    "beginner/cross-petal-bottom": {
+      "name": "Blomma: kantbit på undersidan",
+      "description": "Tre kronblad är klara. Den sista kantbiten med {start} är på undersidan med {start} nedåt, men platsen ovanför har redan ett kronblad.",
+      "steps": [
+        {
+          "title": "Gör plats",
+          "explain": "Vrid översidan (U') så att platsen ovanför kantbiten inte har något kronblad. Annars skulle nästa drag slå ner det kronbladet."
+        },
+        {
+          "title": "Lyft upp den",
+          "explain": "Vrid framsidan två gånger (F2). Kantbiten kommer upp med {start} uppåt: blomman är klar."
+        }
+      ]
+    },
+    "beginner/cross-daisy": {
+      "name": "Blomma: ta ner kronbladen",
+      "description": "Blomman är klar: fyra kantbitar med {start} runt mittbiten i färgen {last}. Ta ner dem en i taget för att göra korset i färgen {start}.",
+      "steps": [
+        {
+          "title": "Främre kronbladet ner",
+          "explain": "Det främre kronbladets sidfärg passar redan mittbiten fram. Vrid framsidan två gånger (F2) för att ta ner det."
+        },
+        {
+          "title": "Högra kronbladet ner",
+          "explain": "Vrid översidan (U) tills nästa kronblad passar mittbiten till höger, och vrid sedan högersidan två gånger (R2)."
+        },
+        {
+          "title": "Bakre kronbladet ner",
+          "explain": "Det här kronbladet passar redan mittbiten bak. Vrid baksidan två gånger (B2)."
+        },
+        {
+          "title": "Vänstra kronbladet ner",
+          "explain": "Vrid översidan (U) tills sista kronbladet passar mittbiten till vänster, och vrid sedan vänstersidan två gånger (L2). Korset i färgen {start} är klart."
+        }
+      ]
+    },
+    "beginner/cross-edge-flipped": {
+      "name": "Kantbit i korset vänd på sin plats",
+      "description": "Korset är nästan klart, men den främre kantbiten med {start} är vänd: {start} pekar framåt i stället för nedåt. Börja inte på en ny blomma. Ta ut kantbiten och sätt tillbaka den åt andra hållet.",
+      "steps": [
+        {
+          "title": "Ta ut den",
+          "explain": "Vrid undersidan (D) och sedan högersidan (R). Kantbiten lämnar undersidan och väntar i mittlagret, vänd rätt för att gå tillbaka."
+        },
+        {
+          "title": "Sätt tillbaka den åt andra hållet",
+          "explain": "Vrid tillbaka undersidan (D') så att de andra kantbitarna i korset är på plats igen, och vrid sedan framsidan (F). Kantbiten trillar ner med {start} nedåt."
+        }
+      ]
+    },
+    "beginner/corner-right": {
+      "name": "Hörnbit: {start} åt höger",
+      "description": "Hörnbiten sitter precis ovanför sin plats (fram till höger) med färgen {start} åt höger.",
+      "steps": [
+        {
+          "title": "Triggern en gång",
+          "explain": "Gör triggern en gång (R U R' U'). Hörnbiten trillar ner på sin plats med {start} nedåt."
+        }
+      ]
+    },
+    "beginner/corner-front": {
+      "name": "Hörnbit: {start} framåt",
+      "description": "Hörnbiten sitter precis ovanför sin plats (fram till höger) med färgen {start} mot dig. Gör triggern fem gånger; räkna med.",
+      "steps": [
+        {
+          "title": "Trigger 1 av 5",
+          "explain": "Håll kuben med hörnbiten fram till höger och gör triggern (R U R' U'): högersidan upp, översidan åt vänster, högersidan ner, översidan åt höger."
+        },
+        {
+          "title": "Trigger 2 av 5",
+          "explain": "Gör triggern (R U R' U') igen. Hörnbiten går ner och kommer upp igen, lite mer vriden varje gång."
+        },
+        {
+          "title": "Trigger 3 av 5",
+          "explain": "Gör triggern (R U R' U') igen. Hörnbiten går ner och kommer upp igen, lite mer vriden varje gång."
+        },
+        {
+          "title": "Trigger 4 av 5",
+          "explain": "Gör triggern (R U R' U') igen. Hörnbiten går ner och kommer upp igen, lite mer vriden varje gång."
+        },
+        {
+          "title": "Trigger 5 av 5",
+          "explain": "Gör triggern (R U R' U') en sista gång. Hörnbiten landar med {start} nedåt."
+        }
+      ]
+    },
+    "beginner/corner-up": {
+      "name": "Hörnbit: {start} uppåt",
+      "description": "Hörnbiten sitter precis ovanför sin plats (fram till höger) med färgen {start} uppåt. Gör triggern tre gånger; räkna med.",
+      "steps": [
+        {
+          "title": "Trigger 1 av 3",
+          "explain": "Håll kuben med hörnbiten fram till höger och gör triggern (R U R' U'): högersidan upp, översidan åt vänster, högersidan ner, översidan åt höger."
+        },
+        {
+          "title": "Trigger 2 av 3",
+          "explain": "Gör triggern (R U R' U') igen. Hörnbiten går ner och kommer upp igen, lite mer vriden varje gång."
+        },
+        {
+          "title": "Trigger 3 av 3",
+          "explain": "Gör triggern (R U R' U') en sista gång. Hörnbiten landar med {start} nedåt."
+        }
+      ]
+    },
+    "beginner/corner-stuck": {
+      "name": "Hörnbit fast på fel plats",
+      "description": "Hörnbiten som hör hemma fram till höger sitter fast nere fram till vänster, så dess egen plats kan inte fyllas än.",
+      "steps": [
+        {
+          "title": "Lyft ut den",
+          "explain": "Håll vänstersidan mot dig: hörnbiten som sitter fast är nu fram till höger. Gör triggern en gång där (F U F' U') för att lyfta upp den till översidan."
+        },
+        {
+          "title": "Flytta den ovanför sin plats",
+          "explain": "Vrid översidan (U') tills hörnbiten är precis ovanför sin egen plats, fram till höger."
+        },
+        {
+          "title": "Triggern tills den trillar ner",
+          "explain": "Gör triggern (R U R' U'). Här räcker en gång: hörnbiten trillar ner med {start} nedåt."
+        },
+        {
+          "title": "Fyll den andra platsen",
+          "explain": "Hörnbiten som hör hemma fram till vänster är nu precis ovanför sin plats. Håll vänstersidan mot dig och gör triggern (F U F' U')."
+        }
+      ]
+    },
+    "beginner/middle-right": {
+      "name": "Mittenkant åt höger",
+      "description": "En kantbit för mittlagret är i översta lagret. Dess övre färg passar mittbiten till höger, så den ska in på platsen fram till höger.",
+      "steps": [
+        {
+          "title": "Rätta till kantbiten",
+          "explain": "Vrid översidan (U') tills kantbitens främre färg passar mittbiten fram: ett upp-och-nervänt T."
+        },
+        {
+          "title": "Gå bort",
+          "explain": "Vrid översidan bort från platsen och lyft sedan högersidan ut och tillbaka (U R U' R')."
+        },
+        {
+          "title": "Kom tillbaka",
+          "explain": "Gör nu samma sak med framsidan (U' F' U F). Kantbiten trillar ner på platsen fram till höger."
+        }
+      ]
+    },
+    "beginner/middle-left": {
+      "name": "Mittenkant åt vänster",
+      "description": "En kantbit för mittlagret är i översta lagret. Dess övre färg passar mittbiten till vänster, så den ska in på platsen fram till vänster.",
+      "steps": [
+        {
+          "title": "Rätta till kantbiten",
+          "explain": "Vrid översidan (U2) tills kantbitens främre färg passar mittbiten fram: ett upp-och-nervänt T."
+        },
+        {
+          "title": "Gå bort",
+          "explain": "Vrid översidan bort från platsen och lyft sedan vänstersidan ut och tillbaka (U' L' U L)."
+        },
+        {
+          "title": "Kom tillbaka",
+          "explain": "Gör nu samma sak med framsidan (U F U' F'). Kantbiten trillar ner på platsen fram till vänster."
+        }
+      ]
+    },
+    "beginner/middle-stuck": {
+      "name": "Mittenkant fast och vänd",
+      "description": "Kantbiten fram till höger är på sin plats men vänd åt fel håll. Tryck ut den först.",
+      "steps": [
+        {
+          "title": "Tryck ut den",
+          "explain": "Sätt in valfri kantbit från översidan på platsen fram till höger (U R U' R' U' F' U F). Då trycks den vända kantbiten upp till översidan."
+        },
+        {
+          "title": "Rätta till kantbiten",
+          "explain": "Vrid översidan (U2) tills kantbitens främre färg passar mittbiten fram."
+        },
+        {
+          "title": "Sätt in åt höger",
+          "explain": "Dess övre färg passar mittbiten till höger, så gör högerdraget (U R U' R' U' F' U F)."
+        }
+      ]
+    },
+    "beginner/middle-wrong-slot": {
+      "name": "Mittenkant på fel plats",
+      "description": "Kantbiten som hör hemma fram till höger sitter fast på platsen fram till vänster. Tryck ut den genom att sätta in en annan kantbit där, och sätt den sedan på sin egen plats.",
+      "steps": [
+        {
+          "title": "Tryck ut den",
+          "explain": "Håll vänstersidan mot dig och sätt in en kantbit från översidan på den låsta platsen (U F U' F' U' L' U L). Här går kantbiten som hör hemma där in, och den som satt fast trycks upp till översidan."
+        },
+        {
+          "title": "Rätta till kantbiten",
+          "explain": "Vrid översidan (U) tills den uttryckta kantbitens främre färg passar mittbiten fram: ett upp-och-nervänt T."
+        },
+        {
+          "title": "Sätt in åt höger",
+          "explain": "Dess övre färg passar mittbiten till höger, så gör högerdraget (U R U' R' U' F' U F). Båda kantbitarna är på plats."
+        }
+      ]
+    },
+    "beginner/ll-cross-line": {
+      "name": "Kors ({last}): linje",
+      "description": "Två motsatta kantbitar överst visar {last}: en linje från vänster till höger.",
+      "steps": [
+        {
+          "title": "Linje: gör algoritmen",
+          "explain": "Håll linjen från vänster till höger och gör F R U R' U' F'. Korset i färgen {last} är klart."
+        }
+      ]
+    },
+    "beginner/ll-cross-l": {
+      "name": "Kors ({last}): L",
+      "description": "Två kantbitar bredvid varandra överst visar {last}: ett L, redan bak till vänster.",
+      "steps": [
+        {
+          "title": "L: gör algoritmen",
+          "explain": "Med L:et bak till vänster, gör F R U R' U' F'. Du får en linje."
+        },
+        {
+          "title": "Linje: gör den igen",
+          "explain": "Linjen går från vänster till höger, så gör F R U R' U' F' en gång till. Korset i färgen {last} är klart."
+        }
+      ]
+    },
+    "beginner/ll-cross-dot": {
+      "name": "Kors ({last}): prick",
+      "description": "Ingen kantbit överst visar {last} än, bara mittbiten: en prick.",
+      "steps": [
+        {
+          "title": "Prick: gör algoritmen",
+          "explain": "Gör F R U R' U' F' en gång från valfri sida. Du får ett L."
+        },
+        {
+          "title": "Håll L:et bak till vänster",
+          "explain": "Vrid översidan (U2) så att L:et pekar bakåt och åt vänster."
+        },
+        {
+          "title": "L: gör algoritmen",
+          "explain": "Gör F R U R' U' F'. Du får en linje."
+        },
+        {
+          "title": "Linje: gör algoritmen",
+          "explain": "Linjen går från vänster till höger, så gör F R U R' U' F' en gång till. Korset i färgen {last} är klart."
+        }
+      ]
+    },
+    "beginner/ll-edges-adjacent": {
+      "name": "Kantbitar ({last}): två bra bredvid varandra",
+      "description": "Kantbitarna bak och till höger överst passar sina mittbitar; de fram och till vänster har bytt plats.",
+      "steps": [
+        {
+          "title": "Byt plats på de andra två",
+          "explain": "Med de bra kantbitarna bak och till höger, gör R U R' U R U2 R' och avsluta med U. Nu passar alla kantbitar överst."
+        }
+      ]
+    },
+    "beginner/ll-edges-opposite": {
+      "name": "Kantbitar ({last}): två bra mittemot",
+      "description": "Bara två motsatta kantbitar överst kan fås att passa sina mittbitar.",
+      "steps": [
+        {
+          "title": "Gör algoritmen en gång",
+          "explain": "Vrid översidan (U') och gör R U R' U R U2 R' en gång. Efteråt passar två kantbitar bredvid varandra."
+        },
+        {
+          "title": "Bra kantbitar bak och till höger",
+          "explain": "Vrid översidan (U') så att de två kantbitarna som passar sitter bak och till höger."
+        },
+        {
+          "title": "Byt plats på de andra två",
+          "explain": "Gör R U R' U R U2 R' och avsluta med U. Nu passar alla kantbitar överst."
+        }
+      ]
+    },
+    "beginner/ll-corners-one": {
+      "name": "Hörnbitar ({last}): en på plats",
+      "description": "Hörnbiten uppe fram till höger sitter redan mellan sina tre matchande mittbitar. De andra tre behöver flyttas runt.",
+      "steps": [
+        {
+          "title": "Flytta de andra tre",
+          "explain": "Håll den bra hörnbiten fram till höger och gör U R U' L' U R' U' L. Nu är varje hörnbit på sin plats (några kan fortfarande vara vridna)."
+        }
+      ]
+    },
+    "beginner/ll-corners-none": {
+      "name": "Hörnbitar ({last}): ingen på plats",
+      "description": "Ingen hörnbit överst sitter mellan sina tre matchande mittbitar än.",
+      "steps": [
+        {
+          "title": "Gör algoritmen en gång",
+          "explain": "Gör U R U' L' U R' U' L från valfri sida. Nu är en hörnbit på sin plats: den bak till vänster."
+        },
+        {
+          "title": "Flytta de andra tre",
+          "explain": "Håll baksidan mot dig så att den bra hörnbiten är fram till höger, och gör samma algoritm (den blir U B U' F' U B' U' F om du behåller framsidan framme)."
+        }
+      ]
+    },
+    "beginner/ll-twist-two": {
+      "name": "Hörnbitar ({last}): vrid två",
+      "description": "Varje hörnbit är på sin plats, men två av dem är vridna.",
+      "steps": [
+        {
+          "title": "Vrid första hörnbiten (1 av 2)",
+          "explain": "Gör R' D' R D för att vrida första hörnbiten. Upprepa 2 gånger totalt. De nedre lagren ser blandade ut nu. Ingen panik."
+        },
+        {
+          "title": "Vrid första hörnbiten (2 av 2)",
+          "explain": "Gör R' D' R D en sista gång. Hörnbiten fram till höger visar nu {last} uppåt."
+        },
+        {
+          "title": "Nästa hörnbit fram till höger",
+          "explain": "Vrid bara översidan (U) för att få den andra vridna hörnbiten fram till höger. Vrid aldrig hela kuben."
+        },
+        {
+          "title": "Vrid andra hörnbiten (1 av 4)",
+          "explain": "Gör R' D' R D för att vrida andra hörnbiten. Upprepa 4 gånger totalt."
+        },
+        {
+          "title": "Vrid andra hörnbiten (2 av 4)",
+          "explain": "Gör R' D' R D igen."
+        },
+        {
+          "title": "Vrid andra hörnbiten (3 av 4)",
+          "explain": "Gör R' D' R D igen."
+        },
+        {
+          "title": "Vrid andra hörnbiten (4 av 4)",
+          "explain": "Gör R' D' R D en sista gång. Den här hörnbiten visar också {last} uppåt, och de nedre lagren är tillbaka."
+        },
+        {
+          "title": "Vrid översidan för att avsluta",
+          "explain": "Vrid översidan (U') så att den passar sidorna. Löst!"
+        }
+      ]
+    },
+    "beginner/ll-twist-three": {
+      "name": "Hörnbitar ({last}): vrid tre",
+      "description": "Varje hörnbit är på sin plats, men tre av dem är vridna åt samma håll.",
+      "steps": [
+        {
+          "title": "Vrid första hörnbiten (1 av 2)",
+          "explain": "Gör R' D' R D för att vrida första hörnbiten. Upprepa 2 gånger totalt. Ingen panik över undersidan."
+        },
+        {
+          "title": "Vrid första hörnbiten (2 av 2)",
+          "explain": "Gör R' D' R D en sista gång. Hörnbiten fram till höger visar nu {last} uppåt."
+        },
+        {
+          "title": "Nästa hörnbit fram till höger",
+          "explain": "Vrid bara översidan (U) för att få nästa vridna hörnbit fram till höger."
+        },
+        {
+          "title": "Vrid andra hörnbiten (1 av 2)",
+          "explain": "Gör R' D' R D för att vrida andra hörnbiten. Upprepa 2 gånger totalt."
+        },
+        {
+          "title": "Vrid andra hörnbiten (2 av 2)",
+          "explain": "Gör R' D' R D en sista gång."
+        },
+        {
+          "title": "Nästa hörnbit fram till höger",
+          "explain": "Vrid bara översidan (U) igen."
+        },
+        {
+          "title": "Vrid tredje hörnbiten (1 av 2)",
+          "explain": "Gör R' D' R D för att vrida tredje hörnbiten. Upprepa 2 gånger totalt."
+        },
+        {
+          "title": "Vrid tredje hörnbiten (2 av 2)",
+          "explain": "Gör R' D' R D en sista gång. De nedre lagren kommer tillbaka."
+        },
+        {
+          "title": "Vrid översidan för att avsluta",
+          "explain": "Vrid översidan (U2) så att den passar sidorna. Löst!"
+        }
+      ]
+    },
+    "next/cross-edge-top": {
+      "name": "Direkt kors: kantbit överst",
+      "description": "En kantbit med {start} är i översta lagret med {start} uppåt, men inte ovanför sin plats.",
+      "steps": [
+        {
+          "title": "Rätta till den",
+          "explain": "Vrid översidan (U') tills kantbitens sidfärg passar mittbiten fram."
+        },
+        {
+          "title": "Ta ner den",
+          "explain": "Vrid framsidan två gånger (F2). Kantbiten hamnar i korset."
+        }
+      ]
+    },
+    "fun/checkerboard": {
+      "name": "Schackbräde",
+      "description": "Varje sida ser ut som ett schackbräde. Bara tre halva varv av mittlagren från en löst kub.",
+      "steps": [
+        {
+          "title": "M2 — mittlagret två gånger",
+          "explain": "Vrid mittlagret mellan vänster och höger två gånger (M2). Fyra sidor får en rand i motsatt färg."
+        },
+        {
+          "title": "E2 — ekvatorn två gånger",
+          "explain": "Vrid mittlagret mellan upp och ner två gånger (E2). Fram och bak är redan schackbräden; vänster och höger får en rand tvärs över."
+        },
+        {
+          "title": "S2 — stående lagret två gånger",
+          "explain": "Vrid mittlagret mellan fram och bak två gånger (S2). Varje sida är ett schackbräde. Spela det igen för att ta bort det."
+        }
+      ]
+    },
+    "fun/six-spots": {
+      "name": "Sex prickar",
+      "description": "Varje sida får en prick i mitten, i en annan färg än resten av sidan.",
+      "steps": [
+        {
+          "title": "Upp åt ena hållet, ner åt andra",
+          "explain": "Vrid översidan medurs och undersidan moturs (U D'). Varje sida har nu en rand tvärs över mitten."
+        },
+        {
+          "title": "Höger och vänster",
+          "explain": "Samma idé på sidorna: höger medurs, vänster moturs (R L')."
+        },
+        {
+          "title": "Fram och bak",
+          "explain": "Fram medurs, bak moturs (F B'). Det ser rörigt ut — ett steg till."
+        },
+        {
+          "title": "Upp och ner igen",
+          "explain": "U D' en gång till. Varje mittbit är nu en prick på en enfärgad sida."
+        }
+      ]
+    },
+    "fun/cube-in-cube": {
+      "name": "Kub i kuben",
+      "description": "En liten kub verkar sitta i hörnet på den stora. Femton drag från en löst kub.",
+      "steps": [
+        {
+          "title": "Drag 1 till 5",
+          "explain": "Inget att se än — följ bara dragen noga."
+        },
+        {
+          "title": "Drag 6 till 10",
+          "explain": "Fortsätt. Det ser fortfarande ut som en blandning."
+        },
+        {
+          "title": "Drag 11 till 15",
+          "explain": "De sista fem dragen. Titta på hörnet uppe fram till höger: en liten kub inuti den stora."
+        }
+      ]
+    },
+    "fun/superflip": {
+      "name": "Superflip",
+      "description": "Varje kantbit är på sin plats men vänd. En berömd position: den tar minst 20 drag att göra, och 20 att ta bort.",
+      "steps": [
+        {
+          "title": "Drag 1 till 5",
+          "explain": "De första fem av tjugo drag. Ta det lugnt — ett misstag och mönstret blir inte rätt."
+        },
+        {
+          "title": "Drag 6 till 10",
+          "explain": "En fjärdedel klar. Det ser ut som en slumpmässig blandning just nu."
+        },
+        {
+          "title": "Drag 11 till 15",
+          "explain": "Över halvvägs. Fortsätt räkna."
+        },
+        {
+          "title": "Drag 16 till 20",
+          "explain": "De sista fem. Varje kantbit sitter på sin plats, vänd åt fel håll. Samma 20 drag tar bort det."
+        }
+      ]
+    }
+  }
+}

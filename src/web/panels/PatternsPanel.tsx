@@ -198,7 +198,7 @@ export default function PatternsPanel() {
       ) : null;
     return (
       <div ref={topRef} className="flex min-h-full scroll-mt-0 flex-col">
-        <div className="flex items-center justify-between gap-2 px-4 pt-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-3">
           <BackToList onClick={toList} toHelp={fromHelp} />
           <TargetSwitch value={target} onChange={switchTarget} small />
         </div>
@@ -210,7 +210,7 @@ export default function PatternsPanel() {
   if (view === 'mismatch' && mismatch && sel) {
     return (
       <div ref={topRef} className="flex flex-col gap-3 p-4">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <BackToList onClick={toList} toHelp={fromHelp} />
           <TargetSwitch value={target} onChange={switchTarget} small />
         </div>
@@ -296,14 +296,31 @@ function BackToList({ onClick, toHelp }: { onClick: () => void; toHelp?: boolean
   );
 }
 
-/** Example | My cube — which cube the patterns play on. */
-function TargetSwitch({ value, onChange, small }: { value: CubeTarget; onChange: (t: CubeTarget) => void; small?: boolean }) {
+/**
+ * "Show on: Example cube | Your cube" — which cube the patterns play on. `showLabel` puts the
+ * "Show on" label beside it (the list header has room); without it, a small switch uses the short
+ * words ("Example | Your cube") so it fits beside "All patterns" on a phone.
+ */
+function TargetSwitch({
+  value,
+  onChange,
+  small,
+  showLabel,
+}: {
+  value: CubeTarget;
+  onChange: (t: CubeTarget) => void;
+  small?: boolean;
+  showLabel?: boolean;
+}) {
   const { t } = useTranslation('panels');
-  return (
+  const group = (
     <div
       role="radiogroup"
       aria-label={t('patterns.target.label')}
-      className={cx('grid grid-cols-2 gap-1 rounded-xl bg-[var(--surface-2)] p-1', small && 'w-[210px] max-w-full')}
+      className={cx(
+        'grid grid-cols-2 gap-1 rounded-xl bg-[var(--surface-2)] p-1',
+        small && (showLabel ? 'w-[200px] max-w-full' : 'w-[176px] max-w-full'),
+      )}
     >
       {(['example', 'mine'] as const).map((x) => (
         <button
@@ -313,17 +330,27 @@ function TargetSwitch({ value, onChange, small }: { value: CubeTarget; onChange:
           aria-checked={value === x}
           onClick={() => onChange(x)}
           className={cx(
-            'rounded-lg px-2 font-semibold transition-colors',
-            small ? 'min-h-10 text-[14px]' : 'min-h-11 text-[15px]',
+            'rounded-lg px-1.5 leading-tight font-semibold whitespace-nowrap transition-colors',
+            small ? 'min-h-10 text-[13px]' : 'min-h-11 text-[15px]',
             'focus-visible:outline-2 focus-visible:outline-[var(--accent)]',
             value === x
               ? 'bg-[var(--surface)] text-[var(--text)] shadow-sm'
               : 'text-[var(--muted)] hover:text-[var(--text)]',
           )}
         >
-          {t(`patterns.target.${x}`)}
+          {/* Beside "All patterns" there's only room for the short words. */}
+          {t(showLabel || !small ? `patterns.target.${x}` : `patterns.target.${x}Short`)}
         </button>
       ))}
+    </div>
+  );
+  if (!showLabel) return <div className="ml-auto">{group}</div>;
+  return (
+    <div className="flex min-w-0 items-center gap-2">
+      <span aria-hidden className="shrink-0 text-[13px] font-semibold text-[var(--muted)]">
+        {t('patterns.target.label')}
+      </span>
+      {group}
     </div>
   );
 }
@@ -471,7 +498,7 @@ function Library({
     <div className="flex flex-col gap-3 p-4">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <h2 className="font-display text-[22px] leading-tight font-semibold text-[var(--text)]">{t('library.title')}</h2>
-        <TargetSwitch value={target} onChange={onTarget} small />
+        <TargetSwitch value={target} onChange={onTarget} small showLabel />
       </div>
       <p className="-mt-1 text-[14px] leading-snug text-[var(--muted)]">
         {onMine

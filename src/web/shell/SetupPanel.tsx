@@ -124,36 +124,39 @@ export default function SetupPanel() {
     <div className="flex flex-col gap-5">
       <CopyCube />
 
-      <section className="rounded-2xl bg-[var(--surface-2)]">
-        <button
-          type="button"
-          aria-expanded={otherOpen}
-          aria-controls="setup-other"
-          onClick={() => setOtherOpen((o) => !o)}
-          className="flex min-h-14 w-full items-center gap-3 rounded-2xl px-4 text-left"
-        >
-          <span className="flex flex-1 flex-col">
-            <span className="text-[16px] font-semibold">{t('setup.otherWays')}</span>
-            <span className="text-[14px] text-[var(--muted)]">{t('setup.otherWaysHint')}</span>
-          </span>
-          <ChevronIcon className={`size-5 shrink-0 text-[var(--muted)] transition ${otherOpen ? 'rotate-180' : ''}`} />
-        </button>
-        {otherOpen && (
-          <div id="setup-other" className="flex flex-col gap-5 px-4 pt-1 pb-4">
-            <Scramble />
-            <div className="flex flex-col gap-2">
-              <Button className="self-start" onClick={() => void copy(cubeShareUrl(cube.mine))}>
-                {t('setup.share')}
-              </Button>
-              {copied && (
-                <p role="status" className="text-[14px] break-all text-[var(--muted)]">
-                  {copied.ok ? t('setup.copied') : `${t('setup.copyFailed')} ${copied.text}`}
-                </p>
-              )}
+      {/* While copying (the paint preview is on), the quick tools would only distract. */}
+      {cube.preview === null && (
+        <section className="rounded-2xl bg-[var(--surface-2)]">
+          <button
+            type="button"
+            aria-expanded={otherOpen}
+            aria-controls="setup-other"
+            onClick={() => setOtherOpen((o) => !o)}
+            className="flex min-h-14 w-full items-center gap-3 rounded-2xl px-4 text-left"
+          >
+            <span className="flex flex-1 flex-col">
+              <span className="text-[16px] font-semibold">{t('setup.otherWays')}</span>
+              <span className="text-[14px] text-[var(--muted)]">{t('setup.otherWaysHint')}</span>
+            </span>
+            <ChevronIcon className={`size-5 shrink-0 text-[var(--muted)] transition ${otherOpen ? 'rotate-180' : ''}`} />
+          </button>
+          {otherOpen && (
+            <div id="setup-other" className="flex flex-col gap-5 px-4 pt-1 pb-4">
+              <Scramble />
+              <div className="flex flex-col gap-2">
+                <Button className="self-start" onClick={() => void copy(cubeShareUrl(cube.mine))}>
+                  {t('setup.share')}
+                </Button>
+                {copied && (
+                  <p role="status" className="text-[14px] break-all text-[var(--muted)]">
+                    {copied.ok ? t('setup.copied') : `${t('setup.copyFailed')} ${copied.text}`}
+                  </p>
+                )}
+              </div>
             </div>
-          </div>
-        )}
-      </section>
+          )}
+        </section>
+      )}
     </div>
   );
 }
