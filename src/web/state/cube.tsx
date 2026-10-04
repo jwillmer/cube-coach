@@ -34,7 +34,7 @@ import { useSettings } from './settings';
 import type { CubeApi, CubeApiV2, CubeTarget, Mode, PlayerState } from './types';
 
 /** Milliseconds per quarter turn at speed 1. Half turns take 1.5×. */
-const BASE_MS = 150;
+const BASE_MS = 600;
 /** goTo animates when at most this many moves away, otherwise it jumps. */
 const MAX_ANIMATED_JUMP = 6;
 
@@ -519,7 +519,7 @@ export function CubeProvider({ children }: { children: ReactNode }) {
     }
     if (busy) return;
     const boundary = index > 0 && loaded.stepStarts.includes(index);
-    const t = window.setTimeout(() => void moveForward(), (boundary ? 400 : 60) / settings.speed);
+    const t = window.setTimeout(() => void moveForward(), (boundary ? 1600 : 240) / settings.speed);
     return () => window.clearTimeout(t);
   }, [playing, loaded, detached, index, busy, settings.speed, moveForward]);
 
