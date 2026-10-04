@@ -66,4 +66,29 @@ describe('BUILTIN_PATTERNS', () => {
     const checker = applyMoves(SOLVED, 'M2 E2 S2');
     expect(checker.slice(0, 9)).toBe('UDUDUDUDU');
   });
+
+  it('beginner cases for a nearly-done cross and a middle edge in the wrong spot', () => {
+    const byId = (id: string) => BUILTIN_PATTERNS.find((p) => p.id === id)!;
+    const flipped = byId('beginner/cross-edge-flipped');
+    expect(flipped.stage).toBe('cross');
+    const f = patternStart(flipped);
+    expect(locatePiece(f, 'DF')).toEqual({ position: 'DF', oriented: false });
+    for (const e of ['DR', 'DB', 'DL'] as const) expect(pieceSolved(f, e)).toBe(true);
+
+    const wrong = byId('beginner/middle-wrong-slot');
+    expect(wrong.stage).toBe('middle');
+    const m = patternStart(wrong);
+    expect(locatePiece(m, 'FR').position).toBe('FL');
+    expect(BUILTIN_PATTERNS.some((p) => p.id === 'beginner/middle-stuck')).toBe(true);
+    const stuck = patternStart(byId('beginner/middle-stuck'));
+    expect(locatePiece(stuck, 'FR')).toEqual({ position: 'FR', oriented: false });
+  });
+
+  it('repeated triggers are one step each', () => {
+    for (const p of BUILTIN_PATTERNS.filter((x) => x.stage === 'corners' || x.stage === 'll-corners-twist')) {
+      for (const s of p.steps) expect(parseMoves(s.moves).length, `${p.id}: ${s.title}`).toBeLessThanOrEqual(4);
+    }
+    const front = BUILTIN_PATTERNS.find((p) => p.id === 'beginner/corner-front')!;
+    expect(front.steps.map((s) => s.title)).toEqual([1, 2, 3, 4, 5].map((n) => `Trigger ${n} of 5`));
+  });
 });

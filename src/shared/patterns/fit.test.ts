@@ -70,4 +70,30 @@ describe('patternFits', () => {
   it('rejects an invalid cube', () => {
     expect(patternFits(byId('beginner/corner-right'), 'U'.repeat(54))).toMatchObject({ ok: false, code: 'invalid-cube' });
   });
+
+  it('last-layer patterns fit with the top off by a turn, before or after', () => {
+    for (const p of BUILTIN_PATTERNS.filter((x) => x.stage.startsWith('ll-'))) {
+      for (const turn of ['U', "U'", 'U2']) {
+        for (const f of [applyMoves(patternStart(p), turn), applyMoves(SOLVED, `${turn} ${p.setup!}`)]) {
+          const fit = patternFits(p, f);
+          expect(fit.ok, `${p.id} ${turn}`).toBe(true);
+          const all = [fit.preTurn ?? '', ...patternMoves(p), fit.postTurn ?? ''].filter(Boolean);
+          expect(goalReached(applyMoves(f, all), p.goal), `${p.id} ${turn}`).toBe(true);
+        }
+      }
+    }
+  });
+
+  it('twisted top corners with the top one turn off (audit case)', () => {
+    const f = 'UUUUUUFUBRBBRRRRRRURUFFFFFFDDDDDDDDDFFRLLLLLLLLLBBBBBB';
+    const fit = patternFits(byId('beginner/ll-twist-two'), f);
+    expect(fit).toMatchObject({ ok: true, preTurn: "U'" });
+    // A solved cube with the top a turn off has nothing left for the twist patterns.
+    expect(patternFits(byId('beginner/ll-twist-two'), applyMoves(SOLVED, 'U'))).toMatchObject({ code: 'already-done' });
+  });
+
+  it('a nearly-done cross with one flipped edge fits the cross-stage pattern', () => {
+    const f = 'RUURUUBBDLBBRRFLRRRRFFFUDDFFFUDDDDDDFFULLULLRLLULBBBBB'; // audit case B2
+    expect(patternFits(byId('beginner/cross-edge-flipped'), f).ok).toBe(true);
+  });
 });

@@ -1,0 +1,75 @@
+{
+  "entry": {
+    "title": "What's wrong with your cube?",
+    "body": "Tell us what you see and we'll find the right pattern.",
+    "button": "Find help for my cube"
+  },
+  "chooser": {
+    "back": "Back",
+    "close": "Close",
+    "partQuestion": "Which part are you working on?",
+    "partHint": "Hold your cube with the {{start}} side at the bottom.",
+    "symptomQuestion": "What do you see?",
+    "resultsTitle": "These patterns show how to fix it",
+    "resultsHint": "Watch the example first, then try it on your own cube.",
+    "watch": "Watch the example",
+    "noneFound": "There's no pattern for this yet. The solver can still show you the next step for your cube.",
+    "onYourCube": "On your own cube",
+    "copyStep": "Make My cube look like the cube in your hand.",
+    "copy": "Copy my cube",
+    "showStep": "Then see the moves for your cube, one by one.",
+    "show": "Show me on my cube"
+  },
+  "parts": {
+    "cross": { "title": "Bottom cross", "hint": "The {{start}} edges around the bottom centre" },
+    "corners": { "title": "Bottom corners", "hint": "Finishing the {{start}} side" },
+    "middle": { "title": "Middle edges", "hint": "The second layer" },
+    "top-cross": { "title": "Top cross", "hint": "A {{last}} cross on top" },
+    "top-edges": { "title": "Top edges", "hint": "Matching the top edges to the sides" },
+    "top-corners": { "title": "Top corners", "hint": "The last four pieces" }
+  },
+  "symptoms": {
+    "cross": {
+      "start": { "title": "I don't know how to start", "hint": "Build a daisy on top first, then bring it down." },
+      "middleLayer": { "title": "An edge is stuck in the middle layer", "hint": "A {{start}} edge sits between two side centres." },
+      "bottomWrong": { "title": "An edge is on the bottom in the wrong spot", "hint": "{{start}} faces down, but the side colour doesn't match." },
+      "flipped": { "title": "One edge is flipped", "hint": "The edge is in its spot, but {{start}} faces the side." },
+      "onTop": { "title": "An edge is on top, not above its spot", "hint": "Turn the top until it's above the right centre." }
+    },
+    "corners": {
+      "above": { "title": "A corner is above its spot", "hint": "It's in the top layer, right above where it belongs." },
+      "stuck": { "title": "A corner is in the wrong spot on the bottom", "hint": "It has to come out to the top first." },
+      "twisted": { "title": "A corner is in the right place but twisted", "hint": "Pop it out and put it back the right way." }
+    },
+    "middle": {
+      "onTop": { "title": "A middle edge is in the top layer", "hint": "It has to go down to the left or the right." },
+      "stuck": { "title": "A middle edge is stuck in the wrong slot", "hint": "Or it's in its slot but flipped. Pop it out first." }
+    },
+    "top-cross": {
+      "dot": { "title": "Only the centre shows {{last}}", "hint": "A dot: no top edge is {{last}} yet." },
+      "l": { "title": "Two edges make an L shape", "hint": "Two neighbouring top edges show {{last}}." },
+      "line": { "title": "Two edges make a line", "hint": "Two opposite top edges show {{last}}." }
+    },
+    "top-edges": {
+      "adjacent": { "title": "Two edges next to each other are wrong", "hint": "Two top edges are swapped with each other." },
+      "opposite": { "title": "Two opposite edges are wrong", "hint": "Only two opposite edges match their sides." }
+    },
+    "top-corners": {
+      "oneInPlace": { "title": "Only one corner is in its spot", "hint": "One corner sits between its three matching centres." },
+      "noneInPlace": { "title": "No corner is in its spot", "hint": "None of the top corners match their centres yet." },
+      "twisted": { "title": "Top corners are in place but twisted", "hint": "Every corner is in its spot, but some show the wrong colour on top." }
+    }
+  },
+  "fitsNow": {
+    "title": "Fits your cube now",
+    "play": "Play on my cube"
+  },
+  "next": {
+    "checking": "Working out your next step…",
+    "auto": "Updates by itself whenever your cube changes."
+  },
+  "ai": {
+    "hint": "Stuck? Ask your own AI about your cube.",
+    "link": "Connect your AI"
+  }
+}

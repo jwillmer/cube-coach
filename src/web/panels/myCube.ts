@@ -8,6 +8,9 @@ import { solveBeginner } from '@shared/solver';
 import { useCube } from '../state/cube';
 import { useStageText } from './shared';
 
+/** Id prefix of solver hand-offs ("next step for my cube"); built-in ids never use it. */
+export const SOLVER_PREFIX = 'solver-next/';
+
 /** Id suffix of a pattern copy that starts from the user's cube. */
 const MINE_SUFFIX = '~mine';
 
@@ -39,17 +42,22 @@ export function useMyCube() {
     [t],
   );
 
-  /** Load `p` on the user's cube. A needed top turn becomes the first step, so the real cube gets it too. */
+  /**
+   * Load `p` on the user's cube. A needed top turn becomes the first step (and a final top
+   * alignment the last one), so the real cube gets them too.
+   */
   const loadOnMine = useCallback(
-    (p: Pattern, preTurn: string) => {
+    (p: Pattern, preTurn: string, postTurn = '') => {
       const variant: Pattern = {
         ...p,
         id: baseId(p.id) + MINE_SUFFIX,
         setup: undefined,
         start: mine,
-        steps: preTurn
-          ? [{ title: t('fit.preTurnTitle'), moves: preTurn, explain: t('fit.preTurnExplain') }, ...p.steps]
-          : p.steps,
+        steps: [
+          ...(preTurn ? [{ title: t('fit.preTurnTitle'), moves: preTurn, explain: t('fit.preTurnExplain') }] : []),
+          ...p.steps,
+          ...(postTurn ? [{ title: t('fit.postTurnTitle'), moves: postTurn, explain: t('fit.postTurnExplain') }] : []),
+        ],
       };
       loadPattern(variant, { on: 'mine' });
     },
@@ -70,7 +78,7 @@ export function useMyCube() {
       if (steps.length === 0) return t('fit.solved');
       const stage = sol[0]!.stage;
       const p: Pattern = {
-        id: `next/${Date.now().toString(36)}`,
+        id: `${SOLVER_PREFIX}${Date.now().toString(36)}`,
         source: 'builtin',
         stage,
         name: t('fit.nextName', { stage: stageText(stage).title }),

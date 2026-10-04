@@ -8,11 +8,14 @@ import { useBackLayer } from '../shell/backNav';
 import { patternShareUrl, useCube } from '../state/cube';
 import { usePatterns } from '../state/patterns';
 import PlayerPanel from './PlayerPanel';
-import { baseId, useMyCube } from './myCube';
+import { SOLVER_PREFIX, baseId, useMyCube } from './myCube';
 import { Button, Icon, Notice, cx, learnLoaded, showTab, usePatternText, useScrollTopOn, useStageText } from './shared';
+import Chooser, { HelpEntry, resetChooser } from './help/Chooser';
+import { PatternThumb } from './help/CubeThumb';
+import { HELP_EVENT, openMyCubeSetup, takeHelpRequest } from './help/nav';
 
 type Tab = 'builtin' | 'ai' | 'mine';
-type View = 'list' | 'player' | 'mismatch';
+type View = 'list' | 'player' | 'mismatch' | 'help';
 
 function moveCount(p: Pattern): number {
   try {
@@ -23,7 +26,16 @@ function moveCount(p: Pattern): number {
 }
 
 /** Where the panel was left (kept while the page is open, so switching modes comes back here). */
-const memory: { lastId?: string; view?: View; tab?: Tab; sel?: Pattern | null; mismatch?: PatternFit | null; preTurn?: string } = {};
+const memory: {
+  lastId?: string;
+  view?: View;
+  tab?: Tab;
+  sel?: Pattern | null;
+  mismatch?: PatternFit | null;
+  preTurn?: string;
+  /** The player / "doesn't fit" card was opened from the "What's wrong?" chooser: back returns there. */
+  fromHelp?: boolean;
+} = {};
 
 /** Patterns loaded by Learn ("Show me", "Watch it first") belong to Learn's own player. */
 const fromLearn = (id: string) => id.startsWith('learn/') || id === learnLoaded.id;
@@ -41,8 +53,10 @@ export default function PatternsPanel() {
     return [...BUILTIN_PATTERNS, ...patterns.ai, ...patterns.mine].find((x) => x.id === b) ?? null;
   };
 
-  const [view, setView] = useState<View>(
-    memory.view === 'player' && player.pattern && fromLearn(player.pattern.id)
+  const [view, setView] = useState<View>(() =>
+    takeHelpRequest()
+      ? (resetChooser(), 'help')
+      : memory.view === 'player' && player.pattern && fromLearn(player.pattern.id)
       ? 'list'
       : memory.view ?? (player.pattern && !fromLearn(player.pattern.id) ? 'player' : 'list'),
   );
@@ -52,7 +66,21 @@ export default function PatternsPanel() {
   const [mismatch, setMismatch] = useState<PatternFit | null>(memory.mismatch ?? null);
   const [preTurn, setPreTurn] = useState(memory.preTurn ?? '');
   const [error, setError] = useState<string | null>(null);
-  Object.assign(memory, { view, sel, mismatch, preTurn });
+  const [fromHelp, setFromHelp] = useState(memory.fromHelp ?? false);
+  Object.assign(memory, { view, sel, mismatch, preTurn, fromHelp });
+
+  // "What's wrong with your cube?" asked for from elsewhere (My cube) while this panel is open.
+  useEffect(() => {
+    const on = () => {
+      if (!takeHelpRequest()) return;
+      resetChooser();
+      setError(null);
+      setFromHelp(false);
+      setView('help');
+    };
+    window.addEventListener(HELP_EVENT, on);
+    return () => window.removeEventListener(HELP_EVENT, on);
+  }, []);
 
   // A pattern loaded from elsewhere (your AI, a share link, "Play it" after recording) opens
   // the player, on the cube it was loaded on.
@@ -60,7 +88,7 @@ export default function PatternsPanel() {
     if (loadedId === memory.lastId) return;
     memory.lastId = loadedId;
     if (!loadedId || !player.pattern || fromLearn(loadedId)) return;
-    if (!loadedId.startsWith('next/')) setSel(findBase(loadedId) ?? player.pattern);
+    if (!loadedId.startsWith(SOLVER_PREFIX)) setSel(findBase(loadedId) ?? player.pattern);
     if (!loadedId.endsWith('~mine')) setPreTurn('');
     setMismatch(null);
     setView('player');
@@ -74,7 +102,7 @@ export default function PatternsPanel() {
     if (f.ok) {
       setPreTurn(f.preTurn ?? '');
       setMismatch(null);
-      my.loadOnMine(p, f.preTurn ?? '');
+      my.loadOnMine(p, f.preTurn ?? '', f.postTurn ?? '');
       setView('player');
     } else {
       cube.clearPattern();
@@ -86,6 +114,7 @@ export default function PatternsPanel() {
   const open = (p: Pattern) => {
     setSel(p);
     setError(null);
+    setFromHelp(false);
     if (target === 'mine') openOnMine(p);
     else {
       setPreTurn('');
@@ -121,17 +150,35 @@ export default function PatternsPanel() {
   };
 
   const toList = () => {
-    setView('list');
+    setView(fromHelp && view !== 'help' ? 'help' : 'list');
+    if (view === 'help') setFromHelp(false);
     setError(null);
   };
 
-  // Phone Back: from the player or the "doesn't fit" card back to the list.
-  useBackLayer(view !== 'list', toList);
+  const openHelpView = () => {
+    resetChooser();
+    setError(null);
+    setView('help');
+  };
+
+  /** Play a pattern that fits on the user's cube (switching the panel to My cube). */
+  const playOnMine = (p: Pattern) => {
+    setSel(p);
+    setError(null);
+    setFromHelp(false);
+    if (target !== 'mine') cube.setTarget('mine');
+    openOnMine(p);
+  };
+
+  // Phone Back: from the player or the "doesn't fit" card back to the list (or the chooser).
+  // (Two layers, so returning from the player to the chooser opens a fresh one for the chooser.)
+  useBackLayer(view !== 'list' && view !== 'help', toList);
+  useBackLayer(view === 'help', toList);
   const topRef = useScrollTopOn(view);
 
   if (view === 'player' && player.pattern) {
     const onMine = cube.playerTarget === 'mine';
-    const isNext = player.pattern.id.startsWith('next/');
+    const isNext = player.pattern.id.startsWith(SOLVER_PREFIX);
     const notice: ReactNode =
       onMine && (preTurn || isNext) ? (
         <Notice tone="muted">{isNext ? t('fit.nextNotice') : t('fit.preTurnNotice', { move: preTurn })}</Notice>
@@ -139,7 +186,7 @@ export default function PatternsPanel() {
     return (
       <div ref={topRef} className="flex min-h-full scroll-mt-0 flex-col">
         <div className="flex items-center justify-between gap-2 px-4 pt-3">
-          <BackToList onClick={toList} />
+          <BackToList onClick={toList} toHelp={fromHelp} />
           <TargetSwitch value={target} onChange={switchTarget} small />
         </div>
         <PlayerPanel notice={notice} />
@@ -151,7 +198,7 @@ export default function PatternsPanel() {
     return (
       <div ref={topRef} className="flex flex-col gap-3 p-4">
         <div className="flex items-center justify-between gap-2">
-          <BackToList onClick={toList} />
+          <BackToList onClick={toList} toHelp={fromHelp} />
           <TargetSwitch value={target} onChange={switchTarget} small />
         </div>
         <MismatchCard
@@ -166,12 +213,53 @@ export default function PatternsPanel() {
     );
   }
 
+  if (view === 'help') {
+    return (
+      <div ref={topRef}>
+        <Chooser
+          onClose={toList}
+          error={error}
+          onWatch={(p) => {
+            setFromHelp(true);
+            setSel(p);
+            setError(null);
+            setPreTurn('');
+            setMismatch(null);
+            if (target !== 'example') cube.setTarget('example');
+            cube.loadPattern(p);
+            setView('player');
+          }}
+          onCopyMine={openMyCubeSetup}
+          onShowMine={(candidates) => {
+            // A pattern of this symptom that fits the user's cube; otherwise the solver's next step.
+            const fitting = candidates.find((p) => my.fit(p).ok);
+            if (fitting) {
+              playOnMine(fitting);
+              setFromHelp(true);
+              return;
+            }
+            const err = my.loadNextStep();
+            if (err) return setError(err);
+            setFromHelp(true);
+            setError(null);
+            setPreTurn('');
+            setMismatch(null);
+            if (target !== 'mine') cube.setTarget('mine');
+            setView('player');
+          }}
+        />
+      </div>
+    );
+  }
+
   return (
     <div ref={topRef}>
     <Library
       target={target}
       onTarget={switchTarget}
       onOpen={open}
+      onPlayOnMine={playOnMine}
+      onHelp={openHelpView}
       onNextStep={nextStep}
       error={error}
       fit={my.fit}
@@ -180,8 +268,9 @@ export default function PatternsPanel() {
   );
 }
 
-function BackToList({ onClick }: { onClick: () => void }) {
+function BackToList({ onClick, toHelp }: { onClick: () => void; toHelp?: boolean }) {
   const { t } = useTranslation('panels');
+  const { t: th } = useTranslation('help');
   return (
     <button
       type="button"
@@ -189,7 +278,7 @@ function BackToList({ onClick }: { onClick: () => void }) {
       className="-ml-2 inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg px-2 text-[15px] font-semibold text-[var(--accent)] hover:bg-[var(--surface-2)] focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
     >
       <Icon name="prev" className="h-4 w-4" />
-      {t('patterns.allPatterns')}
+      {toHelp ? th('chooser.back') : t('patterns.allPatterns')}
     </button>
   );
 }
@@ -272,6 +361,8 @@ function Library({
   target,
   onTarget,
   onOpen,
+  onPlayOnMine,
+  onHelp,
   onNextStep,
   error,
   fit,
@@ -279,11 +370,14 @@ function Library({
   target: CubeTarget;
   onTarget: (t: CubeTarget) => void;
   onOpen: (p: Pattern) => void;
+  onPlayOnMine: (p: Pattern) => void;
+  onHelp: () => void;
   onNextStep: () => void;
   error: string | null;
   fit: (p: Pattern) => PatternFit;
 }) {
   const { t } = useTranslation('panels');
+  const { t: th } = useTranslation('help');
   const patterns = usePatterns();
   const stageText = useStageText();
   const [tab, setTab] = useState<Tab>(memory.tab ?? 'builtin');
@@ -292,13 +386,12 @@ function Library({
   const fileRef = useRef<HTMLInputElement>(null);
   const onMine = target === 'mine';
 
-  // On "My cube": which patterns fit the user's cube right now.
-  const fits = useMemo(() => {
-    const m = new Set<string>();
-    if (!onMine) return m;
-    for (const p of [...BUILTIN_PATTERNS, ...patterns.ai, ...patterns.mine]) if (fit(p).ok) m.add(p.id);
-    return m;
-  }, [onMine, fit, patterns.ai, patterns.mine]);
+  // Which patterns fit the user's cube right now (shown pinned on top, whichever cube is picked).
+  const fitting = useMemo(
+    () => [...BUILTIN_PATTERNS, ...patterns.ai, ...patterns.mine].filter((p) => fit(p).ok),
+    [fit, patterns.ai, patterns.mine],
+  );
+  const fits = useMemo(() => new Set(onMine ? fitting.map((p) => p.id) : []), [fitting, onMine]);
 
   const sortFits = (list: Pattern[]) =>
     onMine ? [...list].sort((a, b) => Number(fits.has(b.id)) - Number(fits.has(a.id))) : list;
@@ -380,6 +473,30 @@ function Library({
         </Button>
       )}
       {error && <Notice tone="danger">{error}</Notice>}
+
+      {fitting.length > 0 && (
+        <section
+          aria-labelledby="fits-now-title"
+          className="rounded-2xl border border-[color-mix(in_srgb,var(--ok)_45%,var(--border))] bg-[color-mix(in_srgb,var(--ok)_7%,var(--surface))] p-2.5"
+        >
+          <h3 id="fits-now-title" className="mb-2 flex items-center gap-1.5 px-0.5 text-[15px] font-bold text-[var(--text)]">
+            <Icon name="check" className="h-4 w-4 text-[var(--ok)]" />
+            {th('fitsNow.title')}
+          </h3>
+          <ul className="flex flex-col gap-2">
+            {fitting.map((p) => (
+              <PatternCard
+                key={p.id}
+                pattern={p}
+                onPlay={() => onPlayOnMine(p)}
+                playLabel={th('fitsNow.play')}
+              />
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <HelpEntry onOpen={onHelp} />
 
       <div role="tablist" aria-label={t('library.title')} className="grid grid-cols-3 gap-1 border-b border-[var(--border)]">
         {tabs.map((x) => (
@@ -487,12 +604,14 @@ function PatternCard({
   pattern: p,
   fits,
   onPlay,
+  playLabel,
   onShare,
   onDelete,
 }: {
   pattern: Pattern;
   fits?: boolean;
   onPlay: () => void;
+  playLabel?: string;
   onShare?: () => void;
   onDelete?: () => void;
 }) {
@@ -506,10 +625,11 @@ function PatternCard({
   return (
     <li
       className={cx(
-        'flex items-center gap-2 rounded-xl border bg-[var(--surface)] p-1.5 pl-3',
+        'flex items-center gap-2 rounded-xl border bg-[var(--surface)] p-1.5 pl-2',
         loaded ? 'border-[var(--accent)]' : 'border-[var(--border)]',
       )}
     >
+      <PatternThumb pattern={p} size={52} className="shrink-0 self-start" />
       <div className="min-w-0 flex-1 py-1">
         {fits && (
           <p className="mb-0.5 inline-flex items-center gap-1 rounded-full bg-[color-mix(in_srgb,var(--ok)_16%,transparent)] px-2 py-0.5 text-[12px] font-semibold text-[var(--text)]">
@@ -547,9 +667,14 @@ function PatternCard({
           <Icon name="trash" />
         </button>
       )}
-      <Button variant={loaded ? 'secondary' : 'primary'} onClick={onPlay} className="shrink-0 px-3.5" aria-label={`${t('library.play')}: ${text.name}`}>
+      <Button
+        variant={loaded ? 'secondary' : 'primary'}
+        onClick={onPlay}
+        className={cx('shrink-0', playLabel ? 'max-w-[132px] px-3 text-center leading-tight' : 'px-3.5')}
+        aria-label={`${playLabel ?? t('library.play')}: ${text.name}`}
+      >
         <Icon name="play" className="h-4 w-4" />
-        {t('library.play')}
+        {playLabel ?? t('library.play')}
       </Button>
     </li>
   );

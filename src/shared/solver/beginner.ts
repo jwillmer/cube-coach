@@ -33,7 +33,6 @@ import {
   type Side,
   TRIGGER,
   heldWithFront,
-  repeat,
   uTurn,
 } from './algs';
 import { searchStickers } from './search';
@@ -145,13 +144,66 @@ function daisy(run: Run) {
   }
 }
 
-function directCross(run: Run) {
+/** D turn (0..3 quarter turns) that lines up the most cross edges, and how many that is. */
+function bestCrossAlignment(f: Facelets): { n: number; count: number } {
+  let best = { n: 0, count: -1 };
+  for (let n = 0; n < 4; n++) {
+    const g = n === 0 ? f : applyMoves(f, dTurn(n));
+    const count = CROSS_EDGES.filter((e) => pieceSolved(g, e)).length;
+    if (count > best.count) best = { n, count };
+  }
+  return best;
+}
+
+function dTurn(n: number): string {
+  return ['', 'D', 'D2', "D'"][((n % 4) + 4) % 4]!;
+}
+
+/** "Lift it up, turn the top, put it down" for a cross edge sitting the right way round
+ *  (start colour down) in another bottom spot. Only its own two side turns touch the bottom,
+ *  so the cross edges already in place stay put. */
+function swapIntoPlace(f: Facelets, edge: EdgeId): { lift: string; turn: string; down: string } | null {
+  const at = locatePiece(f, edge);
+  if (at.position[0] !== 'D' || at.position === edge || !at.oriented) return null;
+  const lift = `${at.position[1]}2`;
+  const down = `${edge[1]}2`;
+  const lifted = applyMoves(f, lift);
+  for (let n = 1; n < 4; n++) {
+    if (pieceSolved(applyMoves(lifted, `${uTurn(n)} ${down}`), edge)) return { lift, turn: uTurn(n), down };
+  }
+  return null;
+}
+
+/**
+ * Place the missing cross edges one at a time, never leaving a placed one broken at the end of
+ * a step (they may move out of the way during a step). Used for the direct cross and whenever
+ * the cross is nearly done already, so a nearly-done cross is never torn down for a daisy.
+ */
+function fixCross(run: Run) {
+  const align = bestCrossAlignment(run.f);
+  if (align.count >= 2 && align.n > 0) {
+    run.push('cross-align', dTurn(align.n), CROSS_EDGES.filter((e) => pieceSolved(applyMoves(run.f, dTurn(align.n)), e)), {
+      move: dTurn(align.n),
+    });
+  }
   for (let guard = 0; guard < 4 && !goalReached(run.f, 'cross'); guard++) {
     const solved = CROSS_EDGES.filter((e) => pieceSolved(run.f, e));
+    const todo = CROSS_EDGES.filter((e) => !solved.includes(e));
+    const swap = todo.map((e) => ({ edge: e, plan: swapIntoPlace(run.f, e) })).find((x) => x.plan);
+    if (swap?.plan) {
+      const { lift, turn, down } = swap.plan;
+      run.push('cross-fix-swapped', `${lift} ${turn} ${down}`, [swap.edge], {
+        side: sides(swap.edge[1] as Side),
+        lift,
+        turn,
+        down,
+      });
+      continue;
+    }
     const keep = solved.map((e) => ({ at: stickerOf(run.f, e, 'D'), goal: [pieceStickers(e)[0]!] }));
     let found: { edge: EdgeId; moves: string[] } | null = null;
     for (let depth = 1; depth <= 9 && !found; depth++) {
-      for (const edge of CROSS_EDGES.filter((e) => !solved.includes(e))) {
+      for (const edge of todo) {
         const target = { at: stickerOf(run.f, edge, 'D'), goal: [pieceStickers(edge)[0]!] };
         const moves = searchStickers([target, ...keep], depth, depth);
         if (moves) {
@@ -161,7 +213,10 @@ function directCross(run: Run) {
       }
     }
     if (!found) fail('direct cross');
-    run.push('cross-direct', found.moves.join(' '), [found.edge], { side: sides(found.edge[1] as Side) });
+    const at = locatePiece(run.f, found.edge);
+    const key: SolverTextKey =
+      at.position === found.edge ? 'cross-fix-flipped' : at.position[0] === 'D' ? 'cross-fix-moved' : 'cross-direct';
+    run.push(key, found.moves.join(' '), [found.edge], { side: sides(found.edge[1] as Side) });
   }
 }
 
@@ -202,11 +257,15 @@ function corners(run: Run) {
       times++;
     }
     if (!pieceSolved(g, c.slot)) fail('corner');
-    run.push('corner-insert', repeat(trigger, times), [c.slot], {
-      side: sides(c.front),
-      alg: trigger,
-      times,
-    });
+    // One step per trigger, so the player can count along ("Trigger 2 of 5").
+    for (let k = 1; k <= times; k++) {
+      run.push(times === 1 ? 'corner-insert-once' : 'corner-insert', trigger, [c.slot], {
+        side: sides(c.front),
+        alg: trigger,
+        times,
+        n: k,
+      });
+    }
   }
 }
 
@@ -341,10 +400,13 @@ function llCornersTwist(run: Run) {
       g = applyMoves(g, LL_CORNERS_TWIST);
       times++;
     }
-    run.push(times === 2 ? 'llct-twist-2' : 'llct-twist-4', repeat(LL_CORNERS_TWIST, times), [piece], {
-      alg: LL_CORNERS_TWIST,
-      times,
-    });
+    for (let k = 1; k <= times; k++) {
+      run.push(k === times ? 'llct-twist-last' : 'llct-twist', LL_CORNERS_TWIST, [piece], {
+        alg: LL_CORNERS_TWIST,
+        times,
+        n: k,
+      });
+    }
   }
   const n = run.uFor((g) => goalReached(g, 'solved'));
   if (n < 0) fail('last-layer corner twist');
@@ -366,8 +428,11 @@ export function solveBeginner(f: Facelets, opts: SolveOptions = {}): StageSoluti
     run.steps = [];
     if (!goalReached(run.f, goal)) {
       if (stage === 'cross') {
-        if (cross === 'daisy') daisy(run);
-        else directCross(run);
+        // A nearly-done cross (2+ edges right relative to each other) is finished edge by edge;
+        // the daisy is only for a cross that is mostly still to do.
+        const nearlyDone = upTo !== 'daisy' && bestCrossAlignment(run.f).count >= 2;
+        if (cross === 'daisy' && !nearlyDone) daisy(run);
+        else fixCross(run);
       } else if (stage === 'corners') corners(run);
       else if (stage === 'middle') middle(run);
       else if (stage === 'll-cross') llCross(run);

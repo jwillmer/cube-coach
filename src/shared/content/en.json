@@ -129,6 +129,22 @@
       "title": "Place a {start} edge",
       "explain": "Move this {start} edge straight into its spot on the bottom, next to the {side} centre, without moving the cross edges that are already done."
     },
+    "cross-align": {
+      "title": "Line up the bottom",
+      "explain": "Some {start} edges on the bottom are already right, just turned round. Turn the bottom ({move}) so they match their side centres again."
+    },
+    "cross-fix-flipped": {
+      "title": "Flip the {side} edge",
+      "explain": "This edge is in the right place but flipped. Take it out and put it back the other way round, so {start} faces down. The other cross edges move out of the way for a moment and come back."
+    },
+    "cross-fix-swapped": {
+      "title": "Move the edge to its spot",
+      "explain": "This edge is in the wrong spot. Lift it up ({lift}), turn the top ({turn}) until it sits above its own spot next to the {side} centre, and put it down ({down})."
+    },
+    "cross-fix-moved": {
+      "title": "Move the edge to its spot",
+      "explain": "This edge is in the wrong spot and upside down. Take it out and bring it to its own spot next to the {side} centre, {start} facing down. The cross edges that are already done end up back in place."
+    },
     "corner-lift": {
       "title": "Lift the corner out",
       "explain": "This corner is stuck in the wrong spot on the bottom. Do the trigger once there ({alg}) to lift it to the top layer."
@@ -137,9 +153,13 @@
       "title": "Bring the corner above its spot",
       "explain": "Turn the top until the corner sits right above where it belongs: between the {a} and {b} centres."
     },
+    "corner-insert-once": {
+      "title": "Do the trigger",
+      "explain": "Hold the {side} side towards you and do the trigger ({alg}) once. The corner drops in with {start} on the bottom."
+    },
     "corner-insert": {
-      "title": "Repeat the trigger",
-      "explain": "Hold the {side} side towards you and repeat the trigger ({alg}) until the corner drops in with {start} on the bottom: {times}× here."
+      "title": "Trigger {n} of {times}",
+      "explain": "Hold the {side} side towards you and do the trigger ({alg}). Repeat it until the corner drops in with {start} on the bottom: {times}× in all here."
     },
     "edge-pop": {
       "title": "Pop out the stuck edge",
@@ -209,13 +229,13 @@
       "title": "Bring the next corner to front-right",
       "explain": "Turn only the top until a corner whose {last} sticker is not facing up sits at the front-right."
     },
-    "llct-twist-2": {
-      "title": "Twist the corner",
-      "explain": "Repeat {alg} 2 times, until the corner's {last} sticker faces up. The bottom layers look scrambled now. Don't panic, they come back."
+    "llct-twist": {
+      "title": "Twist the corner ({n} of {times})",
+      "explain": "Do {alg}. Repeat it {times} times in all, until this corner's {last} sticker faces up. The bottom layers look scrambled now. Don't panic, they come back."
     },
-    "llct-twist-4": {
-      "title": "Twist the corner",
-      "explain": "Repeat {alg} 4 times, until the corner's {last} sticker faces up. The bottom layers look scrambled now. Don't panic, they come back."
+    "llct-twist-last": {
+      "title": "Twist the corner ({n} of {times})",
+      "explain": "Do {alg} one last time. Now the corner's {last} sticker faces up."
     },
     "llct-finish": {
       "title": "Turn the top to finish",
@@ -269,6 +289,20 @@
         }
       ]
     },
+    "beginner/cross-edge-flipped": {
+      "name": "Cross edge flipped in its spot",
+      "description": "The cross is almost done, but the front {start} edge is flipped: {start} faces front instead of down. Don't start a new daisy. Take the edge out and put it back the other way round.",
+      "steps": [
+        {
+          "title": "Take it out",
+          "explain": "Turn the bottom (D) and then the right side (R). The edge leaves the bottom and waits in the middle layer, turned the right way for going back."
+        },
+        {
+          "title": "Put it back the other way round",
+          "explain": "Turn the bottom back (D') so the other cross edges are in place again, then turn the front (F). The edge drops in with {start} facing down."
+        }
+      ]
+    },
     "beginner/corner-right": {
       "name": "Corner: {start} facing right",
       "description": "The corner sits right above its spot (front-right) with its {start} sticker facing right.",
@@ -281,21 +315,45 @@
     },
     "beginner/corner-front": {
       "name": "Corner: {start} facing front",
-      "description": "The corner sits right above its spot (front-right) with its {start} sticker facing you.",
+      "description": "The corner sits right above its spot (front-right) with its {start} sticker facing you. Do the trigger five times; count along.",
       "steps": [
         {
-          "title": "Trigger five times",
-          "explain": "Repeat the trigger (R U R' U') five times. Watch the corner go down and up again until it lands with {start} on the bottom."
+          "title": "Trigger 1 of 5",
+          "explain": "Hold the cube with the corner at the front-right and do the trigger (R U R' U'): right side up, top left, right side down, top right."
+        },
+        {
+          "title": "Trigger 2 of 5",
+          "explain": "Do the trigger (R U R' U') again. The corner goes down and comes back up, a little more turned each time."
+        },
+        {
+          "title": "Trigger 3 of 5",
+          "explain": "Do the trigger (R U R' U') again. The corner goes down and comes back up, a little more turned each time."
+        },
+        {
+          "title": "Trigger 4 of 5",
+          "explain": "Do the trigger (R U R' U') again. The corner goes down and comes back up, a little more turned each time."
+        },
+        {
+          "title": "Trigger 5 of 5",
+          "explain": "Do the trigger (R U R' U') one last time. The corner lands with {start} on the bottom."
         }
       ]
     },
     "beginner/corner-up": {
       "name": "Corner: {start} facing up",
-      "description": "The corner sits right above its spot (front-right) with its {start} sticker facing up.",
+      "description": "The corner sits right above its spot (front-right) with its {start} sticker facing up. Do the trigger three times; count along.",
       "steps": [
         {
-          "title": "Trigger three times",
-          "explain": "Repeat the trigger (R U R' U') three times. The corner lands with {start} on the bottom."
+          "title": "Trigger 1 of 3",
+          "explain": "Hold the cube with the corner at the front-right and do the trigger (R U R' U'): right side up, top left, right side down, top right."
+        },
+        {
+          "title": "Trigger 2 of 3",
+          "explain": "Do the trigger (R U R' U') again. The corner goes down and comes back up, a little more turned each time."
+        },
+        {
+          "title": "Trigger 3 of 3",
+          "explain": "Do the trigger (R U R' U') one last time. The corner lands with {start} on the bottom."
         }
       ]
     },
@@ -372,6 +430,24 @@
         {
           "title": "Insert to the right",
           "explain": "Its top colour matches the right centre, so do the right move (U R U' R' U' F' U F)."
+        }
+      ]
+    },
+    "beginner/middle-wrong-slot": {
+      "name": "Middle edge in the wrong spot",
+      "description": "The front-right edge is stuck in the front-left spot. Pop it out by inserting another edge there, then put it in its own spot.",
+      "steps": [
+        {
+          "title": "Pop it out",
+          "explain": "Hold the left side towards you and insert a top edge into the stuck spot (U F U' F' U' L' U L). Here the edge that belongs there goes in, and the stuck edge pops up to the top."
+        },
+        {
+          "title": "Line up the edge",
+          "explain": "Turn the top (U) until the popped edge's front colour matches the front centre: an upside-down T."
+        },
+        {
+          "title": "Insert to the right",
+          "explain": "Its top colour matches the right centre, so do the right move (U R U' R' U' F' U F). Both edges are in place."
         }
       ]
     },
@@ -478,16 +554,32 @@
       "description": "Every corner is in its spot, but two of them are twisted.",
       "steps": [
         {
-          "title": "Twist the first corner",
-          "explain": "Repeat R' D' R D two times, until the front-right corner shows {last} on top. The bottom layers look scrambled now. Don't panic."
+          "title": "Twist the first corner (1 of 2)",
+          "explain": "Do R' D' R D to twist the first corner. Repeat it 2 times in all. The bottom layers look scrambled now. Don't panic."
+        },
+        {
+          "title": "Twist the first corner (2 of 2)",
+          "explain": "Do R' D' R D one last time. The front-right corner now shows {last} on top."
         },
         {
           "title": "Next corner to front-right",
           "explain": "Turn only the top (U) to bring the other twisted corner to the front-right. Never turn the whole cube."
         },
         {
-          "title": "Twist the second corner",
-          "explain": "Repeat R' D' R D four times, until this corner shows {last} on top too. The bottom layers come back."
+          "title": "Twist the second corner (1 of 4)",
+          "explain": "Do R' D' R D to twist the second corner. Repeat it 4 times in all."
+        },
+        {
+          "title": "Twist the second corner (2 of 4)",
+          "explain": "Do R' D' R D again."
+        },
+        {
+          "title": "Twist the second corner (3 of 4)",
+          "explain": "Do R' D' R D again."
+        },
+        {
+          "title": "Twist the second corner (4 of 4)",
+          "explain": "Do R' D' R D one last time. This corner shows {last} on top too, and the bottom layers are back."
         },
         {
           "title": "Turn the top to finish",
@@ -500,24 +592,36 @@
       "description": "Every corner is in its spot, but three of them are twisted the same way.",
       "steps": [
         {
-          "title": "Twist the first corner",
-          "explain": "Repeat R' D' R D two times, until the front-right corner shows {last} on top. Don't panic about the bottom."
+          "title": "Twist the first corner (1 of 2)",
+          "explain": "Do R' D' R D to twist the first corner. Repeat it 2 times in all. Don't panic about the bottom."
+        },
+        {
+          "title": "Twist the first corner (2 of 2)",
+          "explain": "Do R' D' R D one last time. The front-right corner now shows {last} on top."
         },
         {
           "title": "Next corner to front-right",
           "explain": "Turn only the top (U) to bring the next twisted corner to the front-right."
         },
         {
-          "title": "Twist the second corner",
-          "explain": "Repeat R' D' R D two times."
+          "title": "Twist the second corner (1 of 2)",
+          "explain": "Do R' D' R D to twist the second corner. Repeat it 2 times in all."
+        },
+        {
+          "title": "Twist the second corner (2 of 2)",
+          "explain": "Do R' D' R D one last time."
         },
         {
           "title": "Next corner to front-right",
           "explain": "Turn only the top (U) again."
         },
         {
-          "title": "Twist the third corner",
-          "explain": "Repeat R' D' R D two times. The bottom layers come back."
+          "title": "Twist the third corner (1 of 2)",
+          "explain": "Do R' D' R D to twist the third corner. Repeat it 2 times in all."
+        },
+        {
+          "title": "Twist the third corner (2 of 2)",
+          "explain": "Do R' D' R D one last time. The bottom layers come back."
         },
         {
           "title": "Turn the top to finish",
@@ -536,20 +640,6 @@
         {
           "title": "Bring it down",
           "explain": "Turn the front twice (F2). The edge lands in the cross."
-        }
-      ]
-    },
-    "next/cross-edge-flipped": {
-      "name": "Direct cross: edge flipped in its spot",
-      "description": "The front {start} edge is in its spot but flipped: {start} faces front instead of down.",
-      "steps": [
-        {
-          "title": "Move it to the side",
-          "explain": "Turn the bottom (D) and the right side (R). The edge leaves the bottom and is now in the middle layer, the right way round for going back."
-        },
-        {
-          "title": "Put it back the right way",
-          "explain": "Turn the bottom back (D') to restore the other cross edges, then the front (F). The edge drops in with {start} facing down."
         }
       ]
     },

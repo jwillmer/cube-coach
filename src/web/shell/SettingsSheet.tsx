@@ -106,6 +106,7 @@ export default function SettingsSheet({
                 <hr className="border-[var(--border)]" />
                 <SpeedSetting />
                 <InstallHint />
+                <p className="text-[13px] text-[var(--muted)]">{t('settings.version', { version: __APP_VERSION__ })}</p>
               </div>
             )}
             {section === 'legend' && <Legend />}

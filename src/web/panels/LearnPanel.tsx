@@ -1,8 +1,9 @@
 // Learn mode: the seven stages of the beginner's method as one path, each with its intro,
 // algorithm, tips, patterns and a "try it yourself" practice cube. Works on the example cube;
 // "Show me" and the stage's patterns play in the player shown right here.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { z } from 'zod';
 import {
   type Face,
   type Facelets,
@@ -11,11 +12,13 @@ import {
   SOLVED,
   applyMoves,
   goalReached,
+  isFaceletString,
   randomScramble,
 } from '@shared/cube';
 import { BUILTIN_PATTERNS, type Pattern, type Stage } from '@shared/patterns';
 import { solveBeginner } from '@shared/solver';
 import { useBackLayer } from '../shell/backNav';
+import { loadStored, removeStored, saveStored } from '../storage';
 import { useMoveBar } from '../shell/moveBar';
 import { useCube } from '../state/cube';
 import { useProgress } from '../state/progress';
@@ -61,8 +64,37 @@ const memory: {
   /** The player is open for this stage ("Show me" or one of its patterns). */
   player?: CourseStage | null;
   introOpen?: boolean;
-  practice?: { stage: CourseStage; daisy: boolean; success: boolean };
 } = {};
+
+/**
+ * The learner's practice cube. It lives on the example cube, which examples and "Show me" also
+ * use, so it is kept here (and in localStorage, for a reload): whenever the stage's practice card
+ * is on screen again, the example cube is put back to `current`.
+ */
+interface PracticeSession {
+  stage: CourseStage;
+  /** Position the practice cube was mixed to. */
+  start: Facelets;
+  /** Where the learner left it. */
+  current: Facelets;
+  daisy: boolean;
+  success: boolean;
+}
+const PRACTICE_KEY = 'learn-practice.v1';
+const FaceletsField = z.string().refine(isFaceletString);
+const PracticeSchema = z.object({
+  stage: z.enum(COURSE.map((c) => c.stage) as [CourseStage, ...CourseStage[]]),
+  start: FaceletsField,
+  current: FaceletsField,
+  daisy: z.boolean(),
+  success: z.boolean(),
+}) as unknown as z.ZodType<PracticeSession | null>;
+let practice: PracticeSession | null = loadStored<PracticeSession | null>(PRACTICE_KEY, PracticeSchema, null);
+function savePractice(p: PracticeSession | null) {
+  practice = p;
+  if (p) saveStored(PRACTICE_KEY, p);
+  else removeStored(PRACTICE_KEY);
+}
 
 /** Moves of a beginner solution up to `goal` (empty when already there). */
 function solutionMoves(f: Facelets, goal: Goal): string[] {
@@ -79,9 +111,17 @@ export default function LearnPanel() {
   const allDone = doneCount === COURSE.length;
   const brandNew = doneCount === 0;
   const currentStage = COURSE[Math.min(current, COURSE.length - 1)]!.stage;
+  // After a reload, an unfinished practice cube brings its stage back open.
   const [open, setOpen] = useState<CourseStage | null>(
-    memory.open !== undefined ? memory.open : brandNew || allDone ? null : currentStage,
+    memory.open !== undefined
+      ? memory.open
+      : practice
+        ? practice.stage
+        : brandNew || allDone
+          ? null
+          : currentStage,
   );
+  const restoredOnLoad = useRef(memory.open === undefined && !!practice);
   const [playerFor, setPlayerFor] = useState<CourseStage | null>(memory.player ?? null);
   const [introOpen, setIntroOpen] = useState(memory.introOpen ?? false);
   memory.open = open;
@@ -107,9 +147,14 @@ export default function LearnPanel() {
     setPlayerFor(null);
     if (st) {
       setOpen(st);
-      scrollTo(`learn-stage-${st}`);
+      // The practice card puts the practice cube back on screen; show it.
+      scrollTo(practice?.stage === st ? `learn-practice-${st}` : `learn-stage-${st}`);
     }
   };
+  useEffect(() => {
+    if (restoredOnLoad.current && practice) scrollTo(`learn-practice-${practice.stage}`);
+    restoredOnLoad.current = false;
+  }, []);
 
   // Phone Back: player → its stage → the stage list. The stage layer stays under the player's.
   useBackLayer(open !== null, () => setOpen(null));
@@ -124,11 +169,16 @@ export default function LearnPanel() {
     const examples = BUILTIN_PATTERNS.filter((p) => p.stage === playerFor);
     const exampleIndex = examples.findIndex((p) => p.id === ownId);
     const nextExample = exampleIndex === -1 ? undefined : examples[exampleIndex + 1];
+    const isShowMe = !!ownId?.startsWith('learn/');
+    const hasPractice = practice?.stage === playerFor;
+    const backLabel = hasPractice ? t('learn.backToPractice') : t('learn.backToStage');
     const finishAction =
       exampleIndex === -1
         ? {
             label: last ? t('learn.finishCourse') : t('learn.nextStage'),
             onClick: () => {
+              // Finished the stage by watching: the practice cube has done its job.
+              if (practice?.stage === playerFor) savePractice(null);
               setDone(playerFor, true);
               advance(playerFor);
             },
@@ -141,16 +191,13 @@ export default function LearnPanel() {
                 learnLoaded.id = nextExample.id;
               },
             }
-          : { label: t('learn.backToStage'), onClick: backToStage };
+          : { label: backLabel, onClick: backToStage };
     return (
       <div ref={playerTopRef} className="min-h-full">
-      <PlayerPanel
-        key={ownId}
-        compact
-        onClose={backToStage}
-        closeLabel={t('learn.backToStage')}
-        finishAction={finishAction}
-      />
+        <div className="px-4 pt-3 -mb-2">
+          <CubeLabel kind={isShowMe ? 'showMe' : 'example'} />
+        </div>
+        <PlayerPanel key={ownId} compact onClose={backToStage} closeLabel={backLabel} finishAction={finishAction} />
       </div>
     );
   }
@@ -531,15 +578,36 @@ function Practice({ entry, onShowPlayer }: { entry: (typeof COURSE)[number]; onS
   const cube = useCube();
   const { setDone } = useProgress();
   const stageText = useStageText();
-  const kept = memory.practice?.stage === entry.stage ? memory.practice : undefined;
+  const kept = practice?.stage === entry.stage ? practice : undefined;
   const [active, setActive] = useState(!!kept);
   const [preparing, setPreparing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [daisy, setDaisy] = useState(kept?.daisy ?? false);
   const [success, setSuccess] = useState(kept?.success ?? false);
+  // `synced`: the cube on screen is the practice cube. Until then (e.g. an example was watched
+  // meanwhile, or after a reload) it is put back, and nothing is checked or recorded.
+  const [synced, setSynced] = useState(false);
+  const restoring = useRef(false);
+  const onExample = cube.mode === 'learn' && cube.target === 'example';
   useEffect(() => {
-    if (active) memory.practice = { stage: entry.stage, daisy, success };
-  }, [active, daisy, success, entry.stage]);
+    const s = practice;
+    if (!active || synced || !onExample || cube.busy || s?.stage !== entry.stage) return;
+    if (cube.facelets === s.current && !cube.player.pattern) {
+      restoring.current = false;
+      setSynced(true);
+    } else if (!restoring.current) {
+      restoring.current = true;
+      cube.clearPattern();
+      cube.setFacelets(s.current);
+    }
+  }, [active, synced, onExample, cube, entry.stage]);
+  // Record where the learner leaves the practice cube (and its progress) as they go.
+  useEffect(() => {
+    const s = practice;
+    if (!active || !synced || !onExample || cube.busy || cube.player.pattern || s?.stage !== entry.stage) return;
+    if (s.current !== cube.facelets || s.daisy !== daisy || s.success !== success)
+      savePractice({ ...s, current: cube.facelets, daisy, success });
+  }, [active, synced, onExample, cube.busy, cube.player.pattern, cube.facelets, daisy, success, entry.stage]);
   // While practising, show the move bar (and undo/redo) on the cube stage.
   const { request } = useMoveBar();
   useEffect(() => {
@@ -552,7 +620,7 @@ function Practice({ entry, onShowPlayer }: { entry: (typeof COURSE)[number]; onS
   const reached = goalReached(cube.facelets, entry.goal);
 
   useEffect(() => {
-    if (!active || cube.busy) return;
+    if (!active || !synced || cube.busy) return;
     if (entry.stage === 'cross' && !daisy && goalReached(cube.facelets, 'daisy')) setDaisy(true);
     // Reaching the goal by watching "Show me" in the player does not count — turning it does.
     const byPlayer = !!cube.player.pattern && !cube.detached;
@@ -564,7 +632,7 @@ function Practice({ entry, onShowPlayer }: { entry: (typeof COURSE)[number]; onS
         document.getElementById(`learn-next-${entry.stage}`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }),
       );
     }
-  }, [active, cube.busy, cube.facelets, cube.player.pattern, cube.detached, reached, success, daisy, entry.stage, setDone]);
+  }, [active, synced, cube.busy, cube.facelets, cube.player.pattern, cube.detached, reached, success, daisy, entry.stage, setDone]);
 
   const generate = async () => {
     setPreparing(true);
@@ -576,8 +644,11 @@ function Practice({ entry, onShowPlayer }: { entry: (typeof COURSE)[number]; onS
         if (prevGoal) f = applyMoves(f, solutionMoves(f, prevGoal));
         if (!goalReached(f, entry.goal)) break;
       }
+      savePractice({ stage: entry.stage, start: f, current: f, daisy: false, success: false });
       cube.clearPattern();
       cube.setFacelets(f);
+      restoring.current = false;
+      setSynced(false);
       setActive(true);
       setSuccess(false);
       setDaisy(false);
@@ -618,7 +689,14 @@ function Practice({ entry, onShowPlayer }: { entry: (typeof COURSE)[number]; onS
   };
 
   return (
-    <div className="rounded-2xl border-2 border-dashed border-[var(--border)] p-3">
+    <div
+      id={`learn-practice-${entry.stage}`}
+      className={cx(
+        'scroll-mt-3 rounded-2xl border-2 p-3',
+        active ? 'border-[var(--accent)]' : 'border-dashed border-[var(--border)]',
+      )}
+    >
+      {active && <CubeLabel kind="practice" className="mb-1.5" />}
       <h4 className="text-[16px] font-bold text-[var(--text)]">{t('learn.practice.title')}</h4>
       <p className="mt-0.5 text-[14px] leading-snug text-[var(--muted)]">
         {active ? t('learn.practice.active') : t('learn.practice.body')}
@@ -678,9 +756,11 @@ function Practice({ entry, onShowPlayer }: { entry: (typeof COURSE)[number]; onS
             <Button variant={active ? 'secondary' : 'primary'} onClick={() => void generate()} disabled={preparing || cube.busy}>
               {preparing ? t('learn.practice.preparing') : active ? t('learn.practice.newCube') : t('learn.practice.start')}
             </Button>
-            <Button variant={active ? 'primary' : 'ghost'} onClick={showMe} disabled={cube.busy}>
-              {t('learn.practice.showMe')}
-            </Button>
+            {active && (
+              <Button variant="primary" onClick={showMe} disabled={cube.busy || !synced}>
+                {t('learn.practice.showMe')}
+              </Button>
+            )}
           </>
         )}
       </div>
@@ -689,3 +769,22 @@ function Practice({ entry, onShowPlayer }: { entry: (typeof COURSE)[number]; onS
 }
 
 const hasText = (s: string) => s.trim().length > 0;
+
+/** Says which cube is on screen: an example, the learner's practice cube, or "Show me" on it. */
+function CubeLabel({ kind, className }: { kind: 'example' | 'practice' | 'showMe'; className?: string }) {
+  const { t } = useTranslation('panels');
+  return (
+    <span
+      className={cx(
+        'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-semibold',
+        kind === 'example'
+          ? 'bg-[var(--surface-2)] text-[var(--muted)]'
+          : 'bg-[color-mix(in_srgb,var(--accent)_14%,transparent)] text-[var(--accent)]',
+        className,
+      )}
+    >
+      <Icon name="dot" className="h-3.5 w-3.5" />
+      {t(`learn.cubeLabel.${kind}`)}
+    </span>
+  );
+}

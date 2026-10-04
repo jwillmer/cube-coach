@@ -179,6 +179,12 @@
       "solverFailed": "Could not work out the solution from here: {{reason}}"
     },
     "backToStage": "Back to the stage",
+    "backToPractice": "Back to my practice cube",
+    "cubeLabel": {
+      "example": "Example cube",
+      "practice": "Your practice cube",
+      "showMe": "Solution on a copy of your practice cube"
+    },
     "nextStage": "Next stage",
     "nextExample": "Next example ({{n}} of {{total}})",
     "finishCourse": "Finish the course",
@@ -281,6 +287,8 @@
     "backToExample": "Back to the example",
     "preTurnTitle": "Turn the top first",
     "preTurnExplain": "Turn the top layer so the pieces line up with the pattern.",
+    "postTurnTitle": "Line up the top",
+    "postTurnExplain": "Turn the top layer once more so its colours match the sides below.",
     "preTurnNotice": "We turned the top first ({{move}}) so it lines up — it's step 1. Do the same on your real cube.",
     "nextName": "Next step for my cube: {{stage}}",
     "nextDescription": "The solution from your cube as it is now, up to the end of this stage.",

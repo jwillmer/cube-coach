@@ -66,17 +66,8 @@
     "copyFailed": "Could not copy. Here is the link:",
     "speed": "Animation speed",
     "speedValue": "{{value}}×",
-    "paintTitle": "Paint your cube",
-    "paintIntro": "Hold your cube with the {{start}} centre at the bottom and the {{front}} centre facing you. Pick a colour, then tap the stickers. Centres stay fixed.",
-    "paintScroll": "Swipe the net sideways to reach every side.",
-    "paintFromCube": "Start from the cube on screen",
-    "paintClear": "Clear all stickers",
-    "palette": "Colour to paint with",
-    "sticker": "{{face}} face, sticker {{n}}",
-    "stickersLeft_one": "{{count}} sticker left to paint.",
-    "stickersLeft_other": "{{count}} stickers left to paint.",
-    "valid": "This is a real cube position. Ready to use.",
-    "useThis": "Use this cube"
+    "otherWays": "Other ways to set up",
+    "otherWaysHint": "Type a scramble, mix at random, reset or share."
   },
   "colours": {
     "title": "Your cube's colours",
@@ -131,6 +122,7 @@
     "presetsLabel": "Preset views"
   },
   "settings": {
+    "version": "Version {{version}}",
     "title": "Settings",
     "close": "Close settings",
     "sections": "Settings sections",
@@ -158,7 +150,7 @@
     },
     "setup": {
       "title": "Set up",
-      "hint": "Scramble, paint or reset your cube."
+      "hint": "Copy your real cube side by side — or scramble or reset it."
     },
     "guide": {
       "label": "Following: {{stage}}",
@@ -178,5 +170,66 @@
     "why": "Add Cube Coach to your home screen: it opens like an app, full screen, and works offline.",
     "button": "Install app",
     "ios": "Tip: tap Share, then “Add to Home Screen” to open Cube Coach like an app, full screen."
+  },
+  "paint": {
+    "title": "Copy your real cube",
+    "intro": "Copy your cube one side at a time. You turn the whole cube in your hand between sides; the cube on screen turns with you.",
+    "order": "Order: front, then right, back and left (turn the cube to the left each time), then top and bottom.",
+    "start": "Start copying",
+    "continue": "Continue (side {{n}} of 6)",
+    "startOver": "Start over",
+    "pause": "Pause and come back later",
+    "sideOf": "Side {{n}} of 6",
+    "summaryStep": "Check",
+    "side": {
+      "F": "Front",
+      "R": "Right side",
+      "B": "Back",
+      "L": "Left side",
+      "U": "Top",
+      "D": "Bottom"
+    },
+    "goSide": "Go to {{side}} ({{colour}} centre)",
+    "goSummary": "Go to the check",
+    "how": {
+      "F": "Hold your cube with the {{start}} centre at the bottom and the {{front}} centre facing you. Copy the side facing you.",
+      "R": "Turn the whole cube to the left, so the {{face}} centre faces you. Keep {{start}} at the bottom.",
+      "B": "Turn the whole cube to the left again, so the {{face}} centre faces you. Keep {{start}} at the bottom.",
+      "L": "Turn the whole cube to the left again, so the {{face}} centre faces you. Keep {{start}} at the bottom.",
+      "U": "Turn the cube to the left once more, so {{front}} faces you again. Then tip the top towards you, so the {{face}} centre faces you.",
+      "D": "Tip the cube away from you twice: first {{front}} faces you again, then the bottom, with the {{face}} centre, faces you."
+    },
+    "onTop": "{{colour}} centre on top",
+    "centre": "Centre: {{colour}}",
+    "cell": "Sticker {{n}}: {{colour}}",
+    "unknown": "not painted yet",
+    "palette": "Colour to paint with",
+    "tapHelp": "Tap a sticker to paint it. Tap it again to try the next colour.",
+    "fillRest": "Fill the rest with {{colour}}",
+    "clearSide": "Clear this side",
+    "leftOnSide_one": "{{count}} sticker left on this side.",
+    "leftOnSide_other": "{{count}} stickers left on this side.",
+    "sideDone": "This side is done.",
+    "tooMany": "{{colour}} is painted {{count}} times, but a cube has only 9 of each colour.",
+    "back": "Back",
+    "next": "Next side",
+    "check": "Check my cube",
+    "summaryTitle": "Check your copy",
+    "missing_one": "{{side}}: {{count}} sticker not painted yet",
+    "missing_other": "{{side}}: {{count}} stickers not painted yet",
+    "missingIntro": "Some stickers are still grey. Paint them first:",
+    "ok": "This is a real cube position. It matches what a cube can look like.",
+    "lookAgain": "Look again at these sides:",
+    "problem": {
+      "colour-count": "Some colour is painted more or fewer than 9 times. Each colour appears exactly 9 times on a cube.",
+      "centers": "The centres are not where they should be. Hold the cube with {{start}} at the bottom and {{front}} facing you.",
+      "missing-piece": "One piece has a mix of colours that does not exist on a real cube, or a piece appears twice. A sticker is probably painted wrong.",
+      "edge-flip": "One edge piece is flipped. Usually one sticker is painted wrong; otherwise the edge was taken out and put back flipped.",
+      "corner-twist": "One corner is twisted. Usually one sticker is painted wrong; otherwise the corner was twisted by hand.",
+      "parity": "Two pieces look swapped in a way turning cannot do. Usually two stickers are painted the wrong way round."
+    },
+    "useThis": "Use this cube",
+    "used": "Done. My cube now matches your real cube.",
+    "countOff": "{{colour}}: {{count}} stickers (a cube has 9)"
   }
 }

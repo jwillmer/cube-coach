@@ -256,16 +256,20 @@ export function createHandlers(relay: Relay) {
         const fit = patternFits(p, f);
         if (!fit.ok) continue;
         const pre = fit.preTurn ?? '';
+        const post = fit.postTurn ?? '';
         matches.push({
           id: p.id,
           name: p.name,
           stage: p.stage,
           goal: p.goal,
           preTurn: pre || null,
+          postTurn: post || null,
           focus: p.focus,
-          steps: pre
-            ? [{ title: 'Turn the top first', moves: pre, explain: 'Turn the top layer so the piece sits where the pattern expects it.' }, ...p.steps]
-            : p.steps,
+          steps: [
+            ...(pre ? [{ title: 'Turn the top first', moves: pre, explain: 'Turn the top layer so the piece sits where the pattern expects it.' }] : []),
+            ...p.steps,
+            ...(post ? [{ title: 'Line up the top', moves: post, explain: 'Turn the top layer once more so its colours match the sides below.' }] : []),
+          ],
         });
       }
       if (matches.length === 0) {

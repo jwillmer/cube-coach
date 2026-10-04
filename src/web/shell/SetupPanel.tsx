@@ -1,15 +1,13 @@
-// Set-up tools for the user's own cube (My cube): scramble by text or at random, reset, paint
-// the stickers, share the position. They always act on 'mine'.
-import { useEffect, useMemo, useState } from 'react';
+// Set-up tools for the user's own cube (My cube): the guided "copy your real cube" flow first,
+// then the quick tools (scramble by text or at random, reset, share) tucked under "Other ways to
+// set up". They always act on 'mine'.
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CENTER_INDEX, type Face, SOLVED, applyMoves, parseMoves, randomScramble, validate } from '@shared/cube';
+import { SOLVED, applyMoves, parseMoves, randomScramble } from '@shared/cube';
 import { cubeShareUrl, useCube } from '../state/cube';
 import { useSettings } from '../state/settings';
-import PaintNet, { type PaintedCube } from './PaintNet';
-import { Button, Hint, SectionTitle } from './ui';
-
-const CENTRES = new Set<number>(Object.values(CENTER_INDEX));
-const PALETTE_ORDER: Face[] = ['D', 'U', 'F', 'B', 'R', 'L'];
+import CopyCube from './paint/CopyCube';
+import { Button, ChevronIcon } from './ui';
 
 export function useCopy() {
   const [state, setState] = useState<{ ok: boolean; text: string } | null>(null);
@@ -116,111 +114,46 @@ function Scramble() {
   );
 }
 
-function Paint() {
-  const { t } = useTranslation('shell');
-  const cube = useCube();
-  const setMine = useSetMine();
-  const { colours, names, body } = useSettings().settings.scheme;
-  const [stickers, setStickers] = useState<PaintedCube>(() => cube.mine.split('') as Face[]);
-  const [brush, setBrush] = useState<Face>('D');
-  // The cube changed under the net (scramble, reset, a turn): start painting from it again.
-  useEffect(() => setStickers(cube.mine.split('') as Face[]), [cube.mine]);
-
-  const left = stickers.filter((s) => s === null).length;
-  const result = useMemo(() => (left === 0 ? validate(stickers.join('')) : null), [stickers, left]);
-
-  return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-col gap-1">
-        <SectionTitle>{t('setup.paintTitle')}</SectionTitle>
-        <Hint>{t('setup.paintIntro', { start: names.D, front: names.F })}</Hint>
-        <p className="hidden text-[14px] text-[var(--muted)] pointer-coarse:block">{t('setup.paintScroll')}</p>
-      </div>
-
-      <div role="radiogroup" aria-label={t('setup.palette')} className="flex flex-wrap gap-2">
-        {PALETTE_ORDER.map((f) => (
-          <button
-            key={f}
-            type="button"
-            role="radio"
-            aria-checked={brush === f}
-            onClick={() => setBrush(f)}
-            className={`flex min-h-11 items-center gap-2 rounded-full border-2 py-1 pr-3 pl-1 text-[14px] font-semibold transition ${
-              brush === f ? 'border-[var(--accent)] bg-[var(--accent-soft)]' : 'border-transparent bg-[var(--surface-2)]'
-            }`}
-          >
-            <span className="size-8 rounded-full ring-1 ring-black/15" style={{ background: colours[f] }} />
-            {names[f]}
-          </button>
-        ))}
-      </div>
-
-      <PaintNet
-        stickers={stickers}
-        colours={colours}
-        body={body}
-        onPaint={(i) =>
-          setStickers((s) => {
-            if (CENTRES.has(i)) return s;
-            const next = s.slice();
-            next[i] = next[i] === brush ? null : brush;
-            return next;
-          })
-        }
-      />
-
-      <p
-        role="status"
-        className={`text-[15px] leading-relaxed ${
-          result?.ok ? 'text-[var(--ok)]' : result ? 'text-[var(--danger)]' : 'text-[var(--muted)]'
-        }`}
-      >
-        {left > 0 ? t('setup.stickersLeft', { count: left }) : result?.ok ? t('setup.valid') : result?.message}
-      </p>
-
-      <div className="flex flex-wrap gap-2">
-        <Button
-          variant="primary"
-          disabled={!result?.ok}
-          onClick={() => setMine(stickers.join(''))}
-        >
-          {t('setup.useThis')}
-        </Button>
-        <Button onClick={() => setStickers(cube.mine.split('') as Face[])}>{t('setup.paintFromCube')}</Button>
-        <Button
-          variant="ghost"
-          onClick={() => setStickers(SOLVED.split('').map((c, i) => (CENTRES.has(i) ? (c as Face) : null)))}
-        >
-          {t('setup.paintClear')}
-        </Button>
-      </div>
-    </div>
-  );
-}
-
 export default function SetupPanel() {
   const { t } = useTranslation('shell');
   const cube = useCube();
   const { copied, copy } = useCopy();
+  const [otherOpen, setOtherOpen] = useState(false);
 
   return (
-    <div className="flex flex-col gap-6">
-      <Scramble />
+    <div className="flex flex-col gap-5">
+      <CopyCube />
 
-      <div className="flex flex-col gap-2">
-        <Button className="self-start" onClick={() => void copy(cubeShareUrl(cube.mine))}>
-          {t('setup.share')}
-        </Button>
-        {copied && (
-          <p role="status" className="text-[14px] break-all text-[var(--muted)]">
-            {copied.ok ? t('setup.copied') : `${t('setup.copyFailed')} ${copied.text}`}
-          </p>
+      <section className="rounded-2xl bg-[var(--surface-2)]">
+        <button
+          type="button"
+          aria-expanded={otherOpen}
+          aria-controls="setup-other"
+          onClick={() => setOtherOpen((o) => !o)}
+          className="flex min-h-14 w-full items-center gap-3 rounded-2xl px-4 text-left"
+        >
+          <span className="flex flex-1 flex-col">
+            <span className="text-[16px] font-semibold">{t('setup.otherWays')}</span>
+            <span className="text-[14px] text-[var(--muted)]">{t('setup.otherWaysHint')}</span>
+          </span>
+          <ChevronIcon className={`size-5 shrink-0 text-[var(--muted)] transition ${otherOpen ? 'rotate-180' : ''}`} />
+        </button>
+        {otherOpen && (
+          <div id="setup-other" className="flex flex-col gap-5 px-4 pt-1 pb-4">
+            <Scramble />
+            <div className="flex flex-col gap-2">
+              <Button className="self-start" onClick={() => void copy(cubeShareUrl(cube.mine))}>
+                {t('setup.share')}
+              </Button>
+              {copied && (
+                <p role="status" className="text-[14px] break-all text-[var(--muted)]">
+                  {copied.ok ? t('setup.copied') : `${t('setup.copyFailed')} ${copied.text}`}
+                </p>
+              )}
+            </div>
+          </div>
         )}
-      </div>
-
-      <hr className="border-[var(--border)]" />
-
-      <Paint />
+      </section>
     </div>
   );
 }

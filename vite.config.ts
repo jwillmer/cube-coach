@@ -3,8 +3,22 @@ import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { execSync } from 'node:child_process';
+
+/** Shown in Settings so a user can check they run the latest build (e.g. after an app update). */
+function appVersion(): string {
+  let commit = 'dev';
+  try {
+    commit = execSync('git rev-parse --short HEAD').toString().trim();
+  } catch {
+    // Not a git checkout: keep 'dev'.
+  }
+  const built = new Date().toISOString().slice(0, 16).replace('T', ' ');
+  return `${commit} · ${built} UTC`;
+}
 
 export default defineConfig({
+  define: { __APP_VERSION__: JSON.stringify(appVersion()) },
   plugins: [
     react(),
     tailwindcss(),

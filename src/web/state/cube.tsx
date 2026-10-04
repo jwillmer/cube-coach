@@ -54,6 +54,13 @@ export interface CubeExtras {
   /** Ref the page passes to <CubeView>. */
   viewRef: RefObject<CubeViewHandle | null>;
   resetView(): void;
+  /**
+   * Paint preview: while set, the 3D view shows this string instead of My cube (only when My
+   * cube is on screen). Characters other than U R F D L B draw as grey "unknown" stickers.
+   * Free turns, undo and redo are ignored meanwhile. Never persisted; null ends the preview.
+   */
+  preview: string | null;
+  setPreview(f: string | null): void;
 }
 
 export type CubeContextValue = CubeApi & CubeApiV2 & CubeExtras;
@@ -204,6 +211,12 @@ export function CubeProvider({ children }: { children: ReactNode }) {
   const [pinned, setPinned] = useState<PieceId[]>(initial.pinned);
   const [highlightMove, setHighlightMove] = useState<string | null>(null);
   const [, setHistVersion] = useState(0);
+  const [preview, setPreviewState] = useState<string | null>(null);
+  const previewRef = useRef<string | null>(null);
+  const setPreview = useCallback((f: string | null) => {
+    previewRef.current = f;
+    setPreviewState(f);
+  }, []);
 
   const viewRef = useRef<CubeViewHandle | null>(null);
   /** Where the cubes will be once every queued animation has finished. */
@@ -317,6 +330,7 @@ export function CubeProvider({ children }: { children: ReactNode }) {
 
   const turns = useCallback(
     async (moves: string[] | string) => {
+      if (previewRef.current !== null) return; // painting: the view shows the preview
       const tokens = typeof moves === 'string' ? parseMoves(moves) : moves.flatMap((m) => parseMoves(m));
       if (!tokens.length) return;
       const key = targetRef.current;
@@ -337,6 +351,7 @@ export function CubeProvider({ children }: { children: ReactNode }) {
   const turn = useCallback((move: string) => turns(move), [turns]);
 
   const undo = useCallback(async () => {
+    if (previewRef.current !== null) return;
     const key = targetRef.current;
     const h = history.current[key];
     const move = h.past.pop();
@@ -348,6 +363,7 @@ export function CubeProvider({ children }: { children: ReactNode }) {
   }, [freeMove]);
 
   const redo = useCallback(async () => {
+    if (previewRef.current !== null) return;
     const key = targetRef.current;
     const h = history.current[key];
     const move = h.future.pop();
@@ -626,7 +642,7 @@ export function CubeProvider({ children }: { children: ReactNode }) {
 
   const h = history.current[target];
   const value: CubeContextValue = {
-    facelets: cubes[target],
+    facelets: preview !== null && target === 'mine' ? preview : cubes[target],
     busy,
     turn,
     turns,
@@ -671,6 +687,8 @@ export function CubeProvider({ children }: { children: ReactNode }) {
     viewRef,
     resetView,
     replay,
+    preview,
+    setPreview,
   };
 
   return <CubeContext.Provider value={value}>{children}</CubeContext.Provider>;

@@ -1,11 +1,14 @@
 // My cube: mirror the cube in your hand, ask the solver what to do next, and follow it move by
 // move. The set-up tools (scramble, paint, reset, share) sit in a collapsible section.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type Facelets, type GoalName, goalReached, parseMoves, validate } from '@shared/cube';
 import type { Pattern, Stage, Step } from '@shared/patterns';
 import { stageContent } from '@shared/content/content';
 import { solveBeginner } from '@shared/solver';
+import { HelpEntry } from '../panels/help/Chooser';
+import { SETUP_EVENT, openHelp, takeSetupRequest } from '../panels/help/nav';
+import { showTab } from '../panels/shared';
 import { useCube } from '../state/cube';
 import { useSettings } from '../state/settings';
 import SetupPanel from './SetupPanel';
@@ -141,13 +144,29 @@ function Guide() {
 
 function WhatsNext() {
   const { t } = useTranslation('shell');
+  const { t: th } = useTranslation('help');
   const { resolveText } = useSettings();
   const stageTitle = useStageTitle();
   const cube = useCube();
   const [hint, setHint] = useState<NextHint | null>(null);
 
-  const ask = () => {
+  // Worked out by itself whenever My cube changes — right away the first time, then once the
+  // turning has paused for a moment (the solver needn't run for every move of a fast sequence).
+  const first = useRef(true);
+  useEffect(() => {
+    if (cube.busy) return;
     const f = cube.mine;
+    if (first.current) {
+      first.current = false;
+      ask(f);
+      return;
+    }
+    const id = window.setTimeout(() => ask(f), 350);
+    return () => window.clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cube.mine, cube.busy]);
+
+  const ask = (f: string) => {
     const v = validate(f);
     if (!v.ok) return setHint({ kind: 'error', for: f, message: t('mycube.next.invalid', { reason: v.message }) });
     if (goalReached(f, 'solved')) return setHint({ kind: 'solved', for: f });
@@ -182,14 +201,12 @@ function WhatsNext() {
   };
 
   const stale = hint !== null && hint.for !== cube.mine;
-  const first = hint?.kind === 'next' ? hint.steps[0]! : null;
+  const firstStep = hint?.kind === 'next' ? hint.steps[0]! : null;
 
   return (
-    <div className="flex flex-col gap-3">
-      <Button variant={hint && !stale ? 'secondary' : 'primary'} className="self-start" onClick={ask}>
-        {hint ? t('mycube.next.again') : t('mycube.next.button')}
-      </Button>
-      {hint && stale && <Hint>{t('mycube.next.changed')}</Hint>}
+    <div className="flex flex-col gap-3" aria-busy={stale || hint === null}>
+      <h3 className="font-display text-[17px] font-semibold">{t('mycube.next.button')}</h3>
+      {(hint === null || stale) && <Hint>{th('next.checking')}</Hint>}
       {hint && !stale && hint.kind === 'solved' && (
         <div role="status" className="rounded-2xl bg-[var(--surface-2)] p-4">
           <p className="font-display text-[20px] font-semibold text-[var(--ok)]">{t('mycube.next.solved')}</p>
@@ -201,29 +218,63 @@ function WhatsNext() {
           {hint.message}
         </p>
       )}
-      {hint && !stale && hint.kind === 'next' && first && (
+      {hint && !stale && hint.kind === 'next' && firstStep && (
         <div role="status" className="flex flex-col gap-2.5 rounded-2xl bg-[var(--surface-2)] p-4">
           <p className="font-display text-[20px] font-semibold">{t('mycube.next.stage', { stage: stageTitle(hint.stage) })}</p>
           <p className="text-[14px] text-[var(--muted)]">{t('mycube.next.stepsLeft', { count: hint.steps.length })}</p>
           <h3 className="text-[16px] font-semibold">
-            {t('mycube.next.firstStep', { title: capitalise(resolveText(first.title)) })}
+            {t('mycube.next.firstStep', { title: capitalise(resolveText(firstStep.title)) })}
           </h3>
-          <p className="text-[15px] leading-relaxed">{resolveText(first.explain)}</p>
-          <MoveChips moves={safeMoves(first.moves)} />
+          <p className="text-[15px] leading-relaxed">{resolveText(firstStep.explain)}</p>
+          <MoveChips moves={safeMoves(firstStep.moves)} />
           <Button variant="primary" className="mt-1 self-start" onClick={() => showMe(hint)}>
             {t('mycube.next.showMe')}
           </Button>
         </div>
       )}
+      {hint && !stale && <p className="text-[13px] text-[var(--muted)]">{th('next.auto')}</p>}
     </div>
+  );
+}
+
+/** A quiet pointer to Settings → Connect your AI. */
+function AskYourAi() {
+  const { t } = useTranslation('help');
+  return (
+    <p className="flex flex-wrap items-center gap-x-1 text-[14px] leading-snug text-[var(--muted)]">
+      {t('ai.hint')}
+      <button
+        type="button"
+        onClick={() => showTab('connect')}
+        className="-mx-1 inline-flex min-h-11 items-center rounded-lg px-1 font-semibold text-[var(--accent)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+      >
+        {t('ai.link')}
+      </button>
+    </p>
   );
 }
 
 export default function MyCubePanel() {
   const { t } = useTranslation('shell');
   const cube = useCube();
-  const [setupOpen, setSetupOpen] = useState(false);
+  const [setupOpen, setSetupOpen] = useState(() => takeSetupRequest());
   const guiding = cube.playerTarget === 'mine' && !!cube.player.pattern;
+  const setupRef = useRef<HTMLElement>(null);
+
+  // "Copy my cube" from the help chooser: unfold Set up and bring it into view.
+  useEffect(() => {
+    const on = () => {
+      if (takeSetupRequest()) setSetupOpen(true);
+    };
+    window.addEventListener(SETUP_EVENT, on);
+    return () => window.removeEventListener(SETUP_EVENT, on);
+  }, []);
+  useEffect(() => {
+    if (!setupOpen) return;
+    // After the mode switch has settled (the sheet resets its scroll when a mode opens).
+    const id = window.setTimeout(() => setupRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 300);
+    return () => window.clearTimeout(id);
+  }, [setupOpen]);
 
   return (
     <div className="flex flex-col gap-5">
@@ -234,7 +285,9 @@ export default function MyCubePanel() {
 
       {guiding ? <Guide /> : <WhatsNext />}
 
-      <section className="rounded-2xl border border-[var(--border)]">
+      {!guiding && <HelpEntry onOpen={openHelp} />}
+
+      <section ref={setupRef} className="scroll-mt-3 rounded-2xl border border-[var(--border)]">
         <button
           type="button"
           aria-expanded={setupOpen}
@@ -254,6 +307,8 @@ export default function MyCubePanel() {
           </div>
         )}
       </section>
+
+      <AskYourAi />
     </div>
   );
 }

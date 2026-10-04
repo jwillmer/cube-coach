@@ -20,6 +20,12 @@ const U_EDGES: PieceId[] = ['UF', 'UR', 'UB', 'UL'];
 const U_CORNERS: PieceId[] = ['UFR', 'URB', 'UBL', 'ULF'];
 const CROSS: PieceId[] = ['DF', 'DR', 'DB', 'DL'];
 
+/** A repeated trigger as one step per repetition, so the player can count along. */
+const TRIGGER_TIMES = (n: number, focus?: PieceId[]) =>
+  Array.from({ length: n }, () => ({ moves: "R U R' U'", ...(focus ? { focus } : {}) }));
+const TWIST_TIMES = (n: number, focus?: PieceId[]) =>
+  Array.from({ length: n }, () => ({ moves: "R' D' R D", ...(focus ? { focus } : {}) }));
+
 const DEFS: Def[] = [
   // 1. cross (daisy)
   {
@@ -51,6 +57,14 @@ const DEFS: Def[] = [
       { moves: 'U L2', focus: ['DL'] },
     ],
   },
+  {
+    id: 'beginner/cross-edge-flipped',
+    stage: 'cross',
+    setup: "F' D R' D'",
+    goal: 'cross',
+    focus: ['DF'],
+    steps: [{ moves: 'D R' }, { moves: "D' F" }],
+  },
   // 2. first-layer corners
   {
     id: 'beginner/corner-right',
@@ -66,7 +80,7 @@ const DEFS: Def[] = [
     setup: "U R U' R' U R U' R' U R U' R' U R U' R' U R U' R'",
     goal: 'first-layer',
     focus: ['DRF'],
-    steps: [{ moves: "R U R' U' R U R' U' R U R' U' R U R' U' R U R' U'" }],
+    steps: TRIGGER_TIMES(5),
   },
   {
     id: 'beginner/corner-up',
@@ -74,7 +88,7 @@ const DEFS: Def[] = [
     setup: "U R U' R' U R U' R' U R U' R'",
     goal: 'first-layer',
     focus: ['DRF'],
-    steps: [{ moves: "R U R' U' R U R' U' R U R' U'" }],
+    steps: TRIGGER_TIMES(3),
   },
   {
     id: 'beginner/corner-stuck',
@@ -113,6 +127,18 @@ const DEFS: Def[] = [
     goal: 'two-layers',
     focus: ['FR'],
     steps: [{ moves: "U R U' R' U' F' U F" }, { moves: 'U2' }, { moves: "U R U' R' U' F' U F" }],
+  },
+  {
+    id: 'beginner/middle-wrong-slot',
+    stage: 'middle',
+    setup: "F' U' F U R U R' U2 L' U' L U F U F' U'",
+    goal: 'two-layers',
+    focus: ['FR', 'FL'],
+    steps: [
+      { moves: "U F U' F' U' L' U L", focus: ['FR', 'FL'] },
+      { moves: 'U', focus: ['FR'] },
+      { moves: "U R U' R' U' F' U F", focus: ['FR'] },
+    ],
   },
   // 4. last-layer cross
   {
@@ -181,9 +207,9 @@ const DEFS: Def[] = [
     goal: 'solved',
     focus: U_CORNERS,
     steps: [
-      { moves: "R' D' R D R' D' R D", focus: ['UFR'] },
+      ...TWIST_TIMES(2, ['UFR']),
       { moves: 'U' },
-      { moves: "R' D' R D R' D' R D R' D' R D R' D' R D" },
+      ...TWIST_TIMES(4),
       { moves: "U'" },
     ],
   },
@@ -194,11 +220,11 @@ const DEFS: Def[] = [
     goal: 'solved',
     focus: U_CORNERS,
     steps: [
-      { moves: "R' D' R D R' D' R D" },
+      ...TWIST_TIMES(2),
       { moves: 'U' },
-      { moves: "R' D' R D R' D' R D" },
+      ...TWIST_TIMES(2),
       { moves: 'U' },
-      { moves: "R' D' R D R' D' R D" },
+      ...TWIST_TIMES(2),
       { moves: 'U2' },
     ],
   },
@@ -210,14 +236,6 @@ const DEFS: Def[] = [
     goal: 'cross',
     focus: ['DF'],
     steps: [{ moves: "U'" }, { moves: 'F2' }],
-  },
-  {
-    id: 'next/cross-edge-flipped',
-    stage: 'next',
-    setup: "F' D R' D'",
-    goal: 'cross',
-    focus: ['DF'],
-    steps: [{ moves: 'D R' }, { moves: "D' F" }],
   },
   // Pretty patterns: start at the pattern, the steps undo it.
   {

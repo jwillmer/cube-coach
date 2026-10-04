@@ -18,6 +18,9 @@ export interface PatternFit {
   ok: boolean;
   /** U-layer pre-turn ('' | "U" | "U'" | "U2") that lines the cube up with the pattern. */
   preTurn?: string;
+  /** Last-layer patterns only: a final top turn still needed after the pattern's moves to
+   *  line the top up with the sides (omitted when none is needed). */
+  postTurn?: string;
   /** Plain-English reason when it doesn't fit (e.g. "Your first layer isn't finished yet."). */
   reason?: string;
   /** Machine-readable reason when it doesn't fit. */
@@ -74,6 +77,15 @@ const MISSING_TEXT: Record<GoalName, string> = {
   solved: "Your cube isn't solved yet.",
 };
 
+/** Last-layer stages: the top may be off by a turn before and after the pattern. */
+const LAST_LAYER: Stage[] = ['ll-cross', 'll-edges', 'll-corners-position', 'll-corners-twist'];
+
+/** The goal is reached as the cube is, or after one turn of the top (U, U', U2). A U turn never
+ *  breaks the first two layers, so for the earlier goals this is the same as goalReached. */
+export function reachedAfterTopTurn(f: Facelets, goal: GoalName): boolean {
+  return PRE_TURNS.some((t) => goalReached(t ? applyMoves(f, t) : f, goal));
+}
+
 const solvedCount = (f: Facelets, ids: PieceId[]) => ids.filter((id) => pieceSolved(f, id)).length;
 
 function no(code: PatternFitCode, reason: string, missing?: GoalName): PatternFit {
@@ -90,13 +102,15 @@ function no(code: PatternFitCode, reason: string, missing?: GoalName): PatternFi
 export function patternFits(p: Pattern, f: Facelets): PatternFit {
   if (!validate(f).ok) return no('invalid-cube', "Your cube isn't a real cube position yet — check the colours.");
   const stageDone = STAGE_DONE[p.stage];
-  if (goalReached(f, p.goal) || (stageDone && goalReached(f, stageDone))) {
+  if (goalReached(f, p.goal) || (stageDone && reachedAfterTopTurn(f, stageDone))) {
     return no('already-done', 'Your cube already has this done.');
   }
 
+  // Earlier stages count as done even when the top is off by a turn: lining it up is part of
+  // the pattern's pre-turn.
   const needs = STAGE_NEEDS[p.stage];
-  if (needs && !goalReached(f, needs)) {
-    const missing = CHAIN.find((g) => !goalReached(f, g)) ?? needs;
+  if (needs && !reachedAfterTopTurn(f, needs)) {
+    const missing = CHAIN.find((g) => !reachedAfterTopTurn(f, g)) ?? needs;
     return no('needs-earlier', MISSING_TEXT[missing], missing);
   }
 
@@ -110,11 +124,21 @@ export function patternFits(p: Pattern, f: Facelets): PatternFit {
   const before = slots ? solvedCount(f, slots) : 0;
   for (const pre of PRE_TURNS) {
     const end = applyMoves(f, pre ? [pre, ...moves] : moves);
-    if (needs && !goalReached(end, needs)) continue;
+    if (needs && !reachedAfterTopTurn(end, needs)) continue;
     if (goalReached(end, p.goal)) return { ok: true, preTurn: pre };
     if (slots) {
       const keeps = slots.every((id) => !pieceSolved(f, id) || pieceSolved(end, id));
       if (keeps && solvedCount(end, slots) > before) return { ok: true, preTurn: pre };
+    }
+  }
+  // Last layer: the case may match with the top ending a turn off; say which final turn lines
+  // it up. Only stage goals (named), never a pieces goal, since those may name top pieces.
+  if (LAST_LAYER.includes(p.stage) && typeof p.goal === 'string') {
+    const goal = p.goal;
+    for (const pre of PRE_TURNS) {
+      const end = applyMoves(f, pre ? [pre, ...moves] : moves);
+      const post = PRE_TURNS.find((t) => t && goalReached(applyMoves(end, t), goal));
+      if (post) return { ok: true, preTurn: pre, postTurn: post };
     }
   }
   return no('not-this-case', "This case isn't on your cube right now.");
