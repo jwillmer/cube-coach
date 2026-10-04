@@ -1,8 +1,10 @@
 // Small hooks for the shell: media queries, viewport height and keyboard shortcuts.
 import { useEffect, useState } from 'react';
-import { useCube } from '../state/cube';
+import type { ViewPreset } from '../cube3d/types';
+import { MODES, useCube } from '../state/cube';
+import { useKeymap } from '../state/settings';
+import { keyToken, resolveMove, viewAction } from './keymap';
 import { useMoveBar } from './moveBar';
-import { KEY_TO_MOVE } from './moves';
 
 export function useMediaQuery(query: string): boolean {
   const [matches, setMatches] = useState(() => window.matchMedia(query).matches);
@@ -42,20 +44,67 @@ function isTyping(target: EventTarget | null): boolean {
   return false;
 }
 
+const VIEW_ORDER: readonly ViewPreset[] = ['front-right', 'front-left', 'below'];
+
+/** Ask the page to open Settings → Keyboard (the shortcuts panel). */
+export function openShortcuts(): void {
+  window.dispatchEvent(new CustomEvent('cube:show-tab', { detail: 'keys' }));
+}
+
 /**
- * Desktop shortcuts: U D L R F B M E S X Y Z turn (Shift = prime; ' or 2 first arms "other way"
- * or "twice" for the next letter, like the move bar's toggles), Ctrl+Z / Ctrl+Shift+Z undo
- * and redo, Space play/pause, ←/→ one move, Alt+←/→ one step. Turning and undo/redo only
- * work while the move bar is shown (My cube, or Learn's "Try it yourself").
+ * Desktop shortcuts. Turning keys come from the active keymap (Learning: U D L R F B M E S X Y Z;
+ * Shift = the other way; ' or 2 first arms "other way" / "twice" for the next letter, like the
+ * move bar's toggles). Ctrl+Z / Ctrl+Shift+Z undo and redo, Space play/pause, ←/→ one move,
+ * Alt+←/→ one step. Turning and undo/redo only work while the move bar is shown (My cube, or
+ * Learn's "Try it yourself"). View and mode keys (Alt+K/T/V/0/M, see keymap.ts) and "?" work
+ * everywhere except while typing.
  */
 export function useKeyboardShortcuts(): void {
   const cube = useCube();
+  const { bindings } = useKeymap();
   const { visible: turnsOn, modifier, setModifier } = useMoveBar();
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || isTyping(e.target)) return;
       const ctrl = e.ctrlKey || e.metaKey;
       const key = e.key.toLowerCase();
+
+      const action = viewAction(e);
+      if (action) {
+        e.preventDefault();
+        if (e.repeat && action !== 'nextView' && action !== 'prevView') return;
+        switch (action) {
+          case 'lock':
+            cube.setViewLocked(!cube.viewLocked);
+            break;
+          case 'skeleton':
+            cube.setSkeleton(!cube.skeleton);
+            break;
+          case 'nextView':
+          case 'prevView': {
+            const i = cube.viewPreset ? VIEW_ORDER.indexOf(cube.viewPreset) : -1;
+            const n = VIEW_ORDER.length;
+            const next = action === 'nextView' ? (i + 1) % n : i < 0 ? n - 1 : (i - 1 + n) % n;
+            cube.setViewPreset(VIEW_ORDER[next]!);
+            break;
+          }
+          case 'resetView':
+            cube.resetView();
+            break;
+          default: {
+            // Round the header's modes: My cube → Learn → Patterns → My cube.
+            const n = MODES.length;
+            const i = MODES.indexOf(cube.mode);
+            cube.setMode(MODES[(i + (action === 'nextMode' ? 1 : n - 1)) % n]!);
+          }
+        }
+        return;
+      }
+      if (e.key === '?' && !ctrl && !e.altKey) {
+        e.preventDefault();
+        openShortcuts();
+        return;
+      }
 
       if (ctrl && !e.altKey && (key === 'z' || key === 'y')) {
         if (!turnsOn) return;
@@ -84,18 +133,36 @@ export function useKeyboardShortcuts(): void {
         return;
       }
       if (e.altKey || e.repeat || !turnsOn) return;
-      if (e.key === "'" || e.key === '2') {
+      const token = keyToken(e);
+      if (!token) return;
+      const move = resolveMove(bindings, token, e.shiftKey, modifier);
+      if (move) {
         e.preventDefault();
-        setModifier(modifier === e.key ? '' : e.key);
+        void cube.turn(move).catch(() => undefined);
+        setModifier('');
         return;
       }
-      const family = KEY_TO_MOVE[key];
-      if (!family) return;
-      e.preventDefault();
-      void cube.turn(family + (e.shiftKey ? "'" : modifier)).catch(() => undefined);
-      setModifier('');
+      // Unbound ' and 2 arm the next turn (Shift+' is a " on many layouts: same key).
+      if ((token === "'" || token === '2') && !e.shiftKey) {
+        e.preventDefault();
+        setModifier(modifier === token ? '' : token);
+      }
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [cube, turnsOn, modifier, setModifier]);
+    // Firefox on Windows opens its menu bar when Alt is released: not after one of our combos.
+    let altCombo = false;
+    const onDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Alt') altCombo = viewAction(e) !== null && !isTyping(e.target);
+      onKey(e);
+    };
+    const onUp = (e: KeyboardEvent) => {
+      if (e.key === 'Alt' && altCombo) e.preventDefault();
+      if (e.key === 'Alt') altCombo = false;
+    };
+    window.addEventListener('keydown', onDown);
+    window.addEventListener('keyup', onUp);
+    return () => {
+      window.removeEventListener('keydown', onDown);
+      window.removeEventListener('keyup', onUp);
+    };
+  }, [cube, bindings, turnsOn, modifier, setModifier]);
 }

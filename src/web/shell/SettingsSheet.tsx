@@ -9,11 +9,13 @@ import ErrorBoundary from './ErrorBoundary';
 import InstallHint from './InstallHint';
 import LanguageSwitcher from './LanguageSwitcher';
 import Legend from './Legend';
+import ScoreSettings from './ScoreSettings';
 import { SpeedSetting } from './SetupPanel';
+import ShortcutsPanel from './ShortcutsPanel';
 import { CloseIcon, IconButton } from './ui';
 
-export type SettingsSection = 'colours' | 'legend' | 'mine' | 'connect';
-export const SETTINGS_SECTIONS: readonly SettingsSection[] = ['colours', 'legend', 'mine', 'connect'];
+export type SettingsSection = 'colours' | 'legend' | 'keys' | 'mine' | 'connect';
+export const SETTINGS_SECTIONS: readonly SettingsSection[] = ['colours', 'legend', 'keys', 'mine', 'connect'];
 
 export default function SettingsSheet({
   section,
@@ -90,7 +92,7 @@ export default function SettingsSheet({
                   : 'bg-[var(--surface-2)] text-[var(--muted)] hover:text-[var(--text)]'
               }`}
             >
-              {t(`settings.${s}`)}
+              {s === 'keys' ? t('keys:tab') : t(`settings.${s}`)}
             </button>
           ))}
         </div>
@@ -109,11 +111,13 @@ export default function SettingsSheet({
                 <ColoursPanel />
                 <hr className="border-[var(--border)]" />
                 <SpeedSetting />
+                <ScoreSettings />
                 <InstallHint />
                 <p className="text-[13px] text-[var(--muted)]">{t('settings.version', { version: __APP_VERSION__ })}</p>
               </div>
             )}
             {section === 'legend' && <Legend />}
+            {section === 'keys' && <ShortcutsPanel />}
             {section === 'mine' && <MinePanel />}
             {section === 'connect' && <ConnectAI />}
           </ErrorBoundary>

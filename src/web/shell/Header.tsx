@@ -1,5 +1,5 @@
 // Top bar: logo, the mode switch (Learn · Patterns · My cube), help and settings.
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Mode } from '../state/types';
 import { MODES, useCube } from '../state/cube';
@@ -30,7 +30,7 @@ export function ModeSwitch() {
   const { t } = useTranslation('shell');
   const { mode, setMode } = useCube();
   return (
-    <div role="tablist" aria-label={t('modes.label')} className="flex min-w-0 gap-0.5 rounded-2xl bg-[var(--surface-2)] p-1">
+    <div role="tablist" aria-label={t('modes.label')} aria-keyshortcuts="Alt+M Alt+Shift+M" className="flex min-w-0 gap-0.5 rounded-2xl bg-[var(--surface-2)] p-1">
       {MODES.map((m) => {
         const active = m === mode;
         const Icon = MODE_ICONS[m];
@@ -63,6 +63,11 @@ export default function Header({ onLegend, onSettings }: { onLegend: () => void;
   const { t } = useTranslation('shell');
   const [help, setHelp] = useState(false);
   const closeHelp = useCallback(() => setHelp(false), []);
+  // Another place opens (e.g. "?" → Settings → Keyboard): Help steps aside.
+  useEffect(() => {
+    window.addEventListener('cube:show-tab', closeHelp);
+    return () => window.removeEventListener('cube:show-tab', closeHelp);
+  }, [closeHelp]);
   return (
     <header className="flex h-[60px] shrink-0 items-center gap-1 px-2 sm:gap-2 sm:px-3">
       <div className="flex shrink-0 items-center gap-2 pl-1">

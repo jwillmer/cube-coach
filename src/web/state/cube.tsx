@@ -33,6 +33,7 @@ import { usePatterns } from './patterns';
 import { useSettings } from './settings';
 import { trackIndex } from './track';
 import type { CubeApi, CubeApiV2, CubeTarget, Mode, PlayerState } from './types';
+import type { MineEvent } from './attempt';
 
 /** Milliseconds per quarter turn at speed 1. Half turns take 1.5×. */
 const BASE_MS = 600;
@@ -62,6 +63,12 @@ export interface CubeExtras {
    */
   preview: string | null;
   setPreview(f: string | null): void;
+  /** Moves made on the cube on screen since it was last replaced; `index` = how many are done (the rest can be redone). */
+  history: { moves: string[]; index: number };
+  /** Undo/redo to history position `i` (animated if close, instant if far). */
+  goToHistory(i: number): Promise<void>;
+  /** Hear what happens to My cube (turns, undo/redo, replaced, played by the player). Returns unsubscribe. */
+  onMineEvent(fn: (e: MineEvent) => void): () => void;
 }
 
 export type CubeContextValue = CubeApi & CubeApiV2 & CubeExtras;
@@ -211,7 +218,7 @@ export function CubeProvider({ children }: { children: ReactNode }) {
   const [skeleton, setSkeleton] = useState(initial.skeleton);
   const [pinned, setPinned] = useState<PieceId[]>(initial.pinned);
   const [highlightMove, setHighlightMove] = useState<string | null>(null);
-  const [, setHistVersion] = useState(0);
+  const [histVersion, setHistVersion] = useState(0);
   const [preview, setPreviewState] = useState<string | null>(null);
   const previewRef = useRef<string | null>(null);
   const setPreview = useCallback((f: string | null) => {
@@ -236,6 +243,17 @@ export function CubeProvider({ children }: { children: ReactNode }) {
   speedRef.current = settings.speed;
 
   const bumpHistory = () => setHistVersion((v) => v + 1);
+
+  const mineListeners = useRef(new Set<(e: MineEvent) => void>());
+  /** Tell listeners what happened to My cube; `solved` is where the cube is going to end up. */
+  const emitMine = (kind: 'moves' | 'help', delta: number) => {
+    const e: MineEvent = { kind, delta, solved: planned.current.cubes.mine === SOLVED };
+    for (const fn of mineListeners.current) fn(e);
+  };
+  const onMineEvent = useCallback((fn: (e: MineEvent) => void) => {
+    mineListeners.current.add(fn);
+    return () => void mineListeners.current.delete(fn);
+  }, []);
 
   useEffect(() => {
     saveStored(STORE_KEY, {
@@ -341,6 +359,7 @@ export function CubeProvider({ children }: { children: ReactNode }) {
       }
       h.future = [];
       bumpHistory();
+      if (key === 'mine') emitMine('moves', tokens.length);
       await last;
     },
     [freeMove],
@@ -357,7 +376,9 @@ export function CubeProvider({ children }: { children: ReactNode }) {
     h.future.push(move);
     bumpHistory();
     setPlaying(false);
-    await freeMove(key, invertMove(move));
+    const done = freeMove(key, invertMove(move));
+    if (key === 'mine') emitMine('moves', -1);
+    await done;
   }, [freeMove]);
 
   const redo = useCallback(async () => {
@@ -369,14 +390,46 @@ export function CubeProvider({ children }: { children: ReactNode }) {
     h.past.push(move);
     bumpHistory();
     setPlaying(false);
-    await freeMove(key, move);
+    const done = freeMove(key, move);
+    if (key === 'mine') emitMine('moves', 1);
+    await done;
   }, [freeMove]);
+
+  /** Undo or redo several moves at once: to history position `to` (0 = as replaced). */
+  const goToHistory = useCallback(
+    async (to0: number) => {
+      if (previewRef.current !== null) return;
+      const key = targetRef.current;
+      const h = history.current[key];
+      const all = [...h.past, ...[...h.future].reverse()];
+      const from = h.past.length;
+      const to = Math.max(0, Math.min(all.length, Math.round(to0)));
+      if (to === from) return;
+      const seq = to < from ? all.slice(to, from).reverse().map(invertMove) : all.slice(from, to);
+      history.current[key] = { past: all.slice(0, to), future: all.slice(to).reverse() };
+      bumpHistory();
+      setPlaying(false);
+      let last: Promise<void> = Promise.resolve();
+      if (seq.length <= MAX_ANIMATED_JUMP) {
+        for (const m of seq) last = freeMove(key, m);
+      } else {
+        flush();
+        const f = applyMoves(planned.current.cubes[key], seq);
+        const l = loadedRef.current;
+        setInstant(key, f, l && l.on === key ? trackIndex(l.states, planned.current.index, f) : planned.current.index);
+      }
+      if (key === 'mine') emitMine('moves', to - from);
+      await last;
+    },
+    [freeMove, flush, setInstant],
+  );
 
   const setCube = useCallback(
     (key: CubeTarget, f: Facelets) => {
       setPlaying(false);
       setInstant(key, f, planned.current.index);
       clearHistory(key);
+      if (key === 'mine') for (const fn of mineListeners.current) fn({ kind: 'set', solved: f === SOLVED });
     },
     [setInstant],
   );
@@ -450,6 +503,7 @@ export function CubeProvider({ children }: { children: ReactNode }) {
         h.future = [];
         bumpHistory();
       }
+      emitMine('help', pre.length);
     },
     [setInstant, flush, enqueue],
   );
@@ -466,14 +520,18 @@ export function CubeProvider({ children }: { children: ReactNode }) {
     const l = loadedRef.current;
     const i = planned.current.index;
     if (!l || i >= l.moves.length || !attached()) return;
-    await enqueue(l.on, l.moves[i]!, i + 1);
+    const done = enqueue(l.on, l.moves[i]!, i + 1);
+    if (l.on === 'mine') emitMine('help', 1);
+    await done;
   }, [enqueue]);
 
   const moveBack = useCallback(async () => {
     const l = loadedRef.current;
     const i = planned.current.index;
     if (!l || i <= 0 || !attached()) return;
-    await enqueue(l.on, invertMove(l.moves[i - 1]!), i - 1);
+    const done = enqueue(l.on, invertMove(l.moves[i - 1]!), i - 1);
+    if (l.on === 'mine') emitMine('help', -1);
+    await done;
   }, [enqueue]);
 
   const goTo = useCallback(
@@ -484,11 +542,13 @@ export function CubeProvider({ children }: { children: ReactNode }) {
       const from = planned.current.index;
       if (!attached() || Math.abs(to - from) > MAX_ANIMATED_JUMP) {
         setInstant(l.on, l.states[to]!, to);
+        if (l.on === 'mine') emitMine('help', to - from);
         return;
       }
       let last: Promise<void> = Promise.resolve();
       for (let i = from; i < to; i++) last = enqueue(l.on, l.moves[i]!, i + 1);
       for (let i = from; i > to; i--) last = enqueue(l.on, invertMove(l.moves[i - 1]!), i - 1);
+      if (l.on === 'mine') emitMine('help', to - from);
       await last;
     },
     [enqueue, setInstant],
@@ -566,7 +626,9 @@ export function CubeProvider({ children }: { children: ReactNode }) {
     const l = loadedRef.current;
     if (!l) return;
     setPlaying(false);
+    const back = planned.current.index;
     setInstant(l.on, l.states[0]!, 0);
+    if (l.on === 'mine') emitMine('help', -back);
     if (modeRef.current !== 'mycube') setViewPreset('front-right');
     window.setTimeout(() => {
       if (loadedRef.current === l && planned.current.index === 0) setPlaying(true);
@@ -639,6 +701,11 @@ export function CubeProvider({ children }: { children: ReactNode }) {
   );
 
   const h = history.current[target];
+  const historyView = useMemo(
+    () => ({ moves: [...h.past, ...[...h.future].reverse()], index: h.past.length }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [h, histVersion, h.past.length, h.future.length],
+  );
   const value: CubeContextValue = {
     facelets: preview !== null && target === 'mine' ? preview : cubes[target],
     busy,
@@ -687,6 +754,9 @@ export function CubeProvider({ children }: { children: ReactNode }) {
     replay,
     preview,
     setPreview,
+    history: historyView,
+    goToHistory,
+    onMineEvent,
   };
 
   return <CubeContext.Provider value={value}>{children}</CubeContext.Provider>;

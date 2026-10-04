@@ -1,0 +1,41 @@
+{
+  "history": {
+    "title": "Verlauf",
+    "count_one": "{{count}} Zug",
+    "count_other": "{{count}} Züge",
+    "hint": "Tippe auf einen Zug, um dorthin zurückzugehen. Graue Züge wurden rückgängig gemacht — tippe einen an, um bis dahin wiederherzustellen.",
+    "label": "Züge an diesem Würfel",
+    "start": "Anfang",
+    "startLabel": "Zurück zu vor dem ersten Zug",
+    "chip": "Zu nach Zug {{n}}, {{move}}",
+    "chipUndone": "Bis Zug {{n}}, {{move}}, wiederherstellen"
+  },
+  "line": {
+    "label": "Dieser Lösungsversuch",
+    "moves_one": "{{count}} Zug",
+    "moves_other": "{{count}} Züge",
+    "helped": "mit Hilfe"
+  },
+  "solved": {
+    "result": "Gelöst in {{what}}",
+    "newRecord": "Neuer Rekord!",
+    "helped": "Diesmal hattest du Hilfe, deshalb zählt es nicht als Rekord.",
+    "records": "Deine Bestwerte: {{what}}"
+  },
+  "settings": {
+    "title": "Zählen",
+    "hint": "Freiwillig und anfangs aus — ohne Uhr lernt es sich leichter.",
+    "showMoves": "Zugzähler anzeigen",
+    "showMovesHint": "Zählt deine Drehungen, während du einen gemischten Würfel löst.",
+    "showTimer": "Stoppuhr anzeigen",
+    "showTimerHint": "Startet mit deiner ersten Drehung nach dem Mischen."
+  },
+  "records": {
+    "title": "Deine Rekorde",
+    "fewest": "Wenigste Züge",
+    "fastest": "Schnellste Zeit",
+    "none": "Noch keiner",
+    "ownOnly": "Nur Lösungen ohne Hilfe zählen.",
+    "clear": "Rekorde löschen"
+  }
+}

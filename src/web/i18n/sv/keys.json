@@ -1,0 +1,65 @@
+{
+  "title": "Kortkommandon",
+  "tab": "Tangentbord",
+  "intro": "Med ett tangentbord kan du vrida kuben, byta vy och byta läge utan mus.",
+  "open": "Kortkommandon",
+  "helpBody": "Vrid med bokstavstangenter, byt vy med Alt-tangenter. Tryck ? när som helst för att se alla.",
+  "layout": {
+    "title": "Tangenter för att vrida",
+    "label": "Tangentlayout",
+    "learning": "Lärande",
+    "learningHint": "Dragets bokstav: R vrider R. Bäst medan du lär dig notationen.",
+    "speed": "Speed (två händer)",
+    "speedHint": "csTimers layout: båda händerna på hemraden, som när du vrider en riktig kub (I = R, K = R').",
+    "custom": "Egen",
+    "customHint": "Dina egna tangenter, med en av layouterna som start."
+  },
+  "moves": {
+    "where": "Vridtangenterna fungerar i Min kub och under ”Prova själv” i Lär dig.",
+    "shift": "Skift + en tangent vrider draget åt andra hållet.",
+    "modifiers": "Tryck ' eller 2 först: nästa bokstav vrider åt andra hållet eller två gånger.",
+    "keyboard": "Tangenterna och dragen de vrider",
+    "table": "Dragtangenter",
+    "move": "Drag",
+    "key": "Tangent",
+    "noKey": "ingen tangent",
+    "or": "eller"
+  },
+  "view": {
+    "title": "Vy och lägen",
+    "lock": "Lås eller lås upp vyn",
+    "skeleton": "Genomskinligt på eller av",
+    "nextView": "Nästa vy",
+    "prevView": "Föregående vy",
+    "resetView": "Återställ vyn",
+    "nextMode": "Nästa läge ({{modes}})",
+    "prevMode": "Föregående läge",
+    "help": "Öppna den här listan",
+    "close": "Stäng panelen överst",
+    "blocked": "Vissa webbläsare behåller en tangentkombination för sig själva. Om en inte gör något här fungerar knapparna på skärmen ändå."
+  },
+  "player": {
+    "title": "Uppspelning och historik",
+    "play": "Spela upp / pausa ett exempel",
+    "move": "Ett drag bakåt / framåt",
+    "step": "Ett steg bakåt / framåt",
+    "undo": "Ångra en vridning",
+    "redo": "Gör om en vridning"
+  },
+  "custom": {
+    "title": "Dina tangenter",
+    "howTo": "Klicka på ett drag och tryck sedan den tangent du vill ha.",
+    "waiting": "Tryck en tangent för {{move}} … (Esc avbryter, Backsteg tar bort tangenten)",
+    "assigned": "{{key}} vrider nu {{move}}.",
+    "clash": "{{key}} var tangenten för {{other}}. Den vrider nu {{move}}, så {{other}} har ingen tangent.",
+    "reserved": "{{key}} används av sidan och kan inte vrida ett drag.",
+    "removed": "{{move}} har ingen tangent nu.",
+    "edit": "Byt tangent för {{move}} (nu: {{key}})",
+    "resetLearning": "Börja om från Lärande",
+    "resetSpeed": "Börja om från Speed"
+  },
+  "tip": {
+    "turn": "{{move}}: {{key}} · {{prime}}: {{primeKey}}",
+    "twiceNone": "Två gånger: ingen tangent i den här layouten (tryck här)"
+  }
+}

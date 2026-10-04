@@ -14,11 +14,13 @@ import { useKeyboardShortcuts, useMediaQuery, useViewportHeight } from './shell/
 import MoveButtons from './shell/MoveButtons';
 import { MoveBarProvider, useMoveBar } from './shell/moveBar';
 import MyCubePanel from './shell/MyCubePanel';
+import ScoreLine from './shell/ScoreLine';
 import SettingsSheet, { SETTINGS_SECTIONS, type SettingsSection } from './shell/SettingsSheet';
 import StageToolbar from './shell/StageToolbar';
 import { CubeProvider, MODES, useCube } from './state/cube';
 import { PatternsProvider } from './state/patterns';
 import { ProgressProvider } from './state/progress';
+import { ScoreProvider } from './state/score';
 import { SettingsProvider, useSettings } from './state/settings';
 import type { Mode } from './state/types';
 
@@ -90,6 +92,7 @@ function StageColumn({ onBarHeight }: { onBarHeight?: (h: number) => void }) {
       <CubeStage />
       {moveBar.visible && (
         <div ref={barRef} className="shrink-0">
+          <ScoreLine />
           <MoveButtons />
         </div>
       )}
@@ -306,9 +309,11 @@ export default function App() {
       <PatternsProvider>
         <ProgressProvider>
           <CubeProvider>
-            <MoveBarProvider>
-              <Shell />
-            </MoveBarProvider>
+            <ScoreProvider>
+              <MoveBarProvider>
+                <Shell />
+              </MoveBarProvider>
+            </ScoreProvider>
           </CubeProvider>
         </ProgressProvider>
       </PatternsProvider>

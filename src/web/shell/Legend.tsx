@@ -3,7 +3,8 @@
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCube } from '../state/cube';
-import { useSettings } from '../state/settings';
+import { useKeymap, useSettings } from '../state/settings';
+import { keyLabel, keysFor } from './keymap';
 import { type NotationKey, notationText } from '@shared/content/content';
 import { MOVE_FAMILIES, type MoveFamily } from './moves';
 import { ChevronIcon, Hint, SectionTitle } from './ui';
@@ -83,6 +84,8 @@ function MovePicture({ colour }: { colour: string }) {
 function FamilyRow({ fam }: { fam: MoveFamily }) {
   const { t } = useTranslation('shell');
   const { colours } = useSettings().settings.scheme;
+  // The active layout's key for this move (Learning: its letter); none → no key cap.
+  const key = keysFor(useKeymap().bindings, fam.move).map(keyLabel).join(' ');
   return (
     <li className="flex items-center gap-3 rounded-2xl bg-[var(--surface-2)] p-2 pr-3">
       <div className="flex gap-1">
@@ -98,9 +101,11 @@ function FamilyRow({ fam }: { fam: MoveFamily }) {
           {notationText(fam.move as NotationKey)}
         </span>
       </div>
-      <span className="hidden shrink-0 [@media(pointer:fine)]:inline" aria-label={t('legend.keyFor', { key: fam.key })}>
-        <Kbd>{fam.key}</Kbd>
-      </span>
+      {key && (
+        <span className="hidden shrink-0 [@media(pointer:fine)]:inline" aria-label={t('legend.keyFor', { key })}>
+          <Kbd>{key}</Kbd>
+        </span>
+      )}
     </li>
   );
 }

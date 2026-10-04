@@ -1,0 +1,65 @@
+{
+  "title": "Keyboard shortcuts",
+  "tab": "Keyboard",
+  "intro": "With a keyboard you can turn the cube, change the view and switch modes without the mouse.",
+  "open": "Keyboard shortcuts",
+  "helpBody": "Turn with letter keys, change the view with Alt keys. Press ? any time to see them all.",
+  "layout": {
+    "title": "Turning keys",
+    "label": "Key layout",
+    "learning": "Learning",
+    "learningHint": "The letter of the move: R turns R. Best while you learn the notation.",
+    "speed": "Speed (two hands)",
+    "speedHint": "csTimer's layout: both hands on the home row, like turning a real cube (I = R, K = R').",
+    "custom": "Custom",
+    "customHint": "Your own keys, started from one of the layouts."
+  },
+  "moves": {
+    "where": "Turning keys work in My cube and in Learn's \"Try it yourself\".",
+    "shift": "Shift + a key turns its move the other way.",
+    "modifiers": "Press ' or 2 first: the next letter turns the other way or twice.",
+    "keyboard": "Keys on the keyboard and the moves they turn",
+    "table": "Move keys",
+    "move": "Move",
+    "key": "Key",
+    "noKey": "no key",
+    "or": "or"
+  },
+  "view": {
+    "title": "View and modes",
+    "lock": "Lock or unlock the view",
+    "skeleton": "See-through on or off",
+    "nextView": "Next view",
+    "prevView": "Previous view",
+    "resetView": "Reset the view",
+    "nextMode": "Next mode ({{modes}})",
+    "prevMode": "Previous mode",
+    "help": "Open this list",
+    "close": "Close the panel on top",
+    "blocked": "Some browsers keep a key combination for themselves. If one does nothing here, the buttons on screen still work."
+  },
+  "player": {
+    "title": "Player and history",
+    "play": "Play / pause an example",
+    "move": "One move back / forward",
+    "step": "One step back / forward",
+    "undo": "Undo a turn",
+    "redo": "Redo a turn"
+  },
+  "custom": {
+    "title": "Your keys",
+    "howTo": "Click a move, then press the key you want for it.",
+    "waiting": "Press a key for {{move}} … (Esc cancels, Backspace removes its key)",
+    "assigned": "{{key}} now turns {{move}}.",
+    "clash": "{{key}} was the key for {{other}}. It now turns {{move}}, so {{other}} has no key.",
+    "reserved": "{{key}} is used by the page and can't turn a move.",
+    "removed": "{{move}} has no key now.",
+    "edit": "Change the key for {{move}} (now: {{key}})",
+    "resetLearning": "Start over from Learning",
+    "resetSpeed": "Start over from Speed"
+  },
+  "tip": {
+    "turn": "{{move}}: {{key}} · {{prime}}: {{primeKey}}",
+    "twiceNone": "Twice: no key in this layout (tap here)"
+  }
+}

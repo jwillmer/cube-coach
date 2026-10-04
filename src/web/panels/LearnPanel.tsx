@@ -18,6 +18,7 @@ import {
 import { BUILTIN_PATTERNS, type Pattern, type Stage } from '@shared/patterns';
 import { solveBeginner } from '@shared/solver';
 import { useBackLayer } from '../shell/backNav';
+import History from '../shell/History';
 import { loadStored, removeStored, saveStored } from '../storage';
 import { useMoveBar } from '../shell/moveBar';
 import { useCube } from '../state/cube';
@@ -912,6 +913,8 @@ function Practice({ entry, onShowPlayer }: { entry: (typeof COURSE)[number]; onS
           <Notice tone="danger">{error}</Notice>
         </div>
       )}
+
+      {active && synced && onExample && !success && !cube.player.pattern && <History className="mt-3" />}
 
       <div className="mt-3 flex flex-wrap gap-2">
         {success ? (

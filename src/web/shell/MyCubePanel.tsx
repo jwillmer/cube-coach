@@ -14,6 +14,8 @@ import { Notice, showTab, useScrollTopOn } from '../panels/shared';
 import { useCube } from '../state/cube';
 import { useSettings } from '../state/settings';
 import { useBackLayer } from './backNav';
+import History from './History';
+import { SolvedScore } from './ScoreLine';
 import SetupPanel from './SetupPanel';
 import { Button, ChevronIcon, Hint, SectionTitle } from './ui';
 
@@ -103,9 +105,10 @@ function WhatsNext({ onCopy }: { onCopy: () => void }) {
       {next.kind === 'solved' && (
         <div role="status" className="flex flex-col gap-3 rounded-2xl bg-[color-mix(in_srgb,var(--ok)_14%,var(--surface))] p-4">
           <div className="flex flex-col gap-1">
-            <p className="font-display text-[20px] font-semibold text-[var(--ok)]">{t('mycube.next.solved')}</p>
+            <p className="font-display text-[20px] font-semibold text-[color-mix(in_srgb,var(--ok)_75%,var(--text))]">{t('mycube.next.solved')}</p>
             <p className="text-[15px] leading-relaxed text-[var(--text)]">{t('mycube.next.solvedHint')}</p>
           </div>
+          <SolvedScore />
           <div className="flex flex-wrap gap-2">
             <Button variant="primary" onClick={() => void scramble()} disabled={mixing}>
               {mixing ? t('mycube.next.scrambling') : t('mycube.next.scramble')}
@@ -239,6 +242,8 @@ export default function MyCubePanel() {
         <SectionTitle>{t('mycube.title')}</SectionTitle>
         <Hint>{copying ? t('mycube.copyingHint') : t('mycube.hint')}</Hint>
       </div>
+
+      {!copying && <History />}
 
       {!copying && <WhatsNext onCopy={openSetup} />}
 

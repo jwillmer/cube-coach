@@ -9,6 +9,7 @@ import type { ViewPreset } from '../cube3d/types';
 import { useCube } from '../state/cube';
 import { loadStored, saveStored } from '../storage';
 import { webglAvailable } from '../cube3d/NoWebGL';
+import { VIEW_KEYS, type ViewAction } from './keymap';
 import { CloseIcon, LockIcon, PresetIcon, SkeletonIcon, UnlockIcon } from './ui';
 
 const PRESETS: readonly ViewPreset[] = ['front-right', 'front-left', 'below'];
@@ -27,6 +28,7 @@ function ToolButton({
   tip,
   side,
   pressed,
+  keys,
   onClick,
   children,
 }: {
@@ -34,6 +36,8 @@ function ToolButton({
   tip: string;
   side: 'left' | 'right';
   pressed?: boolean;
+  /** Keyboard shortcut(s), shown in the tooltip and announced as aria-keyshortcuts. */
+  keys?: readonly ViewAction[];
   onClick: () => void;
   children: ReactNode;
 }) {
@@ -42,6 +46,7 @@ function ToolButton({
       type="button"
       aria-label={label}
       aria-pressed={pressed}
+      aria-keyshortcuts={keys?.map((k) => VIEW_KEYS[k].join('+')).join(' ')}
       onClick={onClick}
       className={`group relative inline-flex size-11 items-center justify-center rounded-[14px] transition active:scale-95 ${
         pressed ? 'bg-[var(--accent-soft)] text-[var(--accent)]' : 'text-[var(--muted)] hover:text-[var(--text)]'
@@ -50,6 +55,15 @@ function ToolButton({
       {children}
       <span aria-hidden="true" className={`${TIP} ${side === 'left' ? 'left-0' : 'right-0'}`}>
         {tip}
+        {keys && (
+          <span className="mt-1 flex flex-wrap gap-1">
+            {keys.map((k) => (
+              <kbd key={k} className="rounded border border-current/30 px-1 font-sans text-[11px] font-semibold opacity-80">
+                {VIEW_KEYS[k].join('+')}
+              </kbd>
+            ))}
+          </span>
+        )}
       </span>
     </button>
   );
@@ -87,6 +101,7 @@ export default function StageToolbar() {
           tip={cube.viewLocked ? t('view.tip.unlock') : t('view.tip.lock')}
           side="left"
           pressed={cube.viewLocked}
+          keys={['lock']}
           onClick={tap(() => cube.setViewLocked(!cube.viewLocked))}
         >
           {cube.viewLocked ? <LockIcon className="size-5" /> : <UnlockIcon className="size-5" />}
@@ -97,6 +112,7 @@ export default function StageToolbar() {
           tip={cube.skeleton ? t('view.tip.skeletonOn') : t('view.tip.skeletonOff')}
           side="left"
           pressed={cube.skeleton}
+          keys={['skeleton']}
           onClick={tap(() => cube.setSkeleton(!cube.skeleton))}
         >
           <SkeletonIcon className="size-5" />
@@ -110,6 +126,7 @@ export default function StageToolbar() {
             tip={t(`view.presets.${p}`)}
             side="right"
             pressed={cube.viewPreset === p}
+            keys={['nextView', 'prevView']}
             onClick={tap(() => cube.setViewPreset(p))}
           >
             <PresetIcon preset={p} className="size-[22px]" />

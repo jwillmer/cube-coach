@@ -8,7 +8,7 @@ import { z } from 'zod';
 import { registerContentLanguage, setContentLanguage } from '@shared/content/content';
 import { loadStored, saveStored } from '../storage';
 
-export const NAMESPACES = ['shell', 'panels', 'relay', 'help'] as const;
+export const NAMESPACES = ['shell', 'panels', 'relay', 'help', 'score', 'keys'] as const;
 
 /** Languages offered in the switcher, each labelled in its own language (never translated). */
 export const LANGUAGES = [

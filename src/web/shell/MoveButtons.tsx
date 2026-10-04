@@ -6,7 +6,9 @@ import { type ReactNode, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Face } from '@shared/cube';
 import { useCube } from '../state/cube';
-import { useSettings } from '../state/settings';
+import { useKeymap, useSettings } from '../state/settings';
+import { ariaKeys } from './keymap';
+import { chordText } from './ShortcutsPanel';
 import { type MoveModifier, useMoveBar } from './moveBar';
 import { IconButton, RedoIcon, UndoIcon } from './ui';
 
@@ -31,6 +33,9 @@ const KEY_BASE =
 
 export default function MoveButtons() {
   const { t } = useTranslation('shell');
+  const { t: tk } = useTranslation('keys');
+  const { bindings } = useKeymap();
+  const keyOf = (m: string) => chordText(bindings, m, tk('moves.noKey'), tk('moves.or'));
   const cube = useCube();
   const { colours } = useSettings().settings.scheme;
   const { setHighlightMove } = cube;
@@ -51,19 +56,20 @@ export default function MoveButtons() {
 
   const moveKey = (base: string, face?: Face) => {
     const move = base + mod;
-    const key = base.toUpperCase();
+    const prime = `${base}'`;
+    const shortcuts = [ariaKeys(bindings, base), ariaKeys(bindings, prime)].filter(Boolean).join(' ');
     return (
       <button
         key={base}
         type="button"
         aria-label={t('moveBar.turn', { move })}
-        aria-keyshortcuts={`${key} Shift+${key}`}
+        aria-keyshortcuts={shortcuts || undefined}
         onClick={() => turn(base)}
         onPointerEnter={(e) => e.pointerType === 'mouse' && setHighlightMove(move)}
         onPointerLeave={(e) => e.pointerType === 'mouse' && setHighlightMove(null)}
         className={`${KEY_BASE} group text-[var(--text)] hover:bg-[var(--surface-2)]`}
       >
-        <KeyTip>{t('moveBar.keyTurn', { move: base, key, prime: `${base}'`, twice: `${base}2` })}</KeyTip>
+        <KeyTip>{tk('tip.turn', { move: base, key: keyOf(base), prime, primeKey: keyOf(prime) })}</KeyTip>
         {face && (
           <span
             aria-hidden="true"
@@ -81,7 +87,7 @@ export default function MoveButtons() {
       type="button"
       aria-pressed={mod === m}
       aria-label={label}
-      aria-keyshortcuts={m === "'" ? "' Shift" : '2'}
+      aria-keyshortcuts={bindings[m] ? undefined : m}
       onClick={() => toggleMod(m)}
       className={`${KEY_BASE} group w-11 shrink-0 ${
         mod === m
@@ -116,8 +122,8 @@ export default function MoveButtons() {
           aria-label={t('moveBar.modifiers')}
           className="flex shrink-0 gap-0.5 rounded-xl bg-[var(--surface)] p-0.5 shadow-[var(--shadow)] @2xl:order-1"
         >
-          {modKey("'", t('moveBar.prime'), t('moveBar.keyPrime'))}
-          {modKey('2', t('moveBar.twice'), t('moveBar.keyTwice'))}
+          {modKey("'", t('moveBar.prime'), bindings["'"] ? tk('moves.shift') : t('moveBar.keyPrime'))}
+          {modKey('2', t('moveBar.twice'), bindings['2'] ? tk('tip.twiceNone') : t('moveBar.keyTwice'))}
         </div>
         <p
           aria-live="polite"

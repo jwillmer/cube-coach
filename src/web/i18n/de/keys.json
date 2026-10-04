@@ -1,0 +1,65 @@
+{
+  "title": "Tastenkürzel",
+  "tab": "Tastatur",
+  "intro": "Mit einer Tastatur kannst du den Würfel drehen, die Ansicht ändern und den Modus wechseln – ganz ohne Maus.",
+  "open": "Tastenkürzel",
+  "helpBody": "Mit Buchstabentasten drehen, mit Alt-Tasten die Ansicht ändern. Drücke jederzeit ?, um alle zu sehen.",
+  "layout": {
+    "title": "Tasten zum Drehen",
+    "label": "Tastenbelegung",
+    "learning": "Lernen",
+    "learningHint": "Der Buchstabe des Zugs: R dreht R. Am besten, solange du die Notation lernst.",
+    "speed": "Speed (zwei Hände)",
+    "speedHint": "Die Belegung von csTimer: beide Hände auf der Grundreihe, wie beim echten Würfel (I = R, K = R').",
+    "custom": "Eigene",
+    "customHint": "Deine eigenen Tasten, ausgehend von einer der Belegungen."
+  },
+  "moves": {
+    "where": "Die Drehtasten wirken in „Mein Würfel“ und bei „Selbst probieren“ in Lernen.",
+    "shift": "Umschalt + Taste dreht den Zug in die andere Richtung.",
+    "modifiers": "Zuerst ' oder 2 drücken: Der nächste Buchstabe dreht andersherum oder doppelt.",
+    "keyboard": "Tasten der Tastatur und die Züge, die sie drehen",
+    "table": "Zugtasten",
+    "move": "Zug",
+    "key": "Taste",
+    "noKey": "keine Taste",
+    "or": "oder"
+  },
+  "view": {
+    "title": "Ansicht und Modi",
+    "lock": "Ansicht sperren oder entsperren",
+    "skeleton": "Durchsicht an oder aus",
+    "nextView": "Nächste Ansicht",
+    "prevView": "Vorige Ansicht",
+    "resetView": "Ansicht zurücksetzen",
+    "nextMode": "Nächster Modus ({{modes}})",
+    "prevMode": "Voriger Modus",
+    "help": "Diese Liste öffnen",
+    "close": "Oberstes Fenster schließen",
+    "blocked": "Manche Browser behalten eine Tastenkombination für sich. Wenn eine hier nichts tut, funktionieren die Schaltflächen auf dem Bildschirm trotzdem."
+  },
+  "player": {
+    "title": "Abspielen und Verlauf",
+    "play": "Beispiel abspielen / anhalten",
+    "move": "Einen Zug zurück / vor",
+    "step": "Einen Schritt zurück / vor",
+    "undo": "Drehung rückgängig",
+    "redo": "Drehung wiederholen"
+  },
+  "custom": {
+    "title": "Deine Tasten",
+    "howTo": "Klicke auf einen Zug und drücke dann die gewünschte Taste.",
+    "waiting": "Drücke eine Taste für {{move}} … (Esc bricht ab, Rücktaste entfernt die Taste)",
+    "assigned": "{{key}} dreht jetzt {{move}}.",
+    "clash": "{{key}} war die Taste für {{other}}. Sie dreht jetzt {{move}}, {{other}} hat also keine Taste mehr.",
+    "reserved": "{{key}} wird von der Seite benutzt und kann keinen Zug drehen.",
+    "removed": "{{move}} hat jetzt keine Taste.",
+    "edit": "Taste für {{move}} ändern (jetzt: {{key}})",
+    "resetLearning": "Neu beginnen mit Lernen",
+    "resetSpeed": "Neu beginnen mit Speed"
+  },
+  "tip": {
+    "turn": "{{move}}: {{key}} · {{prime}}: {{primeKey}}",
+    "twiceNone": "Doppelt: keine Taste in dieser Belegung (hier tippen)"
+  }
+}

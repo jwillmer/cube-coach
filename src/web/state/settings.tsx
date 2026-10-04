@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { FACES, type Face } from '@shared/cube';
 import i18n, { LANGUAGES } from '../i18n';
 import { KEYS, loadStored, saveStored } from '../storage';
+import { type Bindings, type KeymapChoice, type KeymapPreset, PRESET_BINDINGS } from '../shell/keymap';
 import type { ColourScheme, Settings, SettingsApi } from './types';
 
 type PresetId = Exclude<ColourScheme['preset'], 'custom'>;
@@ -200,11 +201,75 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     () => ({ settings, update, updateScheme, resolveText }),
     [settings, update, updateScheme, resolveText],
   );
-  return <SettingsContext.Provider value={api}>{children}</SettingsContext.Provider>;
+  return (
+    <SettingsContext.Provider value={api}>
+      <KeymapProvider>{children}</KeymapProvider>
+    </SettingsContext.Provider>
+  );
 }
 
 export function useSettings(): SettingsApi {
   const ctx = useContext(SettingsContext);
   if (!ctx) throw new Error('useSettings() must be used inside <SettingsProvider>.');
+  return ctx;
+}
+
+// --- keyboard layout (kept beside the settings, under its own key) ---------------------------
+const KEYMAP_KEY = 'keymap.v1';
+const KeymapSchema = z.object({
+  choice: z.enum(['learning', 'speed', 'custom']),
+  /** The preset the custom layout was started from ("reset" goes back to it). */
+  base: z.enum(['learning', 'speed']),
+  custom: z.record(z.string().min(1).max(4), z.string().min(1).max(4)),
+});
+type StoredKeymap = z.infer<typeof KeymapSchema>;
+
+export interface KeymapApi {
+  choice: KeymapChoice;
+  base: KeymapPreset;
+  /** The active key → move table. */
+  bindings: Bindings;
+  /** The custom table (kept while another preset is active). */
+  custom: Bindings;
+  setChoice(c: KeymapChoice): void;
+  /** Start the custom layout over from a preset (and switch to it). */
+  resetCustom(base: KeymapPreset): void;
+  setCustom(b: Bindings): void;
+}
+
+const KeymapContext = createContext<KeymapApi | null>(null);
+
+function KeymapProvider({ children }: { children: ReactNode }) {
+  const [stored, setStored] = useState<StoredKeymap>(() =>
+    loadStored<StoredKeymap>(KEYMAP_KEY, KeymapSchema, { choice: 'learning', base: 'learning', custom: { ...PRESET_BINDINGS.learning } }),
+  );
+  useEffect(() => {
+    saveStored(KEYMAP_KEY, stored);
+  }, [stored]);
+  const setChoice = useCallback((choice: KeymapChoice) => setStored((s) => ({ ...s, choice })), []);
+  const resetCustom = useCallback(
+    (base: KeymapPreset) => setStored({ choice: 'custom', base, custom: { ...PRESET_BINDINGS[base] } }),
+    [],
+  );
+  const setCustom = useCallback((custom: Bindings) => setStored((s) => ({ ...s, choice: 'custom', custom })), []);
+  const api = useMemo<KeymapApi>(
+    () => ({
+      choice: stored.choice,
+      base: stored.base,
+      bindings: stored.choice === 'custom' ? stored.custom : PRESET_BINDINGS[stored.choice],
+      custom: stored.custom,
+      setChoice,
+      resetCustom,
+      setCustom,
+    }),
+    [stored, setChoice, resetCustom, setCustom],
+  );
+  return <KeymapContext.Provider value={api}>{children}</KeymapContext.Provider>;
+}
+
+/** The keyboard layout for turning (preset or custom), persisted in the browser. */
+export function useKeymap(): KeymapApi {
+  const ctx = useContext(KeymapContext);
+  if (!ctx) throw new Error('useKeymap() must be used inside <SettingsProvider>.');
   return ctx;
 }

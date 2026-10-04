@@ -9,7 +9,7 @@ import { openHelp } from '../panels/help/nav';
 import { showTab } from '../panels/shared';
 import { useSettings } from '../state/settings';
 import { useBackLayer } from './backNav';
-import { useMediaQuery } from './hooks';
+import { openShortcuts, useMediaQuery } from './hooks';
 import LanguageSwitcher from './LanguageSwitcher';
 import { Button, CloseIcon, IconButton, LearnIcon, LockIcon, MyCubeIcon, PatternsIcon, PresetIcon, SkeletonIcon } from './ui';
 
@@ -37,6 +37,7 @@ const P = ({ children }: { children: ReactNode }) => <p className="text-[14px] l
 
 export default function Help({ onClose, onLegend }: { onClose: () => void; onLegend: () => void }) {
   const { t } = useTranslation('shell');
+  const { t: tk } = useTranslation('keys');
   const { resolveText } = useSettings();
   const wide = useMediaQuery(WIDE_QUERY);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -117,6 +118,13 @@ export default function Help({ onClose, onLegend }: { onClose: () => void; onLeg
               <Row icon={<SkeletonIcon className="size-[18px]" />}>{t('help.turning.skeleton')}</Row>
               <Row icon={<PresetIcon preset="front-right" className="size-[18px]" />}>{t('help.turning.presets')}</Row>
             </ul>
+          </Section>
+
+          <Section title={tk('title')}>
+            <P>{tk('helpBody')}</P>
+            <Button className="self-start" aria-keyshortcuts="?" onClick={go(openShortcuts)}>
+              {tk('open')}
+            </Button>
           </Section>
 
           <Section title={t('help.stuck.title')}>

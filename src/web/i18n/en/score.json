@@ -1,0 +1,41 @@
+{
+  "history": {
+    "title": "History",
+    "count_one": "{{count}} move",
+    "count_other": "{{count}} moves",
+    "hint": "Tap a move to go back to it. Greyed moves were undone — tap one to redo up to it.",
+    "label": "Moves made on this cube",
+    "start": "Start",
+    "startLabel": "Go back to before the first move",
+    "chip": "Go to after move {{n}}, {{move}}",
+    "chipUndone": "Redo up to move {{n}}, {{move}}"
+  },
+  "line": {
+    "label": "This solve",
+    "moves_one": "{{count}} move",
+    "moves_other": "{{count}} moves",
+    "helped": "with help"
+  },
+  "solved": {
+    "result": "Solved in {{what}}",
+    "newRecord": "New record!",
+    "helped": "You had help this time, so it doesn't count as a record.",
+    "records": "Your best: {{what}}"
+  },
+  "settings": {
+    "title": "Counting",
+    "hint": "Optional, and off at first — learning is easier without a clock.",
+    "showMoves": "Show move counter",
+    "showMovesHint": "Counts your turns while you solve a mixed-up cube.",
+    "showTimer": "Show timer",
+    "showTimerHint": "Starts at your first turn after mixing the cube."
+  },
+  "records": {
+    "title": "Your records",
+    "fewest": "Fewest moves",
+    "fastest": "Fastest",
+    "none": "None yet",
+    "ownOnly": "Only solves without help count.",
+    "clear": "Clear records"
+  }
+}

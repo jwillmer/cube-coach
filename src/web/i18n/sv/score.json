@@ -1,0 +1,41 @@
+{
+  "history": {
+    "title": "Historik",
+    "count_one": "{{count}} drag",
+    "count_other": "{{count}} drag",
+    "hint": "Tryck på ett drag för att gå tillbaka dit. Gråa drag har ångrats — tryck på ett för att göra om fram till det.",
+    "label": "Drag gjorda på den här kuben",
+    "start": "Början",
+    "startLabel": "Gå tillbaka till före första draget",
+    "chip": "Gå till efter drag {{n}}, {{move}}",
+    "chipUndone": "Gör om fram till drag {{n}}, {{move}}"
+  },
+  "line": {
+    "label": "Den här lösningen",
+    "moves_one": "{{count}} drag",
+    "moves_other": "{{count}} drag",
+    "helped": "med hjälp"
+  },
+  "solved": {
+    "result": "Löst på {{what}}",
+    "newRecord": "Nytt rekord!",
+    "helped": "Du fick hjälp den här gången, så det räknas inte som rekord.",
+    "records": "Ditt bästa: {{what}}"
+  },
+  "settings": {
+    "title": "Räkna",
+    "hint": "Frivilligt och avstängt från början — det är lättare att lära sig utan klocka.",
+    "showMoves": "Visa dragräknare",
+    "showMovesHint": "Räknar dina vridningar medan du löser en blandad kub.",
+    "showTimer": "Visa tidtagning",
+    "showTimerHint": "Startar vid din första vridning efter att kuben blandats."
+  },
+  "records": {
+    "title": "Dina rekord",
+    "fewest": "Minst antal drag",
+    "fastest": "Snabbast",
+    "none": "Inget än",
+    "ownOnly": "Bara lösningar utan hjälp räknas.",
+    "clear": "Rensa rekord"
+  }
+}
