@@ -59,5 +59,9 @@
     "button": "Copy question for your AI",
     "text": "Please use the Cube Coach tools (link code {{link}}). Look at my cube and teach me the next step of the beginner's method in small steps with plain words and my colour names, then send the lesson to my page.",
     "textPattern": "Please use the Cube Coach tools (link code {{link}}). I'm working on \"{{pattern}}\". Look at my cube and explain this case to me in small steps with plain words and my colour names, then send the lesson to my page."
+  },
+  "pair": {
+    "label": "Pair another device",
+    "help": "Open this address on any phone, tablet or browser you want to use with the same AI. It sets the same link code there, so the AI reaches that page too. Your AI can also tell you this address when it can't find your page."
   }
 }

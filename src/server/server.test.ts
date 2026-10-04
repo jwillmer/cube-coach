@@ -125,6 +125,11 @@ describe('MCP tool handlers', () => {
     expect(() => h.get_state(LINK)).toThrow(/No page is connected for link test-link-1/);
   });
 
+  it('gives the AI a pairing link when no page is connected', () => {
+    const h = createHandlers(new Relay(), { pageUrl: 'https://cube.example' });
+    expect(() => h.get_state(LINK)).toThrow('https://cube.example/#link=test-link-1');
+  });
+
   it('get_state shows colours, net and the next stage', () => {
     const { relay, h } = connected();
     relay.report(LINK, report(applyMoves(SOLVED, 'R U')));

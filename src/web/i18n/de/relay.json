@@ -59,5 +59,9 @@
     "button": "Frage für KI kopieren",
     "text": "Bitte nutze die Cube-Coach-Tools (Verbindungscode {{link}}). Sieh dir meinen Würfel an und bring mir den nächsten Schritt der Anfängermethode bei – in kleinen Schritten, mit einfachen Worten und meinen Farbnamen. Schick die Lektion dann an meine Seite. Bitte antworte auf Deutsch.",
     "textPattern": "Bitte nutze die Cube-Coach-Tools (Verbindungscode {{link}}). Ich arbeite gerade an „{{pattern}}“. Sieh dir meinen Würfel an und erklär mir diesen Fall in kleinen Schritten, mit einfachen Worten und meinen Farbnamen. Schick die Lektion dann an meine Seite. Bitte antworte auf Deutsch."
+  },
+  "pair": {
+    "label": "Weiteres Gerät koppeln",
+    "help": "Öffne diese Adresse auf jedem Handy, Tablet oder Browser, den du mit derselben KI nutzen willst. Dort wird derselbe Link-Code gesetzt, sodass die KI auch diese Seite erreicht. Deine KI nennt dir diese Adresse auch, wenn sie deine Seite nicht findet."
   }
 }

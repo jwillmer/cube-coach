@@ -115,18 +115,19 @@ type Args<K extends keyof typeof inputs> = z.infer<z.ZodObject<(typeof inputs)[K
 
 // ---------- helpers ----------
 
-function noPage(link: string): ToolError {
-  return new ToolError(
-    `No page is connected for link ${link} — open the Cube Coach page and check the link code.`,
-  );
+function noPage(link: string, pageUrl?: string): ToolError {
+  const pair = pageUrl
+    ? ` Ask the user to open ${pageUrl}/#link=${link} on the device where they want to see the cube — that pairs the page with this link — then try again.`
+    : ' Ask the user to open the Cube Coach page and set the same link code under Settings → Connect your AI.';
+  return new ToolError(`No page is connected for link ${link}.${pair}`);
 }
 
-function requirePage(relay: Relay, link: string): void {
-  if (relay.connectedPages(link) === 0) throw noPage(link);
+function requirePage(relay: Relay, link: string, pageUrl?: string): void {
+  if (relay.connectedPages(link) === 0) throw noPage(link, pageUrl);
 }
 
-function requireReport(relay: Relay, link: string): Report {
-  requirePage(relay, link);
+function requireReport(relay: Relay, link: string, pageUrl?: string): Report {
+  requirePage(relay, link, pageUrl);
   const r = relay.latest(link);
   if (!r) throw new ToolError(`The page for link ${link} is open but has not sent its cube yet — try again in a moment.`);
   return r;
@@ -207,8 +208,8 @@ function stateText(r: Report, f: Facelets = r.facelets): string {
 
 // ---------- handlers ----------
 
-export function createHandlers(relay: Relay) {
-  const current = (link: string) => requireReport(relay, link);
+export function createHandlers(relay: Relay, opts: { pageUrl?: string } = {}) {
+  const current = (link: string) => requireReport(relay, link, opts.pageUrl);
 
   return {
     get_state(link: string, _args: Args<'get_state'> = {}): string {
@@ -304,7 +305,7 @@ export function createHandlers(relay: Relay) {
     publish_pattern(link: string, args: Args<'publish_pattern'>): string {
       const input = args.pattern;
       const start = input.setup === undefined && input.start === undefined ? current(link).facelets : input.start;
-      requirePage(relay, link);
+      requirePage(relay, link, opts.pageUrl);
       const pattern: Pattern = {
         ...input,
         ...(start !== undefined ? { start } : {}),
@@ -323,7 +324,7 @@ export function createHandlers(relay: Relay) {
     },
 
     set_focus(link: string, args: Args<'set_focus'>): string {
-      requirePage(relay, link);
+      requirePage(relay, link, opts.pageUrl);
       const pieces = args.pieces as PieceId[];
       const n = relay.push(link, { type: 'focus', pieces });
       return pieces.length

@@ -117,7 +117,7 @@ export function createMcpServer(relay: Relay, link: string, handlers: Handlers =
 
 /** Handle one MCP HTTP request (stateless Streamable HTTP, JSON responses). */
 export async function handleMcpRequest(relay: Relay, link: string, req: Request): Promise<Response> {
-  const server = createMcpServer(relay, link);
+  const server = createMcpServer(relay, link, createHandlers(relay, { pageUrl: publicOrigin(req) }));
   const transport = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: undefined,
     enableJsonResponse: true,
@@ -129,4 +129,16 @@ export async function handleMcpRequest(relay: Relay, link: string, req: Request)
     // JSON responses are complete once returned; free the per-request server.
     void server.close();
   }
+}
+
+/**
+ * The page's public address as the user sees it (behind the preview proxy the request URL is
+ * loopback), for the pairing link in "no page connected" errors. PUBLIC_URL overrides it.
+ */
+function publicOrigin(req: Request): string | undefined {
+  if (process.env.PUBLIC_URL) return process.env.PUBLIC_URL.replace(/\/+$/, '');
+  const host = req.headers.get('x-forwarded-host') ?? req.headers.get('host');
+  if (!host) return undefined;
+  const proto = req.headers.get('x-forwarded-proto') ?? (host.startsWith('127.') || host.startsWith('localhost') ? 'http' : 'https');
+  return `${proto.split(',')[0]!.trim()}://${host}`;
 }

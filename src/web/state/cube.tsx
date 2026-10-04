@@ -198,7 +198,7 @@ const targetFor = (m: Mode, patternsTarget: CubeTarget): CubeTarget =>
 const CubeContext = createContext<CubeContextValue | null>(null);
 
 export function CubeProvider({ children }: { children: ReactNode }) {
-  const { settings } = useSettings();
+  const { settings, update: updateSettings } = useSettings();
   const patterns = usePatterns();
 
   const initial = useMemo(loadInitial, []);
@@ -636,14 +636,17 @@ export function CubeProvider({ children }: { children: ReactNode }) {
   };
   const replay = useCallback(() => replayRef.current(), []);
 
-  // --- shared links: #s=<facelets> (my cube) or #p=<pattern> (patterns, example cube) ---------
+  // --- shared links: #s=<facelets> (my cube), #p=<pattern> (patterns, example cube) and
+  // #link=<code> (pair this page with an AI that uses that link code; may be combined) ---------
 
   useEffect(() => {
     const applyHash = () => {
       const params = new URLSearchParams(window.location.hash.slice(1));
       const s = params.get('s');
       const p = params.get('p');
-      if (!s && !p) return;
+      const link = params.get('link');
+      if (!s && !p && !link) return;
+      if (link && /^[a-z0-9-]{6,32}$/.test(link)) updateSettings({ linkCode: link });
       if (s && isFaceletString(s) && validate(s).ok) {
         if (loadedRef.current?.on === 'mine') clearPattern();
         setCube('mine', s);
@@ -667,7 +670,7 @@ export function CubeProvider({ children }: { children: ReactNode }) {
     applyHash();
     window.addEventListener('hashchange', applyHash);
     return () => window.removeEventListener('hashchange', applyHash);
-  }, [setCube, setMode, setTarget, loadPattern, clearPattern, patterns]);
+  }, [setCube, setMode, setTarget, loadPattern, clearPattern, patterns, updateSettings]);
 
   // --- derived -----------------------------------------------------------------------------
 

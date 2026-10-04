@@ -145,6 +145,11 @@ export default function ConnectAI() {
         <CodeBox text={mcpUrl} />
       </Section>
 
+      <Section title={t('pair.label')}>
+        <p className="text-sm text-[var(--muted)]">{t('pair.help')}</p>
+        <CodeBox text={`${origin}/#link=${link}`} />
+      </Section>
+
       <Section title={t('link.label')}>
         <p className="text-sm text-[var(--muted)]">{t('link.help')}</p>
         <form

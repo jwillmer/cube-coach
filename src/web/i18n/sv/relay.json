@@ -59,5 +59,9 @@
     "button": "Kopiera fråga till din AI",
     "text": "Använd Cube Coach-verktygen (länkkod {{link}}). Titta på min kub och lär mig nästa steg i nybörjarmetoden i små steg, med enkla ord och mina färgnamn, och skicka sedan lektionen till min sida. Svara på svenska.",
     "textPattern": "Använd Cube Coach-verktygen (länkkod {{link}}). Jag jobbar med \"{{pattern}}\". Titta på min kub och förklara det här fallet för mig i små steg, med enkla ord och mina färgnamn, och skicka sedan lektionen till min sida. Svara på svenska."
+  },
+  "pair": {
+    "label": "Koppla en annan enhet",
+    "help": "Öppna den här adressen i varje mobil, surfplatta eller webbläsare du vill använda med samma AI. Där ställs samma länkkod in, så att AI:n når den sidan också. Din AI kan också ge dig adressen när den inte hittar din sida."
   }
 }
