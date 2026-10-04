@@ -87,7 +87,7 @@ describe('relay over HTTP', () => {
     expect(res.status).toBe(200);
     const json = (await res.json()) as { result: { tools: { name: string }[] } };
     expect(json.result.tools.map((t) => t.name).sort()).toEqual(
-      ['apply_moves', 'find_pattern', 'get_state', 'publish_pattern', 'set_focus', 'set_state', 'solve_beginner', 'verify'].sort(),
+      ['apply_moves', 'find_pattern', 'get_state', 'publish_pattern', 'set_colours', 'set_focus', 'set_state', 'solve_beginner', 'verify'].sort(),
     );
   });
 });
@@ -189,6 +189,44 @@ describe('MCP tool handlers', () => {
     const { got, h } = connected();
     h.set_focus(LINK, { pieces: ['FR', 'DRF'] });
     expect(got).toEqual([{ type: 'focus', pieces: ['FR', 'DRF'] }]);
+  });
+
+  it('set_colours validates its input', () => {
+    const { relay, got, h } = connected();
+    relay.report(LINK, report(SOLVED, { colours: { U: '#ffd23f', R: '#ff7a1a', F: '#16a35a', D: '#f4f5f7', L: '#d42d3c', B: '#1f5fd1' } }));
+    expect(() => h.set_colours(LINK, { colours: { D: 'green' } })).toThrow(/hex colour/);
+    expect(() => h.set_colours(LINK, { body: '#12345' })).toThrow(/hex colour/);
+    expect(() => h.set_colours(LINK, { colours: { U: '#123', D: '#112233' } })).toThrow(/U and D would both be #112233/);
+    // Merged with the page's current colours: D would match U.
+    expect(() => h.set_colours(LINK, { colours: { D: '#FFD23F' } })).toThrow(/every face needs its own colour/);
+    expect(() => h.set_colours(LINK, { names: { D: 'a really very long colour name' } })).toThrow(/too long/);
+    expect(() => h.set_colours(LINK, { names: { D: '  ' } })).toThrow(/empty/);
+    expect(() => h.set_colours(LINK, {})).toThrow(/Nothing to change/);
+    expect(got).toHaveLength(0);
+    expect(() => createHandlers(new Relay()).set_colours(LINK, { preset: 'neon' })).toThrow(/No page is connected/);
+  });
+
+  it('set_colours pushes the colour scheme', () => {
+    const { got, h } = connected();
+    const text = h.set_colours(LINK, {
+      preset: 'neon',
+      colours: { D: '#3E5', U: '#a259ff' },
+      names: { D: 'neon green' },
+      body: '#111',
+      startFace: 'D',
+    });
+    expect(text).toContain('sent to 1 open page');
+    expect(got).toEqual([
+      { type: 'colours', preset: 'neon', colours: { D: '#33ee55', U: '#a259ff' }, names: { D: 'neon green' }, body: '#111111', startFace: 'D' },
+    ]);
+  });
+
+  it('get_state shows hex colours, preset and body when the page reports them', () => {
+    const { relay, h } = connected();
+    relay.report(LINK, report(SOLVED, { colours: { U: '#a259ff', R: '#ffe14d', F: '#ff8c1a', D: '#39e75f', L: '#2fa8ff', B: '#ff4fb8' }, body: '#111111', preset: 'custom' }));
+    const text = h.get_state(LINK);
+    expect(text).toContain('D = white #39e75f (bottom centre)');
+    expect(text).toContain('Colour preset: custom (user-defined colours). Cube body: #111111.');
   });
 
   it('find_pattern answers even with no matching pattern', () => {

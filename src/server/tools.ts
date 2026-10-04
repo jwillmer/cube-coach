@@ -26,7 +26,7 @@ import {
   verifyPattern,
 } from '@shared/patterns';
 import { solveBeginner } from '@shared/solver';
-import type { Relay, Report } from './relay';
+import type { Relay, RelayMessage, Report } from './relay';
 
 export class ToolError extends Error {}
 
@@ -54,6 +54,10 @@ const GOAL_TEXT: Record<GoalName, string> = {
 };
 
 // ---------- input schemas (zod raw shapes, used by the MCP server too) ----------
+
+const FaceKey = z.enum(['U', 'R', 'F', 'D', 'L', 'B']);
+const HEX_RE = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
+const Hex = z.string().max(16).describe('CSS hex colour, "#rgb" or "#rrggbb", e.g. "#39e75f".');
 
 const Moves = z.string().describe('Moves in standard notation, e.g. "R U R\' U\'".');
 const Facelets54 = FaceletsSchema.describe(
@@ -103,6 +107,26 @@ export const inputs = {
           .describe('Small steps: {title, moves, explain, focus?}. Explain in plain beginner words.'),
       })
       .describe('The pattern to show on the page. id, source and createdAt are filled in by the server.'),
+  },
+  set_colours: {
+    preset: z
+      .enum(['standard', 'japanese', 'neon'])
+      .optional()
+      .describe(
+        'Start from a built-in scheme (applied first, then the other fields). standard = white bottom, yellow top, green front, blue back, orange right, red left. japanese = white bottom, blue top, green front, yellow back, red right, orange left. neon = black body; green bottom, purple top, orange front, pink back, yellow right, blue left.',
+      ),
+    colours: z
+      .partialRecord(FaceKey, Hex)
+      .optional()
+      .describe('Sticker colour per face, e.g. {"D": "#39e75f", "U": "#a259ff"}. Faces you leave out keep their colour.'),
+    names: z
+      .partialRecord(FaceKey, z.string().max(40))
+      .optional()
+      .describe("Colour name per face in the user's language (max 20 characters), e.g. {\"D\": \"green\"}. The page and your explanations use these names."),
+    body: Hex.optional().describe('Colour of the cube body (the plastic between the stickers), e.g. "#111" for a black cube.'),
+    startFace: FaceKey.optional().describe(
+      'Make the colour on this face the start colour: the page turns the whole scheme so it ends up on the bottom (D). Default: keep D.',
+    ),
   },
   set_focus: {
     pieces: z
@@ -168,6 +192,11 @@ export function asciiNet(f: Facelets): string {
   return lines.join('\n');
 }
 
+function normHex(h: string): string {
+  const v = h.toLowerCase();
+  return v.length === 4 ? `#${v[1]}${v[1]}${v[2]}${v[2]}${v[3]}${v[3]}` : v;
+}
+
 const FACE_WORD: Record<Face, string> = {
   U: 'top',
   D: 'bottom',
@@ -186,8 +215,12 @@ function describeGoal(g: Goal): string {
 function stateText(r: Report, f: Facelets = r.facelets): string {
   const { reached, next } = progress(f);
   const legend = (['U', 'R', 'F', 'D', 'L', 'B'] as Face[])
-    .map((k) => `  ${k} = ${r.colourNames[k]} (${FACE_WORD[k]} centre)`)
+    .map((k) => `  ${k} = ${r.colourNames[k]}${r.colours?.[k] ? ` ${r.colours[k]}` : ''} (${FACE_WORD[k]} centre)`)
     .join('\n');
+  const scheme =
+    r.preset || r.body
+      ? [`Colour preset: ${r.preset ?? 'unknown'}${r.preset === 'custom' ? ' (user-defined colours)' : ''}. Cube body: ${r.body ?? 'unknown'}.`]
+      : [];
   return [
     `Facelets (URFDLB): ${f}`,
     '',
@@ -196,6 +229,7 @@ function stateText(r: Report, f: Facelets = r.facelets): string {
     '',
     'Colours on this user\'s cube:',
     legend,
+    ...scheme,
     `Start colour (first layer): ${r.colourNames[r.startFace]}. Last-layer colour: ${r.colourNames[OPPOSITE[r.startFace]]}.`,
     'In the beginner\'s method here the first layer is built on the bottom (D) and the last layer is the top (U).',
     '',
@@ -321,6 +355,59 @@ export function createHandlers(relay: Relay, opts: { pageUrl?: string } = {}) {
       }
       const n = relay.push(link, { type: 'pattern', pattern });
       return `Pattern "${pattern.name}" verified and sent to ${n} open page(s); it is saved there under AI patterns (id ${pattern.id}).`;
+    },
+
+    set_colours(link: string, args: Args<'set_colours'>): string {
+      requirePage(relay, link, opts.pageUrl);
+      const colours: Partial<Record<Face, string>> = {};
+      for (const [face, hex] of Object.entries(args.colours ?? {}) as [Face, string][]) {
+        if (!HEX_RE.test(hex)) throw new ToolError(`Colour for ${face} must be a hex colour like "#39e75f" or "#3e5", not "${hex}".`);
+        colours[face] = normHex(hex);
+      }
+      if (args.body !== undefined && !HEX_RE.test(args.body)) {
+        throw new ToolError(`body must be a hex colour like "#111", not "${args.body}".`);
+      }
+      const names: Partial<Record<Face, string>> = {};
+      for (const [face, name] of Object.entries(args.names ?? {}) as [Face, string][]) {
+        const n = name.trim();
+        if (!n) throw new ToolError(`The colour name for ${face} is empty.`);
+        if (n.length > 20) throw new ToolError(`The colour name for ${face} is too long (max 20 characters): "${n}".`);
+        names[face] = n;
+      }
+      // Without a preset the faces left out keep the page's current colours, so check the result.
+      const base = args.preset ? undefined : relay.latest(link)?.colours;
+      const merged: Partial<Record<Face, string>> = {
+        ...(base ? Object.fromEntries(Object.entries(base).map(([f, h]) => [f, normHex(h)])) : {}),
+        ...colours,
+      };
+      const byHex = new Map<string, Face[]>();
+      for (const [face, hex] of Object.entries(merged) as [Face, string][]) byHex.set(hex, [...(byHex.get(hex) ?? []), face]);
+      if (byHex.size > 6) throw new ToolError('A cube has at most 6 colours.');
+      for (const [hex, faces] of byHex) {
+        if (faces.length > 1) {
+          throw new ToolError(
+            `Faces ${faces.join(' and ')} would both be ${hex}; every face needs its own colour. Give all six faces their colours (opposite faces = the real cube's opposite colours).`,
+          );
+        }
+      }
+      if (!args.preset && !Object.keys(colours).length && !Object.keys(names).length && !args.body && !args.startFace) {
+        throw new ToolError('Nothing to change: give a preset, colours, names, body or startFace.');
+      }
+      const msg: Extract<RelayMessage, { type: 'colours' }> = { type: 'colours' };
+      if (args.preset) msg.preset = args.preset;
+      if (Object.keys(colours).length) msg.colours = colours;
+      if (Object.keys(names).length) msg.names = names;
+      if (args.body) msg.body = normHex(args.body);
+      if (args.startFace) msg.startFace = args.startFace;
+      const n = relay.push(link, msg);
+      const parts = [
+        args.preset && `preset ${args.preset}`,
+        Object.keys(colours).length && `colours ${Object.entries(colours).map(([f, h]) => `${f} ${h}`).join(', ')}`,
+        Object.keys(names).length && `names ${Object.entries(names).map(([f, v]) => `${f} ${v}`).join(', ')}`,
+        args.body && `body ${normHex(args.body)}`,
+        args.startFace && `start colour from ${args.startFace}`,
+      ].filter(Boolean);
+      return `Colour scheme sent to ${n} open page(s): ${parts.join('; ')}. The page saves it in its colour settings; call get_state to see the result.`;
     },
 
     set_focus(link: string, args: Args<'set_focus'>): string {

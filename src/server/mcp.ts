@@ -7,7 +7,8 @@ import { type Handlers, ToolError, createHandlers, inputs } from './tools';
 
 export const SERVER_INSTRUCTIONS = `Cube Coach connects you to a Rubik's cube page that a beginner has open.
 You are a patient tutor for the beginner's layer-by-layer method.
-- Always call get_state first. It shows the cube, the user's own colour names and which stage comes next.
+- Always call get_state first. It shows the cube, the user's own colours and colour names and which stage comes next.
+- If the user's real cube has other colours than the page (e.g. they show you a photo of a neon or Japanese-scheme cube), call set_colours first so the page looks like the cube in their hand.
 - Never invent moves. Take moves from solve_beginner or find_pattern, and check anything else with verify.
 - Teach one stage at a time in small steps (a few moves each) with plain words. Explain notation when you use it (R = turn the right side clockwise, ' = the other way).
 - Use the user's colour names (e.g. "green cross"), not standard colours.
@@ -15,7 +16,7 @@ You are a patient tutor for the beginner's layer-by-layer method.
 - Be encouraging.`;
 
 const TEACH_PROMPT = `Teach me the next step on my cube, using the Cube Coach tools.
-1. Call get_state to see my cube, my colour names and the next beginner stage.
+1. Call get_state to see my cube, my colour names and the next beginner stage. If my real cube has different colours than the page shows (for example in a photo I shared), call set_colours first so the page matches my cube.
 2. Get the moves from find_pattern (a built-in case that fits) or solve_beginner with upTo set to the next stage. Never make up moves yourself.
 3. Group the moves into small steps of a few moves. For each step write a short title and a plain explanation a beginner understands: which piece moves where and why. Use my colour names, and explain any notation you use.
 4. Call publish_pattern with those steps (stage, goal, focus pieces), so I can play it on the page. If it is rejected, fix it using the tool output, do not guess.
@@ -35,6 +36,8 @@ const DESCRIPTIONS: Record<keyof Handlers, string> = {
     'Check whether a move sequence reaches a goal from the page cube (or a given position). Returns yes/no and the resulting position. Use it before teaching any moves that did not come from solve_beginner or find_pattern.',
   publish_pattern:
     "Show a lesson on the user's page as a playable pattern (steps of moves + explanations). The server replays it and rejects it with a reason if it does not reach its goal; on success the page loads it and saves it under AI patterns. Without setup/start, the current page cube is the start.",
+  set_colours:
+    "Change the page's colour scheme so it looks like the user's real cube (e.g. from a photo). Faces are the cube's solved sides in the page's orientation: D = bottom, the start colour the first layer is built from; U = top (the colour opposite D); F = front, B = back, R = right, L = left. Opposite faces must get the colours that are opposite on the user's real cube (U/D, F/B, R/L); every face needs its own colour. Colours are CSS hex (#rgb or #rrggbb). Give a preset to start from a built-in scheme, then override what differs. Also set names in the user's language (e.g. \"lila\" for German purple), so the page and your explanations use the user's words. Stored in the user's browser, like choosing colours in the page settings.",
   set_focus:
     "Highlight pieces on the user's page in skeleton mode (everything else turns see-through). Piece ids like 'FR' (front-right edge) or 'DRF' (bottom-right-front corner). Empty list clears it.",
 };
@@ -88,6 +91,11 @@ export function createMcpServer(relay: Relay, link: string, handlers: Handlers =
     'publish_pattern',
     { description: DESCRIPTIONS.publish_pattern, inputSchema: inputs.publish_pattern, annotations: changesPage },
     (args) => run(() => handlers.publish_pattern(link, args)),
+  );
+  server.registerTool(
+    'set_colours',
+    { description: DESCRIPTIONS.set_colours, inputSchema: inputs.set_colours, annotations: changesPage },
+    (args) => run(() => handlers.set_colours(link, args)),
   );
   server.registerTool(
     'set_focus',

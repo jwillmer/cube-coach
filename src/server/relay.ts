@@ -12,6 +12,10 @@ const FaceSchema = z.enum(FACES as unknown as [Face, ...Face[]]);
 export const ReportSchema = z.object({
   facelets: FaceletsSchema,
   colourNames: z.record(FaceSchema, z.string().max(40)),
+  /** CSS colours per face, the cube body colour and the preset id. Optional (older pages omit them). */
+  colours: z.record(FaceSchema, z.string().max(40)).optional(),
+  body: z.string().max(40).optional(),
+  preset: z.string().max(16).optional(),
   startFace: FaceSchema,
   lang: z.string().max(16),
   pattern: z.object({ id: z.string().max(200), name: z.string().max(200) }).nullable().optional(),
@@ -23,7 +27,15 @@ export type Report = z.infer<typeof ReportSchema>;
 export type RelayMessage =
   | { type: 'state'; facelets: string }
   | { type: 'pattern'; pattern: Pattern }
-  | { type: 'focus'; pieces: z.infer<typeof PieceIdSchema>[] };
+  | { type: 'focus'; pieces: z.infer<typeof PieceIdSchema>[] }
+  | {
+      type: 'colours';
+      preset?: 'standard' | 'japanese' | 'neon';
+      colours?: Partial<Record<Face, string>>;
+      names?: Partial<Record<Face, string>>;
+      body?: string;
+      startFace?: Face;
+    };
 
 export type Subscriber = (msg: RelayMessage) => void;
 
@@ -48,6 +60,9 @@ export interface RelayOptions {
 
 const MAX_CLIENTS_PER_LINK = 20;
 const SERVER_CLIENT = '~relay';
+
+/** Colour scheme part of a report, for change detection (a colour change makes a device "latest"). */
+const schemeKey = (r: Report) => JSON.stringify([r.colourNames, r.colours, r.body, r.preset, r.startFace]);
 
 export class RelayFullError extends Error {}
 
@@ -123,7 +138,8 @@ export class Relay {
     const changed =
       !prev ||
       prev.report.facelets !== report.facelets ||
-      (prev.report.pattern?.id ?? null) !== (report.pattern?.id ?? null);
+      (prev.report.pattern?.id ?? null) !== (report.pattern?.id ?? null) ||
+      schemeKey(prev.report) !== schemeKey(report);
     const changedAt = changed ? this.now() : prev.changedAt;
     link.clients.delete(id);
     link.clients.set(id, { report, changedAt });

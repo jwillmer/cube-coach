@@ -7,7 +7,8 @@ import { isFaceletString, isPieceId, validate, type PieceId } from '@shared/cube
 import { PatternSchema, verifyPattern } from '@shared/patterns';
 import { useCube } from '../state/cube';
 import { usePatterns } from '../state/patterns';
-import { useSettings } from '../state/settings';
+import { schemeFromPatch, useSettings } from '../state/settings';
+import type { SettingsApi } from '../state/types';
 
 export type RelayStatus = 'off' | 'connecting' | 'connected' | 'unavailable';
 
@@ -43,7 +44,8 @@ const UNAVAILABLE_AFTER = 3;
 const MAX_BACKOFF_MS = 30_000;
 
 export function useRelay(): { status: RelayStatus } {
-  const { settings } = useSettings();
+  const settingsApi = useSettings();
+  const { settings } = settingsApi;
   const cube = useCube();
   const patterns = usePatterns();
   const { i18n } = useTranslation();
@@ -54,6 +56,8 @@ export function useRelay(): { status: RelayStatus } {
   cubeRef.current = cube;
   const patternsRef = useRef(patterns);
   patternsRef.current = patterns;
+  const settingsRef = useRef(settingsApi);
+  settingsRef.current = settingsApi;
 
   const pattern = cube.player.pattern;
   const report = {
@@ -61,6 +65,9 @@ export function useRelay(): { status: RelayStatus } {
     colourNames: Object.fromEntries(
       Object.entries(settings.scheme.names).map(([face, name]) => [face, name.slice(0, 40)]),
     ),
+    colours: settings.scheme.colours,
+    body: settings.scheme.body,
+    preset: settings.scheme.preset,
     startFace: settings.scheme.startFace,
     lang: i18n.language || 'en',
     pattern: pattern ? { id: pattern.id, name: pattern.name } : null,
@@ -99,7 +106,7 @@ export function useRelay(): { status: RelayStatus } {
       } catch {
         return;
       }
-      handleMessage(msg, cubeRef.current, patternsRef.current);
+      handleMessage(msg, cubeRef.current, patternsRef.current, settingsRef.current);
     };
 
     const connect = () => {
@@ -154,7 +161,7 @@ type CubeLike = ReturnType<typeof useCube>;
 type PatternsLike = ReturnType<typeof usePatterns>;
 
 /** Apply one server message to the page. Invalid messages are ignored. */
-export function handleMessage(msg: unknown, cube: CubeLike, patterns: PatternsLike): void {
+export function handleMessage(msg: unknown, cube: CubeLike, patterns: PatternsLike, settings?: SettingsApi): void {
   if (!msg || typeof msg !== 'object') return;
   const m = msg as { type?: string; facelets?: unknown; pattern?: unknown; pieces?: unknown };
   switch (m.type) {
@@ -179,6 +186,13 @@ export function handleMessage(msg: unknown, cube: CubeLike, patterns: PatternsLi
       cube.setMode('patterns');
       cube.setTarget('example');
       cube.loadPattern(parsed.data, { on: 'example' });
+      return;
+    }
+    case 'colours': {
+      // The AI matched the colours to the user's real cube: saved like a change in the Colours panel.
+      if (!settings) return;
+      const scheme = schemeFromPatch(settings.settings.scheme, m as Record<string, unknown>);
+      if (scheme) settings.update({ scheme });
       return;
     }
     case 'focus': {

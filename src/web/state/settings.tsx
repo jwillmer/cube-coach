@@ -125,6 +125,52 @@ export function withStartFace(scheme: ColourScheme, face: Face): ColourScheme {
   return { ...scheme, colours, names, startFace: 'D' };
 }
 
+const HEX_RE = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
+const toHex6 = (h: string) => {
+  const v = h.toLowerCase();
+  return v.length === 4 ? `#${v[1]}${v[1]}${v[2]}${v[2]}${v[3]}${v[3]}` : v;
+};
+const isFace = (f: unknown): f is Face => typeof f === 'string' && (FACES as readonly string[]).includes(f);
+
+/** A colour change sent by the user's AI (relay message `colours`). */
+export interface ColoursPatch {
+  preset?: unknown;
+  colours?: unknown;
+  names?: unknown;
+  body?: unknown;
+  startFace?: unknown;
+}
+
+/**
+ * Apply an AI colour change: preset first, then colours, names, body and start face. Invalid
+ * parts are skipped; returns null if the result would give two faces the same colour.
+ * Names the AI sets are not default names, so a language switch keeps them (namesForLanguage).
+ */
+export function schemeFromPatch(current: ColourScheme, patch: ColoursPatch): ColourScheme | null {
+  let scheme: ColourScheme =
+    typeof patch.preset === 'string' && (PRESET_IDS as readonly string[]).includes(patch.preset)
+      ? presetScheme(patch.preset as PresetId)
+      : { ...current, colours: { ...current.colours }, names: { ...current.names } };
+  const entries = (o: unknown) =>
+    o && typeof o === 'object' ? (Object.entries(o) as [string, unknown][]).filter(([f]) => isFace(f)) as [Face, unknown][] : [];
+  let changedColour = false;
+  for (const [face, hex] of entries(patch.colours)) {
+    if (typeof hex !== 'string' || !HEX_RE.test(hex)) continue;
+    const v = toHex6(hex);
+    if (scheme.colours[face].toLowerCase() !== v) changedColour = true;
+    scheme.colours[face] = v;
+  }
+  if (changedColour) scheme.preset = 'custom';
+  for (const [face, name] of entries(patch.names)) {
+    if (typeof name !== 'string' || !name.trim()) continue;
+    scheme.names[face] = name.trim().slice(0, 20);
+  }
+  if (typeof patch.body === 'string' && HEX_RE.test(patch.body)) scheme.body = toHex6(patch.body);
+  if (isFace(patch.startFace) && patch.startFace !== 'D') scheme = withStartFace(scheme, patch.startFace);
+  if (new Set(FACES.map((f) => scheme.colours[f].toLowerCase())).size !== FACES.length) return null;
+  return scheme;
+}
+
 function randomLinkCode(): string {
   const alphabet = 'abcdefghjkmnpqrstuvwxyz23456789';
   const bytes = new Uint8Array(8);
