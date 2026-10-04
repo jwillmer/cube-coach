@@ -6,6 +6,7 @@ import MinePanel from '../panels/MinePanel';
 import ConnectAI from '../relay/ConnectAI';
 import ColoursPanel from './ColoursPanel';
 import ErrorBoundary from './ErrorBoundary';
+import InstallHint from './InstallHint';
 import Legend from './Legend';
 import { SpeedSetting } from './SetupPanel';
 import { CloseIcon, IconButton } from './ui';
@@ -104,6 +105,7 @@ export default function SettingsSheet({
                 <ColoursPanel />
                 <hr className="border-[var(--border)]" />
                 <SpeedSetting />
+                <InstallHint />
               </div>
             )}
             {section === 'legend' && <Legend />}

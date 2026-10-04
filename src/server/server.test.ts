@@ -205,3 +205,27 @@ describe('MCP tool handlers', () => {
     expect(() => h.solve_beginner(LINK, {})).toThrow(ToolError);
   });
 });
+
+describe('static page serving', () => {
+  it('serves the PWA files uncached and hashed assets immutable', async () => {
+    const { mkdtemp, mkdir, writeFile } = await import('node:fs/promises');
+    const { tmpdir } = await import('node:os');
+    const { join } = await import('node:path');
+    const dir = await mkdtemp(join(tmpdir(), 'cube-coach-static-'));
+    await mkdir(join(dir, 'assets'));
+    await writeFile(join(dir, 'index.html'), '<!doctype html><title>t</title>');
+    await writeFile(join(dir, 'sw.js'), '//sw');
+    await writeFile(join(dir, 'registerSW.js'), '//reg');
+    await writeFile(join(dir, 'manifest.webmanifest'), '{}');
+    await writeFile(join(dir, 'assets', 'index-abc123.js'), '//js');
+    const { app } = createApp({ staticDir: dir });
+
+    for (const path of ['/sw.js', '/registerSW.js', '/manifest.webmanifest', '/', '/some/route']) {
+      const res = await app.request(path);
+      expect(res.status, path).toBe(200);
+      expect(res.headers.get('cache-control'), path).toBe('no-cache');
+    }
+    expect((await app.request('/manifest.webmanifest')).headers.get('content-type')).toContain('application/manifest+json');
+    expect((await app.request('/assets/index-abc123.js')).headers.get('cache-control')).toContain('immutable');
+  });
+});

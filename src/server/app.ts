@@ -15,6 +15,7 @@ export interface AppOptions {
 }
 
 const MAX_BODY = 64 * 1024;
+const NO_CACHE = /^\/((sw\.js|registerSW\.js|workbox-[^/]+\.js|manifest\.webmanifest|index\.html)?)$/;
 const limit = bodyLimit({
   maxSize: MAX_BODY,
   onError: (c) => c.json({ error: 'Request body too large.' }, 413),
@@ -132,10 +133,17 @@ export function createApp(opts: AppOptions = {}) {
       await next();
       if (c.res.ok) c.header('Cache-Control', 'public, max-age=31536000, immutable');
     });
+    // The service worker, its registration script, the manifest and the page itself are
+    // revalidated on every load, so an installed app picks up a new version promptly.
+    app.use('/*', async (c, next) => {
+      await next();
+      if (c.res.ok && NO_CACHE.test(c.req.path)) c.header('Cache-Control', 'no-cache');
+    });
     app.use('/*', serveStatic({ root }));
     let indexHtml: string | null = null;
     app.get('*', async (c) => {
       indexHtml ??= await readFile(join(root, 'index.html'), 'utf8');
+      c.header('Cache-Control', 'no-cache');
       return c.html(indexHtml);
     });
   }

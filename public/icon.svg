@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <!-- Cube Coach mark: the header logo (standard scheme, U R / F D), tilted -8deg. -->
+  <g transform="translate(256 256) rotate(-8) scale(13.2) translate(-16 -16)">
+    <rect width="32" height="32" rx="9" fill="#16171c"/>
+    <rect x="3" y="3" width="12" height="12" rx="4" fill="#ffd23f"/>
+    <rect x="17" y="3" width="12" height="12" rx="4" fill="#ff7a1a"/>
+    <rect x="3" y="17" width="12" height="12" rx="4" fill="#16a35a"/>
+    <rect x="17" y="17" width="12" height="12" rx="4" fill="#f4f5f7"/>
+  </g>
+</svg>

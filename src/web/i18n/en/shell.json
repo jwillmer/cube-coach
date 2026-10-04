@@ -173,5 +173,10 @@
       "restart": "Restart this step",
       "done": "Stage done! Ask what's next for the next stage."
     }
+  },
+  "install": {
+    "why": "Add Cube Coach to your home screen: it opens like an app, full screen, and works offline.",
+    "button": "Install app",
+    "ios": "Tip: tap Share, then “Add to Home Screen” to open Cube Coach like an app, full screen."
   }
 }
