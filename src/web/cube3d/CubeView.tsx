@@ -34,6 +34,9 @@ const SWIPE_AMBIGUITY = 0.15;
 const SWIPE_DECIDE_PX = 48;
 const SKELETON_BODY_OPACITY = 0.08;
 const SKELETON_STICKER_OPACITY = 0.12;
+/** Skeleton with no focus pieces: the whole cube as glass, so you can see how the layers move. */
+const GLASS_BODY_OPACITY = 0.22;
+const GLASS_STICKER_OPACITY = 0.5;
 /** Camera directions of the preset views (the cube stays upright in all of them). */
 const PRESET_DIR: Record<ViewPreset, THREE.Vector3> = {
   'front-right': new THREE.Vector3(1, 0.95, 1.55).normalize(), // U, F, R
@@ -367,13 +370,16 @@ function Scene(props: CubeViewProps & { apiRef: MutableRefObject<SceneApi | null
       });
     }
     const colourCache = new Map<string, THREE.Color>();
+    const glass = skeleton && solid.size === 0;
+    const bodyOpacity = glass ? GLASS_BODY_OPACITY : SKELETON_BODY_OPACITY;
+    const stickerOpacity = glass ? GLASS_STICKER_OPACITY : SKELETON_STICKER_OPACITY;
     CUBIES.forEach((c, k) => {
       const ghost = skeleton && !solid.has(k);
       const bm = bodyMats[k]!;
       bm.color.copy(bodyColour);
       bm.emissive.copy(accent);
       bm.emissiveIntensity = lit.has(k) ? 0.45 : 0;
-      setTranslucent(bm, ghost, SKELETON_BODY_OPACITY);
+      setTranslucent(bm, ghost, bodyOpacity);
       for (const i of c.stickers) {
         const face = facelets[i] as keyof typeof colours;
         let col = colourCache.get(face);
@@ -383,7 +389,7 @@ function Scene(props: CubeViewProps & { apiRef: MutableRefObject<SceneApi | null
         }
         const sm = stickerMats[i]!;
         sm.color.copy(col);
-        setTranslucent(sm, ghost, SKELETON_STICKER_OPACITY);
+        setTranslucent(sm, ghost, stickerOpacity);
       }
     });
     invalidate();

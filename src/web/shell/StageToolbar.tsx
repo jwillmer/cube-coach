@@ -42,7 +42,6 @@ function ToolButton({
 export default function StageToolbar() {
   const { t } = useTranslation('shell');
   const cube = useCube();
-  const showSkeleton = cube.mode === 'mycube' || (!!cube.player.pattern && cube.playerTarget === cube.target);
   return (
     <>
       <div role="toolbar" aria-label={t('view.label')} className={`${PILL} left-2`}>
@@ -53,15 +52,14 @@ export default function StageToolbar() {
         >
           {cube.viewLocked ? <LockIcon className="size-5" /> : <UnlockIcon className="size-5" />}
         </ToolButton>
-        {showSkeleton && (
-          <ToolButton
-            label={cube.skeleton ? t('view.skeletonOn') : t('view.skeletonOff')}
-            pressed={cube.skeleton}
-            onClick={() => cube.setSkeleton(!cube.skeleton)}
-          >
-            <SkeletonIcon className="size-5" />
-          </ToolButton>
-        )}
+        {/* Always under the lock: see-through helps to understand how the layers move. */}
+        <ToolButton
+          label={cube.skeleton ? t('view.skeletonOn') : t('view.skeletonOff')}
+          pressed={cube.skeleton}
+          onClick={() => cube.setSkeleton(!cube.skeleton)}
+        >
+          <SkeletonIcon className="size-5" />
+        </ToolButton>
       </div>
       <div role="toolbar" aria-label={t('view.presetsLabel')} className={`${PILL} right-2`}>
         {PRESETS.map((p) => (
