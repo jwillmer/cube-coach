@@ -295,3 +295,19 @@ M0 → M1 → M3 is the critical path. M2, M4 and M5 can run in parallel after M
 | cubing.js logic APIs change between versions | we only use its logic (alg, kpuzzle, search); pin the version; wrap it in one small module |
 | Browser storage cleared → own patterns lost | export/import JSON and share-by-URL; say so in the UI |
 | Anyone with the link id can push to your page | id is random and long; relay only holds live connections, nothing to steal; acceptable without login |
+
+---
+
+## v0.2 — rework after first use (2026-10-04)
+
+Feedback: rotating the view happened too easily instead of turning a layer; too many controls
+at once; patterns didn't make sense on the user's own cube. Changes:
+
+- **Turning wins**: touches on or near the cube turn layers; orbit only clearly outside it.
+  View lock + three preset views (front-right, front-left, from below).
+- **Three modes**, each with only its own controls: **Learn** (course, example cube, player
+  inline), **Patterns** (library + player, Example ↔ My cube switch), **My cube** (move bar,
+  undo/redo, set-up tools, "What's next?" from the solver). Settings (gear): colours, legend,
+  my recordings, connect your AI.
+- **Two cubes**: My cube and Example, stored separately. A pattern can be played on My cube
+  only if it fits; otherwise the page says why and offers the next step for your cube.

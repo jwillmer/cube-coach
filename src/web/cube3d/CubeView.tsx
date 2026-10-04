@@ -14,26 +14,39 @@ import {
   useRef,
   type MutableRefObject,
 } from 'react';
-import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { STICKERS, locatePiece, moveGeometry, parseMoves, type PieceId } from '@shared/cube';
-import type { CubeViewHandle, CubeViewProps } from './types';
-import { swipeToMove, type Vec2, type Vec3 } from './swipe';
+import type { CubeViewHandle, CubeViewProps, ViewPreset } from './types';
+import { pickSticker, swipeToMove, type Vec2, type Vec3 } from './swipe';
 
 // --- static geometry -----------------------------------------------------------------------
 
 const CUBIE_SIZE = 0.96;
 const STICKER_SIZE = 0.82;
-const SWIPE_THRESHOLD_PX = 12;
+const SWIPE_THRESHOLD_PX = 14;
+/** Near-diagonal drags: wait for more movement while the two candidate axes score within 15 %. */
+const SWIPE_AMBIGUITY = 0.15;
+/** ...but decide anyway once the drag is this long. */
+const SWIPE_DECIDE_PX = 48;
 const SKELETON_BODY_OPACITY = 0.08;
 const SKELETON_STICKER_OPACITY = 0.12;
-/** Default camera direction: a 3/4 view onto U, F and R. */
-const DEFAULT_DIR = new THREE.Vector3(1, 0.95, 1.55).normalize();
-/** Radius the camera keeps in view (cube silhouette plus the highlight arrow). */
-const FIT_RADIUS = 2.55;
+/** Camera directions of the preset views (the cube stays upright in all of them). */
+const PRESET_DIR: Record<ViewPreset, THREE.Vector3> = {
+  'front-right': new THREE.Vector3(1, 0.95, 1.55).normalize(), // U, F, R
+  'front-left': new THREE.Vector3(-1, 0.95, 1.55).normalize(), // U, F, L
+  below: new THREE.Vector3(1, -0.95, 1.55).normalize(), // D, F, R
+};
+const DEFAULT_PRESET: ViewPreset = 'front-right';
+const VIEW_ANIM_MS = 350;
+/**
+ * Radius the camera keeps in view. With 3 the cube fills ~70 % of the shorter canvas side,
+ * leaving empty space around it where a drag orbits instead of turning (and room for the arrow).
+ */
+const FIT_RADIUS = 3;
 const FOV = 35;
 
 interface Cubie {
@@ -57,6 +70,7 @@ const CUBIES: Cubie[] = (() => {
   return list;
 })();
 const CUBIE_BY_POS = new Map(CUBIES.map((c, k) => [posKey(c.pos), k]));
+const STICKER_BY_KEY = new Map(STICKERS.map((s, i) => [posKey(s.pos) + '|' + posKey(s.normal), i]));
 
 function pieceHome(id: PieceId): Vec3 {
   const p = [0, 0, 0];
@@ -238,10 +252,19 @@ interface Gesture {
 interface SceneApi {
   animateMove(move: string, ms: number): Promise<void>;
   resetView(): void;
+  setView(preset: ViewPreset): void;
+}
+
+interface CamAnim {
+  from: THREE.Quaternion; // rotation taking +z to the start direction
+  to: THREE.Quaternion;
+  fromDist: number;
+  toDist: number;
+  start: number | null;
 }
 
 function Scene(props: CubeViewProps & { apiRef: MutableRefObject<SceneApi | null> }) {
-  const { facelets, colours, body, skeleton, focus, highlightMove, apiRef } = props;
+  const { facelets, colours, body, skeleton, focus, highlightMove, lockView = false, apiRef } = props;
   const { camera, gl, size, invalidate } = useThree();
   const controls = useRef<OrbitControlsImpl | null>(null);
   const groups = useRef<(THREE.Group | null)[]>([]);
@@ -373,33 +396,120 @@ function Scene(props: CubeViewProps & { apiRef: MutableRefObject<SceneApi | null
     return FIT_RADIUS / Math.sin(Math.min(vHalf, hHalf));
   }, [size.width, size.height]);
 
+  // Preset views: the camera swings along the sphere (slerp) and returns to the fit distance.
+  const camAnim = useRef<CamAnim | null>(null);
+  /** The preset the view shows (or is heading to); null once the user orbits away. */
+  const currentPreset = useRef<ViewPreset | null>(props.viewPreset ?? DEFAULT_PRESET);
+  const applyCamera = useCallback(
+    (dir: THREE.Vector3, dist: number) => {
+      camera.position.copy(dir).multiplyScalar(dist);
+      camera.up.set(0, 1, 0);
+      camera.lookAt(0, 0, 0);
+      const c = controls.current;
+      if (c) {
+        c.target.set(0, 0, 0);
+        c.update();
+      }
+      invalidate();
+    },
+    [camera, invalidate],
+  );
+  const setView = useCallback(
+    (preset: ViewPreset, animate = true) => {
+      currentPreset.current = preset;
+      const to = PRESET_DIR[preset];
+      const from = camera.position.clone().normalize();
+      if (!animate || from.angleTo(to) < 1e-3) {
+        camAnim.current = null;
+        applyCamera(to, fitDistance);
+        return;
+      }
+      camAnim.current = {
+        from: new THREE.Quaternion().setFromUnitVectors(Z, from),
+        to: new THREE.Quaternion().setFromUnitVectors(Z, to),
+        fromDist: camera.position.length(),
+        toDist: fitDistance,
+        start: null,
+      };
+      invalidate();
+    },
+    [camera, fitDistance, applyCamera, invalidate],
+  );
+  useFrame(() => {
+    const a = camAnim.current;
+    if (!a) return;
+    const now = performance.now();
+    if (a.start === null) a.start = now;
+    const t = Math.min(1, (now - a.start) / VIEW_ANIM_MS);
+    const k = easeInOut(t);
+    const dir = Z.clone().applyQuaternion(a.from.clone().slerp(a.to, k));
+    applyCamera(dir, a.fromDist + (a.toDist - a.fromDist) * k);
+    if (t >= 1) camAnim.current = null;
+  });
+
+  const presetProp = useRef(props.viewPreset); // last preset prop seen
   const resetView = useCallback(() => {
-    camera.position.copy(DEFAULT_DIR).multiplyScalar(fitDistance);
-    camera.lookAt(0, 0, 0);
-    const c = controls.current;
-    if (c) {
-      c.target.set(0, 0, 0);
-      c.update();
-    }
-    invalidate();
-  }, [camera, fitDistance, invalidate]);
+    setView(DEFAULT_PRESET);
+    latest.current.onViewPresetChange?.(DEFAULT_PRESET);
+  }, [setView]);
 
   // Keep the cube fitted when the container resizes (keeps the current viewing direction).
   const fitted = useRef(false);
   useLayoutEffect(() => {
     if (!fitted.current) {
       fitted.current = true;
-      resetView();
+      setView(currentPreset.current ?? DEFAULT_PRESET, false);
       return;
     }
+    if (camAnim.current) camAnim.current.toDist = fitDistance;
     camera.position.setLength(fitDistance);
     controls.current?.update();
     invalidate();
-  }, [fitDistance, camera, resetView, invalidate]);
+  }, [fitDistance, camera, setView, invalidate]);
+
+  // The parent changed the preset: animate there.
+  useEffect(() => {
+    if (props.viewPreset === presetProp.current) return;
+    presetProp.current = props.viewPreset;
+    if (props.viewPreset) setView(props.viewPreset);
+  }, [props.viewPreset, setView]);
+
+  // The user orbiting (or zooming) leaves the preset; a mere tap on the background does not.
+  useEffect(() => {
+    const c = controls.current;
+    if (!c) return;
+    let user = false;
+    const onStart = () => {
+      user = true;
+    };
+    const onEnd = () => {
+      user = false;
+    };
+    const onChange = () => {
+      if (!user || currentPreset.current === null) return;
+      camAnim.current = null;
+      currentPreset.current = null;
+      latest.current.onViewPresetChange?.(null);
+    };
+    c.addEventListener('start', onStart);
+    c.addEventListener('end', onEnd);
+    c.addEventListener('change', onChange);
+    return () => {
+      c.removeEventListener('start', onStart);
+      c.removeEventListener('end', onEnd);
+      c.removeEventListener('change', onChange);
+    };
+  }, []);
+
+  // Locked view: OrbitControls off entirely (no orbit, zoom or pan).
+  useEffect(() => {
+    if (controls.current) controls.current.enabled = !lockView && !gesture.current;
+  }, [lockView]);
 
   // --- imperative API ---
   apiRef.current = {
     resetView,
+    setView: (preset) => setView(preset),
     animateMove(move, ms) {
       finishAnim();
       resetRotations(); // start from the current facelets
@@ -447,49 +557,65 @@ function Scene(props: CubeViewProps & { apiRef: MutableRefObject<SceneApi | null
     [camera, gl],
   );
 
+  /**
+   * Turning wins over orbiting: a press on the cube or within the 1.25× turn zone around it
+   * picks a sticker (see pickSticker); only presses clearly outside it orbit.
+   */
   const activePointers = useRef(new Set<number>());
-  const onStickerDown = useCallback(
-    (e: ThreeEvent<PointerEvent>, index: number) => {
-      e.stopPropagation();
-      const ev = e.nativeEvent;
-      if (latest.current.interactive === false) return;
-      if (ev.pointerType === 'mouse' && ev.button !== 0) return;
-      // Only a single finger turns a layer; a second finger means pinch/orbit (the capture
-      // listener below has already counted this pointer).
-      if (gesture.current || activePointers.current.size > 1) return;
-      gesture.current = { pointerId: ev.pointerId, x: ev.clientX, y: ev.clientY, index, done: false };
-      if (controls.current) controls.current.enabled = false;
+  const raycaster = useMemo(() => new THREE.Raycaster(), []);
+  const pickAt = useCallback(
+    (clientX: number, clientY: number): number | null => {
+      const r = gl.domElement.getBoundingClientRect();
+      const ndc = new THREE.Vector2(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
+      raycaster.setFromCamera(ndc, camera);
+      const o = raycaster.ray.origin;
+      const d = raycaster.ray.direction;
+      const hit = pickSticker([o.x, o.y, o.z], [d.x, d.y, d.z]);
+      if (!hit) return null;
+      const k = posKey(hit.pos) + '|' + posKey(hit.normal);
+      return STICKER_BY_KEY.get(k) ?? null;
     },
-    [],
+    [gl, camera, raycaster],
   );
-  // Bodies swallow hits so a ray through a gap can't reach a sticker behind.
-  const onBodyDown = useCallback((e: ThreeEvent<PointerEvent>) => e.stopPropagation(), []);
 
   useEffect(() => {
     const host = gl.domElement.parentElement ?? gl.domElement;
-    const pointers = activePointers.current;
     let tap: { id: number; x: number; y: number; t: number } | null = null;
     let lastTap: { x: number; y: number; t: number } | null = null;
 
+    const pointers = activePointers.current;
     const endGesture = () => {
       gesture.current = null;
-      if (controls.current) controls.current.enabled = true;
+      if (controls.current) controls.current.enabled = !latest.current.lockView;
     };
+    // Capture phase on the canvas' parent: runs before OrbitControls sees the press, so a
+    // press in the turn zone can switch orbiting off first.
     const down = (ev: PointerEvent) => {
       pointers.add(ev.pointerId);
       tap = pointers.size === 1 ? { id: ev.pointerId, x: ev.clientX, y: ev.clientY, t: ev.timeStamp } : null;
       // A second finger turns a pending swipe into pinch/orbit.
-      if (pointers.size > 1 && gesture.current && !gesture.current.done) endGesture();
+      if (pointers.size > 1) {
+        if (gesture.current && !gesture.current.done) endGesture();
+        return;
+      }
+      if (gesture.current || latest.current.interactive === false) return;
+      if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+      const index = pickAt(ev.clientX, ev.clientY);
+      if (index === null) return; // clearly outside the cube: orbit (unless locked)
+      gesture.current = { pointerId: ev.pointerId, x: ev.clientX, y: ev.clientY, index, done: false };
+      if (controls.current) controls.current.enabled = false;
     };
     const move = (ev: PointerEvent) => {
       const g = gesture.current;
       if (!g || g.done || ev.pointerId !== g.pointerId) return;
       const dx = ev.clientX - g.x;
       const dy = ev.clientY - g.y;
-      if (Math.hypot(dx, dy) < SWIPE_THRESHOLD_PX) return;
-      g.done = true;
+      const len = Math.hypot(dx, dy);
+      if (len < SWIPE_THRESHOLD_PX) return;
       const s = STICKERS[g.index]!;
-      const m = swipeToMove(s.pos, s.normal, [dx, dy], project);
+      const m = swipeToMove(s.pos, s.normal, [dx, dy], project, len < SWIPE_DECIDE_PX ? SWIPE_AMBIGUITY : 0);
+      if (!m && len < SWIPE_DECIDE_PX) return; // too diagonal to tell yet
+      g.done = true;
       if (m) latest.current.onSwipeMove?.(m);
     };
     const up = (ev: PointerEvent) => {
@@ -503,7 +629,7 @@ function Scene(props: CubeViewProps & { apiRef: MutableRefObject<SceneApi | null
         if (still && quick) {
           if (lastTap && ev.timeStamp - lastTap.t < 350 && Math.hypot(ev.clientX - lastTap.x, ev.clientY - lastTap.y) < 30) {
             lastTap = null;
-            apiRef.current?.resetView();
+            if (!latest.current.lockView) apiRef.current?.resetView();
           } else lastTap = { x: ev.clientX, y: ev.clientY, t: ev.timeStamp };
         } else lastTap = null;
       }
@@ -524,7 +650,7 @@ function Scene(props: CubeViewProps & { apiRef: MutableRefObject<SceneApi | null
       window.removeEventListener('pointerup', up);
       window.removeEventListener('pointercancel', cancel);
     };
-  }, [gl, project, apiRef]);
+  }, [gl, project, pickAt, apiRef]);
 
   return (
     <>
@@ -541,7 +667,7 @@ function Scene(props: CubeViewProps & { apiRef: MutableRefObject<SceneApi | null
             }}
             position={c.home}
           >
-            <mesh geometry={BODY_GEOMETRY} material={bodyMats[k]} onPointerDown={onBodyDown} />
+            <mesh geometry={BODY_GEOMETRY} material={bodyMats[k]} />
             {c.stickers.map((i) => (
               <mesh
                 key={i}
@@ -549,7 +675,6 @@ function Scene(props: CubeViewProps & { apiRef: MutableRefObject<SceneApi | null
                 material={stickerMats[i]}
                 position={STICKER_LOCAL[i]!.position}
                 quaternion={STICKER_LOCAL[i]!.quaternion}
-                onPointerDown={(e) => onStickerDown(e, i)}
               />
             ))}
           </group>
@@ -559,6 +684,7 @@ function Scene(props: CubeViewProps & { apiRef: MutableRefObject<SceneApi | null
       <OrbitControls
         ref={controls as never}
         makeDefault
+        enabled={!lockView}
         enablePan={false}
         enableDamping
         dampingFactor={0.12}
@@ -577,6 +703,7 @@ const CubeView = forwardRef<CubeViewHandle, CubeViewProps>(function CubeView(pro
     () => ({
       animateMove: (move, ms) => api.current?.animateMove(move, ms) ?? Promise.resolve(),
       resetView: () => api.current?.resetView(),
+      setView: (preset) => api.current?.setView(preset),
     }),
     [],
   );

@@ -1,5 +1,6 @@
-// Record your own pattern: start from the cube as it is, turn (here, by swipe or keyboard) or
-// type moves, split them into steps, describe them and save — after the engine checked it.
+// My recordings (in the settings sheet): start from the cube on screen (example or your own)
+// as it is, turn (here, by swipe or keyboard) or type moves, split them into steps, describe
+// them and save — after the engine checked it.
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -204,6 +205,9 @@ export default function MinePanel() {
         <div>
           <h2 className="font-display text-[22px] leading-tight font-semibold text-[var(--text)]">{t('mine.title')}</h2>
           <p className="mt-1 text-[15px] leading-relaxed text-[var(--muted)]">{t('mine.intro')}</p>
+          <p className="mt-2 text-[14px] leading-snug text-[var(--text)]">
+            {cube.target === 'mine' ? t('mine.onMine') : t('mine.onExample')}
+          </p>
         </div>
         {saved && (
           <div className="flex flex-col gap-2">
@@ -214,8 +218,10 @@ export default function MinePanel() {
               <Button
                 variant="primary"
                 onClick={() => {
+                  // Watch it in Patterns, on the example cube (it starts where you started recording).
+                  showTab('patterns');
+                  cube.setTarget('example');
                   cube.loadPattern(saved);
-                  showTab('player');
                 }}
               >
                 {t('mine.playIt')}
@@ -270,7 +276,7 @@ export default function MinePanel() {
       {/* move pad */}
       <section>
         <SectionTitle className="mb-1.5">{t('mine.padTitle')}</SectionTitle>
-        <div className="grid grid-cols-6 gap-1.5">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(44px,1fr))] gap-1.5">
           {SUFFIXES.flatMap((s) =>
             PAD_FACES.map((f) => (
               <MoveChip key={f + s} move={f + s} onPress={() => void cube.turn(f + s)} />
@@ -379,7 +385,7 @@ export default function MinePanel() {
             className={inputCls}
           />
         </label>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3">
           <label className="flex flex-col gap-1">
             <span className="text-[14px] font-semibold text-[var(--text)]">{t('mine.stage')}</span>
             <select value={stage} onChange={(e) => setStage(e.target.value as Stage)} className={inputCls}>
@@ -406,7 +412,7 @@ export default function MinePanel() {
         <FocusPicker value={focus} onChange={setFocus} />
       </section>
 
-      <div className="sticky bottom-0 -mx-4 flex flex-col gap-2 border-t border-[var(--border)] bg-[var(--surface)]/95 px-4 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur">
+      <div className="flex flex-col gap-2 border-t border-[var(--border)] pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         {notice && <Notice tone={notice.tone}>{notice.text}</Notice>}
         <Button variant="primary" className="w-full" onClick={save} disabled={cube.busy}>
           {t('mine.save')}

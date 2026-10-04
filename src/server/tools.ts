@@ -21,7 +21,7 @@ import {
   PieceIdSchema,
   StageSchema,
   StepSchema,
-  patternMoves,
+  patternFits,
   verifyPattern,
 } from '@shared/patterns';
 import { solveBeginner } from '@shared/solver';
@@ -250,38 +250,23 @@ export function createHandlers(relay: Relay) {
 
     find_pattern(link: string, args: Args<'find_pattern'>): string {
       const f = current(link).facelets;
-      const before = progress(f).reached;
       const matches: unknown[] = [];
       for (const p of BUILTIN_PATTERNS) {
         if (args.stage && p.stage !== args.stage) continue;
-        if (goalReached(f, p.goal)) continue; // nothing to do
-        let moves: string[];
-        try {
-          moves = patternMoves(p);
-        } catch {
-          continue;
-        }
-        for (const pre of ['', 'U', "U'", 'U2']) {
-          const end = applyMoves(f, pre ? [pre, ...moves] : moves);
-          if (!goalReached(end, p.goal)) continue;
-          // Must not break what the learner has already finished (the daisy is meant to be
-          // used up, and corner twisting only restores the first layer at the very end).
-          const keepsDone =
-            !before || before === 'daisy' || p.stage === 'll-corners-twist' || goalReached(end, before);
-          if (!keepsDone) continue;
-          matches.push({
-            id: p.id,
-            name: p.name,
-            stage: p.stage,
-            goal: p.goal,
-            preTurn: pre || null,
-            focus: p.focus,
-            steps: pre
-              ? [{ title: 'Turn the top first', moves: pre, explain: 'Turn the top layer so the piece sits where the pattern expects it.' }, ...p.steps]
-              : p.steps,
-          });
-          break;
-        }
+        const fit = patternFits(p, f);
+        if (!fit.ok) continue;
+        const pre = fit.preTurn ?? '';
+        matches.push({
+          id: p.id,
+          name: p.name,
+          stage: p.stage,
+          goal: p.goal,
+          preTurn: pre || null,
+          focus: p.focus,
+          steps: pre
+            ? [{ title: 'Turn the top first', moves: pre, explain: 'Turn the top layer so the piece sits where the pattern expects it.' }, ...p.steps]
+            : p.steps,
+        });
       }
       if (matches.length === 0) {
         return 'No built-in pattern solves a case from this exact position. Use solve_beginner instead.';

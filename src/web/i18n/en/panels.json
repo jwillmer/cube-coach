@@ -46,21 +46,7 @@
   "player": {
     "empty": {
       "title": "Nothing to play yet",
-      "body": "The player walks you through a solution one move at a time. Load something to play first:",
-      "learn": {
-        "title": "Follow the course",
-        "body": "Learn takes you through the seven stages in order. Each stage has patterns to play and a cube to practise on."
-      },
-      "patterns": {
-        "title": "Pick a pattern",
-        "body": "Patterns has every built-in case, plus the ones your AI made and the ones you recorded. Tap Play on any of them."
-      },
-      "ai": {
-        "title": "Ask your AI",
-        "body": "If you connected your AI, ask it to teach you a case. What it sends shows up here and is saved under AI patterns."
-      },
-      "openLearn": "Open the course",
-      "openPatterns": "Browse patterns"
+      "body": "Pick a pattern, or use \"Show me\" in a stage, and it plays here move by move."
     },
     "detached": {
       "title": "You left the solution",
@@ -72,7 +58,6 @@
       "body_one": "You played all {{count}} move.",
       "body_other": "You played all {{count}} moves.",
       "next": "Next pattern",
-      "learn": "Back to Learn",
       "again": "Play again"
     },
     "stepOf": "Step {{n}} of {{total}}",
@@ -105,7 +90,10 @@
       "successBody": "The cube is exactly where this step should end.",
       "nextStep": "Next step",
       "finish": "Finish"
-    }
+    },
+    "back": "Back",
+    "showAll_one": "Show the step and speed",
+    "showAll_other": "Show all {{count}} steps and speed"
   },
   "library": {
     "title": "Pattern library",
@@ -137,7 +125,8 @@
     "importFailed": "Could not import that file: {{reason}}",
     "shareCopied": "Share link copied. Anyone who opens it gets this pattern.",
     "shareManual": "Copy this link to share the pattern:",
-    "storageNote": "Your patterns live only in this browser. Export them to keep a copy or move them to another device."
+    "storageNote": "Your patterns live only in this browser. Export them to keep a copy or move them to another device.",
+    "connectAi": "Connect your AI"
   },
   "learn": {
     "title": "Learn to solve",
@@ -147,7 +136,6 @@
     "upNext": "Up next",
     "algorithm": "The algorithm",
     "chipHint": "Hover or press and hold a move to see which layer it turns.",
-    "tips": "Tips",
     "patterns": "Watch it first",
     "markDone": "Mark this stage as done",
     "markNotDone": "Mark as not done",
@@ -165,10 +153,6 @@
       "moves": {
         "title": "Reading moves",
         "body": "Each letter is a side: R right, L left, U up (top), D down (bottom), F front, B back. A letter alone means turn that side clockwise, as if you were looking at it. A ' means anticlockwise, a 2 means turn it twice."
-      },
-      "skeleton": {
-        "title": "Skeleton mode",
-        "body": "In the player, switch on Skeleton to fade every piece except the ones that matter. It makes it much easier to follow where a piece travels."
       },
       "openLegend": "Open the moves legend",
       "start": "Got it, let's start"
@@ -189,12 +173,23 @@
       },
       "success": "Stage done!",
       "successBody": "Nice work. This stage is marked as done.",
-      "nextStage": "On to the next stage",
       "again": "Practise again",
       "alreadyThere": "This stage is already done on your cube. Get a new practice cube to try again.",
       "failed": "Could not make a practice cube: {{reason}}",
       "solverFailed": "Could not work out the solution from here: {{reason}}"
-    }
+    },
+    "backToStage": "Back to the stage",
+    "nextStage": "Next stage",
+    "finishCourse": "Finish the course",
+    "finished": {
+      "title": "You solved the whole cube!",
+      "body": "All seven stages are done. Now try it on your own cube — the page can mirror it and help when you're stuck.",
+      "myCube": "Practise on My cube"
+    },
+    "tipsToggle_one": "{{count}} tip",
+    "tipsToggle_other": "{{count}} tips",
+    "welcome": "Seven short stages take you from a mixed-up cube to a solved one. Each stage shows you how, then lets you try it on the cube.",
+    "startStage1": "Start with stage 1"
   },
   "mine": {
     "title": "Record your own pattern",
@@ -247,6 +242,48 @@
     "saved": "Saved \"{{name}}\".",
     "savedBody": "You'll find it in Patterns, on the Mine tab.",
     "playIt": "Play it",
-    "openLibrary": "Open my patterns"
+    "openLibrary": "Open my patterns",
+    "onExample": "It records on the example cube, starting from how it looks now.",
+    "onMine": "It records on your own cube (My cube), starting from how it looks now."
+  },
+  "patterns": {
+    "allPatterns": "All patterns",
+    "target": {
+      "label": "Which cube to play on",
+      "example": "Example",
+      "mine": "My cube"
+    },
+    "fits": "Fits your cube",
+    "exampleIntro": "Watch any case on the example cube. Switch to My cube to see which ones fit your own cube right now.",
+    "mineIntro_one": "{{count}} pattern fits your cube right now. It's marked and listed first.",
+    "mineIntro_other": "{{count}} patterns fit your cube right now. They're marked and listed first.",
+    "mineNone": "None of these fit your cube right now. The solver can show you the next step instead."
+  },
+  "fit": {
+    "title": "This one doesn't fit your cube",
+    "needs": {
+      "daisy": "Your daisy isn't made yet.",
+      "cross": "Your cross isn't finished yet — the bottom cross comes first.",
+      "first-layer": "Your first layer isn't finished yet — the cross and corners come first.",
+      "two-layers": "Your second layer isn't finished yet — the middle edges come first.",
+      "ll-cross": "Your top cross isn't made yet — that comes first.",
+      "ll-edges": "Your top edges aren't in their places yet — that comes first.",
+      "ll-corners-position": "Your top corners aren't in their places yet — that comes first.",
+      "solved": "Your cube isn't solved yet."
+    },
+    "alreadyDone": "Your cube already has this done.",
+    "notThisCase": "This case isn't on your cube right now.",
+    "invalid": "Your cube isn't set up yet, or a colour is wrong. Set it up in My cube first.",
+    "solved": "Your cube is solved — there is no next step.",
+    "setUp": "Set up my cube",
+    "nextStep": "Show the next step for my cube",
+    "backToExample": "Back to the example",
+    "preTurnTitle": "Turn the top first",
+    "preTurnExplain": "Turn the top layer so the pieces line up with the pattern.",
+    "preTurnNotice": "We turned the top first ({{move}}) so it lines up — it's step 1. Do the same on your real cube.",
+    "nextName": "Next step for my cube: {{stage}}",
+    "nextDescription": "The solution from your cube as it is now, up to the end of this stage.",
+    "nextNotice": "This is the solver's next step for your cube as it is now. Follow along on your real cube.",
+    "solverFailed": "Could not work out the next step: {{reason}}"
   }
 }

@@ -1,9 +1,10 @@
 // The step player: walk through a loaded pattern move by move or step by step, or try each
-// step yourself on the cube.
-import { useEffect, useMemo, useRef, useState } from 'react';
+// step yourself on the cube. Embedded in Learn and Patterns (no tab of its own any more).
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { applyMoves, type Facelets } from '@shared/cube';
 import { BUILTIN_PATTERNS, type Pattern, patternMoves, patternStart } from '@shared/patterns';
+import { useMoveBar } from '../shell/moveBar';
 import { useCube } from '../state/cube';
 import { usePatterns } from '../state/patterns';
 import { useSettings } from '../state/settings';
@@ -16,7 +17,6 @@ import {
   SectionTitle,
   Toggle,
   cx,
-  showTab,
   usePatternText,
   useStageText,
 } from './shared';
@@ -38,51 +38,49 @@ function usePatternStates(p: Pattern | null) {
   }, [p]);
 }
 
-export default function PlayerPanel() {
+export interface PlayerPanelProps {
+  /** Shows a back button at the top (and in the "Done!" card) that calls this. */
+  onClose?: () => void;
+  /** Text of that back button (default "Back"). */
+  closeLabel?: string;
+  /** Calmer layout for small spaces: the step list and speed sit behind "All steps". */
+  compact?: boolean;
+  /** Shown between the header and the current step (e.g. "We turned the top first"). */
+  notice?: ReactNode;
+  /** Main button of the "Done!" card (e.g. "Next stage" in Learn). Default: the next pattern. */
+  finishAction?: { label: string; onClick: () => void };
+}
+
+export default function PlayerPanel(props: PlayerPanelProps) {
   const { player } = useCube();
   const p = player.pattern;
   const derived = usePatternStates(p);
 
-  if (!p || !derived) return <EmptyPlayer />;
-  return <LoadedPlayer key={`${p.id}/${p.createdAt ?? ''}`} pattern={p} derived={derived} />;
+  if (!p || !derived) return <EmptyPlayer {...props} />;
+  return <LoadedPlayer key={`${p.id}/${p.createdAt ?? ''}`} pattern={p} derived={derived} {...props} />;
 }
 
-function EmptyPlayer() {
+function BackButton({ onClose, label }: { onClose: () => void; label?: string }) {
   const { t } = useTranslation('panels');
   return (
-    <div className="flex flex-col gap-4 p-4">
-      <div>
-        <h2 className="font-display text-[22px] leading-tight font-semibold text-[var(--text)]">{t('player.empty.title')}</h2>
-        <p className="mt-1 text-[15px] leading-relaxed text-[var(--muted)]">
-          {t('player.empty.body')}
-        </p>
-      </div>
-      <ol className="flex flex-col gap-2">
-        {(['learn', 'patterns', 'ai'] as const).map((k, i) => (
-          <li
-            key={k}
-            className="flex items-start gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3"
-          >
-            <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[var(--surface-2)] text-[13px] font-bold text-[var(--muted)]">
-              {i + 1}
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="text-[15px] font-semibold text-[var(--text)]">
-                {t(`player.empty.${k}.title`)}
-              </p>
-              <p className="text-[14px] leading-snug text-[var(--muted)]">
-                {t(`player.empty.${k}.body`)}
-              </p>
-            </div>
-          </li>
-        ))}
-      </ol>
-      <div className="flex flex-wrap gap-2">
-        <Button variant="primary" onClick={() => showTab('learn')}>
-          {t('player.empty.openLearn')}
-        </Button>
-        <Button onClick={() => showTab('patterns')}>{t('player.empty.openPatterns')}</Button>
-      </div>
+    <button
+      type="button"
+      onClick={onClose}
+      className="-ml-2 inline-flex min-h-11 items-center gap-1 self-start rounded-lg px-2 text-[15px] font-semibold text-[var(--accent)] hover:bg-[var(--surface-2)] focus-visible:outline-2 focus-visible:outline-[var(--accent)] max-[899px]:order-first"
+    >
+      <Icon name="prev" className="h-4 w-4" />
+      {label ?? t('player.back')}
+    </button>
+  );
+}
+
+function EmptyPlayer({ onClose, closeLabel }: PlayerPanelProps) {
+  const { t } = useTranslation('panels');
+  return (
+    <div className="flex flex-col gap-3 p-4">
+      {onClose && <BackButton onClose={onClose} label={closeLabel} />}
+      <h2 className="font-display text-[22px] leading-tight font-semibold text-[var(--text)]">{t('player.empty.title')}</h2>
+      <p className="text-[15px] leading-relaxed text-[var(--muted)]">{t('player.empty.body')}</p>
     </div>
   );
 }
@@ -90,7 +88,12 @@ function EmptyPlayer() {
 function LoadedPlayer({
   pattern: p,
   derived,
-}: {
+  onClose,
+  closeLabel,
+  compact,
+  notice,
+  finishAction,
+}: PlayerPanelProps & {
   pattern: Pattern;
   derived: { moves: string[]; states: Facelets[] };
 }) {
@@ -114,6 +117,13 @@ function LoadedPlayer({
   const [tryOn, setTryOn] = useState(false);
   const [tryStep, setTryStep] = useState(player.stepIndex);
   const [hints, setHints] = useState(0);
+  const [showAll, setShowAll] = useState(!compact);
+  // While trying a step yourself, borrow the move bar so turning is easy on any screen.
+  const { request } = useMoveBar();
+  useEffect(() => {
+    request(tryOn);
+  }, [tryOn, request]);
+  useEffect(() => () => request(false), [request]);
   const tryStart = stepStarts[tryStep] ?? 0;
   const tryEnd = stepEnd(tryStep);
   const trySolved = tryOn && !cube.busy && cube.facelets === states[tryEnd];
@@ -145,11 +155,12 @@ function LoadedPlayer({
 
   // The next pattern in the same list, for "Next pattern".
   const nextPattern = useMemo(() => {
+    if (cube.playerTarget === 'mine') return null; // made for the user's cube as it was
     const list =
       p.source === 'builtin' ? BUILTIN_PATTERNS : p.source === 'ai' ? patterns.ai : patterns.mine;
     const i = list.findIndex((x) => x.id === p.id);
     return i >= 0 ? list[i + 1] ?? null : null;
-  }, [p, patterns.ai, patterns.mine]);
+  }, [p, patterns.ai, patterns.mine, cube.playerTarget]);
 
   const curStep = tryOn ? tryStep : player.stepIndex;
   const curStart = stepStarts[curStep] ?? 0;
@@ -170,12 +181,11 @@ function LoadedPlayer({
 
   // Keep the current step visible in the step list.
   const listRef = useRef<HTMLOListElement>(null);
-  const firstScroll = useRef(true);
+  // Only when the step changes, not on mount (StrictMode runs effects twice).
+  const lastStep = useRef(curStep);
   useEffect(() => {
-    if (firstScroll.current) {
-      firstScroll.current = false;
-      return;
-    }
+    if (lastStep.current === curStep) return;
+    lastStep.current = curStep;
     const el = listRef.current?.querySelector<HTMLElement>('[data-current="true"]');
     el?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }, [curStep]);
@@ -183,8 +193,9 @@ function LoadedPlayer({
   return (
     <div className="flex min-h-full flex-col">
       <div className="flex flex-col gap-4 p-4 pb-2">
+        {onClose && <BackButton onClose={onClose} label={closeLabel} />}
         {/* header */}
-        <header>
+        <header className={cx(onClose && '-mt-2')}>
           <p className="text-[13px] font-semibold text-[var(--muted)]">{stageTitle}</p>
           <h2 className="font-display text-[22px] leading-tight font-semibold text-balance text-[var(--text)]">
             {text.name}
@@ -193,6 +204,8 @@ function LoadedPlayer({
             <p className="mt-1 text-[14px] leading-snug text-[var(--muted)]">{text.description}</p>
           )}
         </header>
+
+        {notice && <div className="max-[899px]:order-first">{notice}</div>}
 
         {isDetached && !trySolved && (
           <div className="flex flex-col gap-2 rounded-xl border border-[var(--danger)] bg-[color-mix(in_srgb,var(--danger)_10%,transparent)] p-3">
@@ -209,7 +222,7 @@ function LoadedPlayer({
         )}
 
         {finished && (
-          <div className="flex flex-col gap-3 rounded-2xl bg-[color-mix(in_srgb,var(--ok)_16%,var(--surface))] p-4">
+          <div className="flex flex-col gap-3 rounded-2xl bg-[color-mix(in_srgb,var(--ok)_16%,var(--surface))] p-4 max-[899px]:order-first">
             <div className="flex items-center gap-3">
               <span className="grid h-10 w-10 place-items-center rounded-full bg-[var(--ok)] text-white">
                 <Icon name="check" className="h-6 w-6" />
@@ -222,14 +235,24 @@ function LoadedPlayer({
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
-              {nextPattern && (
-                <Button variant="primary" onClick={() => cube.loadPattern(nextPattern)}>
-                  {t('player.done.next')}
+              {finishAction ? (
+                <Button variant="primary" onClick={finishAction.onClick}>
+                  {finishAction.label}
+                  <Icon name="next" className="h-4 w-4" />
+                </Button>
+              ) : (
+                nextPattern && (
+                  <Button variant="primary" onClick={() => cube.loadPattern(nextPattern)}>
+                    {t('player.done.next')}
+                    <Icon name="next" className="h-4 w-4" />
+                  </Button>
+                )
+              )}
+              {onClose && (
+                <Button variant={nextPattern || finishAction ? 'secondary' : 'primary'} onClick={onClose}>
+                  {closeLabel ?? t('player.back')}
                 </Button>
               )}
-              <Button variant={nextPattern ? 'secondary' : 'primary'} onClick={() => showTab('learn')}>
-                {t('player.done.learn')}
-              </Button>
               <Button variant="ghost" onClick={() => void cube.goTo(0)}>
                 {t('player.done.again')}
               </Button>
@@ -341,6 +364,15 @@ function LoadedPlayer({
           />
         </div>
 
+        {!showAll && (
+          <Button variant="ghost" className="-ml-2 self-start px-2 text-[var(--muted)]" onClick={() => setShowAll(true)} aria-expanded={false}>
+            <Icon name="chevron" className="h-4 w-4" />
+            {t('player.showAll', { count: p.steps.length })}
+          </Button>
+        )}
+
+        {showAll && (
+        <>
         <div className="flex items-center justify-between gap-3">
           <span className="text-[14px] font-semibold text-[var(--text)]">{t('player.speed')}</span>
           <div role="radiogroup" aria-label={t('player.speed')} className="flex items-center gap-0.5 rounded-lg bg-[var(--surface-2)] p-0.5">
@@ -415,6 +447,8 @@ function LoadedPlayer({
             })}
           </ol>
         </section>
+        </>
+        )}
       </div>
 
       {/* transport — sticks to the bottom, in thumb reach */}

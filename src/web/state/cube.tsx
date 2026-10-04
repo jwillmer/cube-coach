@@ -1,6 +1,7 @@
-// The one cube on the page: its facelets, undo/redo history, the animation queue and the
-// step player. Every turn — free or from the player — goes through one queue so animations
-// never overlap: animate on the 3D view first, then commit the new facelets.
+// The two cubes on the page (the user's own and the example), their undo/redo histories, the
+// animation queue, the step player and the mode. Every turn — free or from the player — goes
+// through one queue so animations never overlap: animate on the 3D view first (only when that
+// cube is the one on screen), then commit the new facelets.
 import {
   createContext,
   useCallback,
@@ -26,34 +27,48 @@ import {
   validate,
 } from '@shared/cube';
 import { type Pattern, PatternSchema, patternMoves, patternStart, verifyPattern } from '@shared/patterns';
-import type { CubeViewHandle } from '../cube3d/types';
+import type { CubeViewHandle, ViewPreset } from '../cube3d/types';
 import { KEYS, loadStored, saveStored } from '../storage';
 import { usePatterns } from './patterns';
 import { useSettings } from './settings';
-import type { CubeApi, PlayerState } from './types';
+import type { CubeApi, CubeApiV2, CubeTarget, Mode, PlayerState } from './types';
 
 /** Milliseconds per quarter turn at speed 1. Half turns take 1.5×. */
 const BASE_MS = 300;
 /** goTo animates when at most this many moves away, otherwise it jumps. */
 const MAX_ANIMATED_JUMP = 6;
 
+export const MODES: readonly Mode[] = ['learn', 'patterns', 'mycube'];
+
 export interface CubeExtras {
-  /** A pattern is loaded but the cube no longer matches the player position ("you left the solution"). */
+  /** A pattern is loaded but its cube no longer matches the player position ("you left the solution"). */
   detached: boolean;
+  /** Cube the loaded pattern plays on (null = no pattern). May differ from `target`. */
+  playerTarget: CubeTarget | null;
+  /** Replace one cube instantly (clears that cube's history). */
+  setCube(t: CubeTarget, f: Facelets): void;
+  /** Wire to CubeView's onViewPresetChange so `viewPreset` follows manual orbits. */
+  syncViewPreset(p: ViewPreset | null): void;
   /** Ref the page passes to <CubeView>. */
   viewRef: RefObject<CubeViewHandle | null>;
   resetView(): void;
 }
 
-export type CubeContextValue = CubeApi & CubeExtras;
+export type CubeContextValue = CubeApi & CubeApiV2 & CubeExtras;
+
+/** The view's handle gains setView in v0.2 (cube3d agent); optional until then. */
+type HandleV2 = CubeViewHandle & { setView?: (p: ViewPreset) => void };
 
 interface Loaded {
   pattern: Pattern;
+  on: CubeTarget;
   moves: string[];
   stepStarts: number[];
   /** states[i] = the cube after the first i pattern moves (states[0] = start). */
   states: Facelets[];
 }
+
+type Cubes = Record<CubeTarget, Facelets>;
 
 // --- share links ---------------------------------------------------------------------------
 
@@ -74,7 +89,7 @@ function pageUrl(): string {
   return window.location.origin + window.location.pathname + window.location.search;
 }
 
-/** A link that opens the page with this cube position. */
+/** A link that opens the page with this cube position (as the user's cube). */
 export function cubeShareUrl(f: Facelets): string {
   return `${pageUrl()}#s=${f}`;
 }
@@ -96,9 +111,8 @@ export function decodeSharedPattern(encoded: string): Pattern | null {
 
 // --- helpers -------------------------------------------------------------------------------
 
-function prepare(pattern: Pattern): Loaded | null {
+function prepare(pattern: Pattern, on: CubeTarget, start: Facelets): Loaded | null {
   try {
-    const start = patternStart(pattern);
     const stepStarts: number[] = [];
     let n = 0;
     for (const step of pattern.steps) {
@@ -108,7 +122,7 @@ function prepare(pattern: Pattern): Loaded | null {
     const moves = patternMoves(pattern);
     const states = [start];
     for (const m of moves) states.push(applyMoves(states[states.length - 1]!, [m]));
-    return { pattern, moves, stepStarts, states };
+    return { pattern, on, moves, stepStarts, states };
   } catch {
     return null;
   }
@@ -121,12 +135,48 @@ function stepOf(stepStarts: number[], index: number): number {
   return s;
 }
 
+const FaceletsField = z.string().refine(isFaceletString);
+const ModeField = z.enum(['learn', 'patterns', 'mycube']);
+const TargetField = z.enum(['example', 'mine']);
+
+const STORE_KEY = 'cube.v2';
 const StoredCube = z.object({
-  facelets: z.string().refine(isFaceletString),
+  mine: FaceletsField,
+  example: FaceletsField,
+  skeleton: z.boolean(),
+  pinned: z.array(z.enum(PIECES)),
+  mode: ModeField,
+  patternsTarget: TargetField,
+  viewLocked: z.object({ learn: z.boolean(), patterns: z.boolean(), mycube: z.boolean() }),
+});
+type StoredCube = z.infer<typeof StoredCube>;
+
+const LegacyCube = z.object({
+  facelets: FaceletsField,
   skeleton: z.boolean(),
   pinned: z.array(z.enum(PIECES)),
 });
-type StoredCube = z.infer<typeof StoredCube>;
+
+const DEFAULT_LOCK: StoredCube['viewLocked'] = { learn: false, patterns: false, mycube: true };
+
+function loadInitial(): StoredCube {
+  const v2 = loadStored<StoredCube | null>(STORE_KEY, StoredCube, null);
+  if (v2) return v2;
+  // v0.1 had one cube: it was the user's, so it becomes "My cube".
+  const v1 = loadStored(KEYS.cube, LegacyCube, null);
+  return {
+    mine: v1?.facelets ?? SOLVED,
+    example: SOLVED,
+    skeleton: v1?.skeleton ?? false,
+    pinned: v1?.pinned ?? [],
+    mode: 'learn',
+    patternsTarget: 'example',
+    viewLocked: DEFAULT_LOCK,
+  };
+}
+
+const targetFor = (m: Mode, patternsTarget: CubeTarget): CubeTarget =>
+  m === 'learn' ? 'example' : m === 'mycube' ? 'mine' : patternsTarget;
 
 const CubeContext = createContext<CubeContextValue | null>(null);
 
@@ -134,12 +184,16 @@ export function CubeProvider({ children }: { children: ReactNode }) {
   const { settings } = useSettings();
   const patterns = usePatterns();
 
-  const initial = useMemo<StoredCube>(
-    () => loadStored(KEYS.cube, StoredCube, { facelets: SOLVED, skeleton: false, pinned: [] }),
-    [],
-  );
+  const initial = useMemo(loadInitial, []);
+  const initialTarget = targetFor(initial.mode, initial.patternsTarget);
 
-  const [facelets, setFaceletsState] = useState<Facelets>(initial.facelets);
+  const [cubes, setCubes] = useState<Cubes>({ mine: initial.mine, example: initial.example });
+  const [mode, setModeState] = useState<Mode>(initial.mode);
+  const [target, setTargetState] = useState<CubeTarget>(initialTarget);
+  const [patternsTarget, setPatternsTarget] = useState<CubeTarget>(initial.patternsTarget);
+  const [viewLockedByMode, setViewLockedByMode] = useState(initial.viewLocked);
+  const [viewPreset, setViewPresetState] = useState<ViewPreset | null>('front-right');
+  const viewPresetRef = useRef<ViewPreset | null>('front-right');
   const [index, setIndex] = useState(0);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [playing, setPlaying] = useState(false);
@@ -150,41 +204,56 @@ export function CubeProvider({ children }: { children: ReactNode }) {
   const [, setHistVersion] = useState(0);
 
   const viewRef = useRef<CubeViewHandle | null>(null);
-  /** Where the cube will be once every queued animation has finished. */
-  const planned = useRef({ facelets: initial.facelets, index: 0 });
+  /** Where the cubes will be once every queued animation has finished. */
+  const planned = useRef<{ cubes: Cubes; index: number }>({ cubes: { mine: initial.mine, example: initial.example }, index: 0 });
   const queue = useRef<Promise<void>>(Promise.resolve());
   const generation = useRef(0);
-  const past = useRef<string[]>([]);
-  const future = useRef<string[]>([]);
+  const history = useRef<Record<CubeTarget, { past: string[]; future: string[] }>>({
+    mine: { past: [], future: [] },
+    example: { past: [], future: [] },
+  });
   const loadedRef = useRef<Loaded | null>(null);
+  const targetRef = useRef<CubeTarget>(initialTarget);
+  const modeRef = useRef<Mode>(initial.mode);
+  const patternsTargetRef = useRef<CubeTarget>(initial.patternsTarget);
   const speedRef = useRef(settings.speed);
   speedRef.current = settings.speed;
 
   const bumpHistory = () => setHistVersion((v) => v + 1);
 
   useEffect(() => {
-    saveStored(KEYS.cube, { facelets, skeleton, pinned } satisfies StoredCube);
-  }, [facelets, skeleton, pinned]);
+    saveStored(STORE_KEY, {
+      mine: cubes.mine,
+      example: cubes.example,
+      skeleton,
+      pinned,
+      mode,
+      patternsTarget,
+      viewLocked: viewLockedByMode,
+    } satisfies StoredCube);
+  }, [cubes, skeleton, pinned, mode, patternsTarget, viewLockedByMode]);
 
   const durationFor = (move: string) => (BASE_MS / speedRef.current) * (move.includes('2') ? 1.5 : 1);
 
-  /** Queue one animated move; `nextIndex` is the player index once it has been applied. */
-  const enqueue = useCallback((move: string, nextIndex: number): Promise<void> => {
+  /** Queue one move on cube `key`; `nextIndex` is the player index once it has been applied. */
+  const enqueue = useCallback((key: CubeTarget, move: string, nextIndex: number): Promise<void> => {
     const gen = generation.current;
-    const next = applyMoves(planned.current.facelets, [move]);
-    planned.current = { facelets: next, index: nextIndex };
+    const next = applyMoves(planned.current.cubes[key], [move]);
+    planned.current = { cubes: { ...planned.current.cubes, [key]: next }, index: nextIndex };
     setBusyCount((b) => b + 1);
     const run = queue.current.then(async () => {
       try {
         if (gen !== generation.current) return;
-        try {
-          await viewRef.current?.animateMove(move, durationFor(move));
-        } catch {
-          // A failed animation must not lose the move: commit it anyway.
+        if (key === targetRef.current) {
+          try {
+            await viewRef.current?.animateMove(move, durationFor(move));
+          } catch {
+            // A failed animation must not lose the move: commit it anyway.
+          }
         }
         if (gen !== generation.current) return;
         flushSync(() => {
-          setFaceletsState(next);
+          setCubes((c) => ({ ...c, [key]: next }));
           setIndex(nextIndex);
         });
       } finally {
@@ -195,42 +264,52 @@ export function CubeProvider({ children }: { children: ReactNode }) {
     return run;
   }, []);
 
-  /** Jump without animation; drops anything still queued. */
-  const setInstant = useCallback((f: Facelets, idx: number) => {
+  /** Skip every queued animation: commit where the cubes were going to end up anyway. */
+  const flush = useCallback(() => {
     generation.current++;
     queue.current = Promise.resolve();
-    planned.current = { facelets: f, index: idx };
-    setFaceletsState(f);
-    setIndex(idx);
+    setCubes(planned.current.cubes);
+    setIndex(planned.current.index);
   }, []);
 
-  const clearHistory = () => {
-    past.current = [];
-    future.current = [];
+  /** Jump one cube without animation. */
+  const setInstant = useCallback(
+    (key: CubeTarget, f: Facelets, idx: number) => {
+      flush();
+      planned.current = { cubes: { ...planned.current.cubes, [key]: f }, index: idx };
+      setCubes(planned.current.cubes);
+      setIndex(idx);
+    },
+    [flush],
+  );
+
+  const clearHistory = (key: CubeTarget) => {
+    history.current[key] = { past: [], future: [] };
     bumpHistory();
   };
 
-  const attached = (p = planned.current) => {
+  const attached = () => {
     const l = loadedRef.current;
-    return !!l && l.states[p.index] === p.facelets;
+    const p = planned.current;
+    return !!l && l.states[p.index] === p.cubes[l.on];
   };
 
   /**
-   * Player index after a free move: one ahead if the cube now shows the next pattern position,
-   * one back if it shows the previous one (undo), otherwise unchanged (= detached).
+   * Player index after a free move on `key`: one ahead if the cube now shows the next pattern
+   * position, one back if it shows the previous one (undo), otherwise unchanged (= detached).
    */
-  const indexAfterFreeMove = (move: string): number => {
+  const indexAfterFreeMove = (key: CubeTarget, move: string): number => {
     const l = loadedRef.current;
-    const { facelets: f, index: i } = planned.current;
-    if (!l) return i;
-    const next = applyMoves(f, [move]);
+    const { cubes: c, index: i } = planned.current;
+    if (!l || l.on !== key) return i;
+    const next = applyMoves(c[key], [move]);
     if (l.states[i + 1] === next) return i + 1;
     if (i > 0 && l.states[i - 1] === next) return i - 1;
     return i;
   };
 
   const freeMove = useCallback(
-    (move: string) => enqueue(move, indexAfterFreeMove(move)),
+    (key: CubeTarget, move: string) => enqueue(key, move, indexAfterFreeMove(key, move)),
     [enqueue],
   );
 
@@ -238,13 +317,15 @@ export function CubeProvider({ children }: { children: ReactNode }) {
     async (moves: string[] | string) => {
       const tokens = typeof moves === 'string' ? parseMoves(moves) : moves.flatMap((m) => parseMoves(m));
       if (!tokens.length) return;
+      const key = targetRef.current;
+      const h = history.current[key];
       setPlaying(false);
       let last: Promise<void> = Promise.resolve();
       for (const t of tokens) {
-        past.current.push(t);
-        last = freeMove(t);
+        h.past.push(t);
+        last = freeMove(key, t);
       }
-      future.current = [];
+      h.future = [];
       bumpHistory();
       await last;
     },
@@ -254,45 +335,107 @@ export function CubeProvider({ children }: { children: ReactNode }) {
   const turn = useCallback((move: string) => turns(move), [turns]);
 
   const undo = useCallback(async () => {
-    const move = past.current.pop();
+    const key = targetRef.current;
+    const h = history.current[key];
+    const move = h.past.pop();
     if (!move) return;
-    future.current.push(move);
+    h.future.push(move);
     bumpHistory();
     setPlaying(false);
-    await freeMove(invertMove(move));
+    await freeMove(key, invertMove(move));
   }, [freeMove]);
 
   const redo = useCallback(async () => {
-    const move = future.current.pop();
+    const key = targetRef.current;
+    const h = history.current[key];
+    const move = h.future.pop();
     if (!move) return;
-    past.current.push(move);
+    h.past.push(move);
     bumpHistory();
     setPlaying(false);
-    await freeMove(move);
+    await freeMove(key, move);
   }, [freeMove]);
 
-  const setFacelets = useCallback(
-    (f: Facelets) => {
+  const setCube = useCallback(
+    (key: CubeTarget, f: Facelets) => {
       setPlaying(false);
-      setInstant(f, planned.current.index);
-      clearHistory();
+      setInstant(key, f, planned.current.index);
+      clearHistory(key);
     },
     [setInstant],
+  );
+
+  const setFacelets = useCallback((f: Facelets) => setCube(targetRef.current, f), [setCube]);
+
+  // --- mode and target ---------------------------------------------------------------------
+
+  const setTarget = useCallback(
+    (t: CubeTarget) => {
+      if (modeRef.current === 'patterns') {
+        patternsTargetRef.current = t;
+        setPatternsTarget(t);
+      }
+      if (t === targetRef.current) return;
+      setPlaying(false);
+      flush();
+      targetRef.current = t;
+      setTargetState(t);
+      setHighlightMove(null);
+    },
+    [flush],
+  );
+
+  const setMode = useCallback(
+    (m: Mode) => {
+      modeRef.current = m;
+      setModeState(m);
+      setTarget(targetFor(m, patternsTargetRef.current));
+    },
+    [setTarget],
   );
 
   // --- player ------------------------------------------------------------------------------
 
   const loadPattern = useCallback(
-    (p: Pattern) => {
-      const l = prepare(p);
+    (p: Pattern, opts?: { on?: CubeTarget; preTurn?: string }) => {
+      const on = opts?.on ?? 'example';
+      setPlaying(false);
+      if (on === 'example') {
+        let start: Facelets;
+        try {
+          start = patternStart(p);
+        } catch {
+          return;
+        }
+        const l = prepare(p, on, start);
+        if (!l) return;
+        loadedRef.current = l;
+        setLoaded(l);
+        setInstant('example', start, 0);
+        clearHistory('example');
+        return;
+      }
+      // On the user's cube: start from it as it is (after the optional pre-turn).
+      flush();
+      const pre = opts?.preTurn ? parseMoves(opts.preTurn) : [];
+      const start = applyMoves(planned.current.cubes.mine, pre);
+      const l = prepare(p, on, start);
       if (!l) return;
       loadedRef.current = l;
       setLoaded(l);
-      setPlaying(false);
-      setInstant(l.states[0]!, 0);
-      clearHistory();
+      planned.current = { ...planned.current, index: 0 };
+      setIndex(0);
+      if (pre.length) {
+        const h = history.current.mine;
+        for (const m of pre) {
+          h.past.push(m);
+          void enqueue('mine', m, 0);
+        }
+        h.future = [];
+        bumpHistory();
+      }
     },
-    [setInstant],
+    [setInstant, flush, enqueue],
   );
 
   const clearPattern = useCallback(() => {
@@ -307,29 +450,29 @@ export function CubeProvider({ children }: { children: ReactNode }) {
     const l = loadedRef.current;
     const i = planned.current.index;
     if (!l || i >= l.moves.length || !attached()) return;
-    await enqueue(l.moves[i]!, i + 1);
+    await enqueue(l.on, l.moves[i]!, i + 1);
   }, [enqueue]);
 
   const moveBack = useCallback(async () => {
     const l = loadedRef.current;
     const i = planned.current.index;
     if (!l || i <= 0 || !attached()) return;
-    await enqueue(invertMove(l.moves[i - 1]!), i - 1);
+    await enqueue(l.on, invertMove(l.moves[i - 1]!), i - 1);
   }, [enqueue]);
 
   const goTo = useCallback(
-    async (target: number) => {
+    async (to0: number) => {
       const l = loadedRef.current;
       if (!l) return;
-      const to = Math.max(0, Math.min(l.moves.length, Math.round(target)));
+      const to = Math.max(0, Math.min(l.moves.length, Math.round(to0)));
       const from = planned.current.index;
       if (!attached() || Math.abs(to - from) > MAX_ANIMATED_JUMP) {
-        setInstant(l.states[to]!, to);
+        setInstant(l.on, l.states[to]!, to);
         return;
       }
       let last: Promise<void> = Promise.resolve();
-      for (let i = from; i < to; i++) last = enqueue(l.moves[i]!, i + 1);
-      for (let i = from; i > to; i--) last = enqueue(invertMove(l.moves[i - 1]!), i - 1);
+      for (let i = from; i < to; i++) last = enqueue(l.on, l.moves[i]!, i + 1);
+      for (let i = from; i > to; i--) last = enqueue(l.on, invertMove(l.moves[i - 1]!), i - 1);
       await last;
     },
     [enqueue, setInstant],
@@ -363,7 +506,7 @@ export function CubeProvider({ children }: { children: ReactNode }) {
   const pause = useCallback(() => setPlaying(false), []);
 
   const busy = busyCount > 0;
-  const detached = !!loaded && loaded.states[index] !== facelets;
+  const detached = !!loaded && loaded.states[index] !== cubes[loaded.on];
 
   // Auto-play: one move at a time, with a longer breath at each step boundary.
   useEffect(() => {
@@ -378,7 +521,27 @@ export function CubeProvider({ children }: { children: ReactNode }) {
     return () => window.clearTimeout(t);
   }, [playing, loaded, detached, index, busy, settings.speed, moveForward]);
 
-  // --- shared links: #s=<facelets> or #p=<pattern> ------------------------------------------
+  // --- view --------------------------------------------------------------------------------
+
+  const setViewLocked = useCallback((on: boolean) => {
+    setViewLockedByMode((v) => ({ ...v, [modeRef.current]: on }));
+  }, []);
+
+  /** The view reports where the camera is: a preset, or null once the user orbits away. */
+  const syncViewPreset = useCallback((p: ViewPreset | null) => {
+    viewPresetRef.current = p;
+    setViewPresetState(p);
+  }, []);
+
+  const setViewPreset = useCallback((p: ViewPreset) => {
+    // A new preset reaches the view through its `viewPreset` prop; the same one again re-aims it.
+    if (viewPresetRef.current === p) (viewRef.current as HandleV2 | null)?.setView?.(p);
+    syncViewPreset(p);
+  }, [syncViewPreset]);
+
+  const resetView = useCallback(() => viewRef.current?.resetView(), []);
+
+  // --- shared links: #s=<facelets> (my cube) or #p=<pattern> (patterns, example cube) ---------
 
   useEffect(() => {
     const applyHash = () => {
@@ -387,18 +550,21 @@ export function CubeProvider({ children }: { children: ReactNode }) {
       const p = params.get('p');
       if (!s && !p) return;
       if (s && isFaceletString(s) && validate(s).ok) {
-        clearPattern();
-        setFacelets(s);
+        if (loadedRef.current?.on === 'mine') clearPattern();
+        setCube('mine', s);
+        setMode('mycube');
       }
       if (p) {
         const pattern = decodeSharedPattern(p);
         if (pattern) {
           if (pattern.source !== 'builtin') patterns.save(pattern);
-          loadPattern(pattern);
+          setMode('patterns');
+          setTarget('example');
+          loadPattern(pattern, { on: 'example' });
         }
       }
       try {
-        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+        window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
       } catch {
         // ignore
       }
@@ -406,7 +572,7 @@ export function CubeProvider({ children }: { children: ReactNode }) {
     applyHash();
     window.addEventListener('hashchange', applyHash);
     return () => window.removeEventListener('hashchange', applyHash);
-  }, [setFacelets, loadPattern, clearPattern, patterns]);
+  }, [setCube, setMode, setTarget, loadPattern, clearPattern, patterns]);
 
   // --- derived -----------------------------------------------------------------------------
 
@@ -423,30 +589,33 @@ export function CubeProvider({ children }: { children: ReactNode }) {
     [loaded, index, stepIndex, playing],
   );
 
+  // A pattern's focus only applies while its own cube is on screen.
+  const showsPattern = !!loaded && loaded.on === target;
   const focus = useMemo<PieceId[]>(() => {
-    const stepFocus = loaded?.pattern.steps[stepIndex]?.focus;
-    if (stepFocus?.length) return stepFocus;
-    if (loaded?.pattern.focus.length) return loaded.pattern.focus;
+    if (showsPattern) {
+      const stepFocus = loaded?.pattern.steps[stepIndex]?.focus;
+      if (stepFocus?.length) return stepFocus;
+      if (loaded?.pattern.focus.length) return loaded.pattern.focus;
+    }
     return pinned;
-  }, [loaded, stepIndex, pinned]);
+  }, [showsPattern, loaded, stepIndex, pinned]);
 
   const togglePin = useCallback(
     (piece: PieceId) => setPinned((ps) => (ps.includes(piece) ? ps.filter((x) => x !== piece) : [...ps, piece])),
     [],
   );
 
-  const resetView = useCallback(() => viewRef.current?.resetView(), []);
-
+  const h = history.current[target];
   const value: CubeContextValue = {
-    facelets,
+    facelets: cubes[target],
     busy,
     turn,
     turns,
     setFacelets,
     undo,
     redo,
-    canUndo: past.current.length > 0,
-    canRedo: future.current.length > 0,
+    canUndo: h.past.length > 0,
+    canRedo: h.future.length > 0,
     skeleton,
     setSkeleton,
     focus,
@@ -464,7 +633,22 @@ export function CubeProvider({ children }: { children: ReactNode }) {
     goTo,
     play,
     pause,
+    // v0.2
+    mode,
+    setMode,
+    target,
+    setTarget,
+    mine: cubes.mine,
+    example: cubes.example,
+    viewLocked: viewLockedByMode[mode],
+    setViewLocked,
+    viewPreset,
+    setViewPreset,
+    // extras
     detached,
+    playerTarget: loaded?.on ?? null,
+    setCube,
+    syncViewPreset,
     viewRef,
     resetView,
   };

@@ -1,19 +1,33 @@
-// Compact, horizontally scrolling row of move buttons under the cube.
+// Under the cube: undo / redo, then a compact, horizontally scrolling row of move buttons.
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCube } from '../state/cube';
 import { useSettings } from '../state/settings';
 import { MOVE_FAMILIES } from './moves';
+import { IconButton, RedoIcon, UndoIcon } from './ui';
 
 const SUFFIXES = ['', "'", '2'] as const;
 
-export default function MoveBar() {
+export default function MoveButtons() {
   const { t } = useTranslation('shell');
   const cube = useCube();
   const { colours } = useSettings().settings.scheme;
+  const { setHighlightMove } = cube;
+  // A hovered button can unmount under the mouse (bar hidden): don't leave its layer lit.
+  useEffect(() => () => setHighlightMove(null), [setHighlightMove]);
 
   return (
-    <nav aria-label={t('moveBar.label')} className="scroll-x shrink-0 px-3 pb-2">
-      <div className="flex w-max gap-2">
+    <div className="flex shrink-0 items-center gap-1 pb-2 pl-2">
+      <div className="flex shrink-0 rounded-xl bg-[var(--surface)] p-0.5 shadow-[var(--shadow)]">
+        <IconButton label={t('header.undo')} disabled={!cube.canUndo} onClick={() => void cube.undo()}>
+          <UndoIcon className="size-5" />
+        </IconButton>
+        <IconButton label={t('header.redo')} disabled={!cube.canRedo} onClick={() => void cube.redo()}>
+          <RedoIcon className="size-5" />
+        </IconButton>
+      </div>
+    <nav aria-label={t('moveBar.label')} className="scroll-x min-w-0 flex-1 pr-3 pl-1">
+      <div className="flex w-max gap-2 py-0.5">
         {MOVE_FAMILIES.map((fam) => (
           <div key={fam.move} className="flex rounded-xl bg-[var(--surface)] p-0.5 shadow-[var(--shadow)]">
             {SUFFIXES.map((s) => {
@@ -43,5 +57,6 @@ export default function MoveBar() {
         ))}
       </div>
     </nav>
+    </div>
   );
 }

@@ -1,6 +1,6 @@
 // Small building blocks shared by the learning panels: buttons, move chips, icons and the
 // helpers that turn pattern / stage content into user-visible text.
-import { type ButtonHTMLAttributes, type PointerEvent as RPointerEvent, type ReactNode, useCallback, useRef } from 'react';
+import { type ButtonHTMLAttributes, type PointerEvent as RPointerEvent, type ReactNode, useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { parseMoves } from '@shared/cube';
 import type { Pattern, Stage } from '@shared/patterns';
@@ -9,8 +9,25 @@ import { useCube } from '../state/cube';
 import { useSettings } from '../state/settings';
 
 /** Ask the shell to switch the sheet / side panel to another tab. */
+/** Id of the last pattern Learn's "Watch it first" loaded: Patterns must not open its player for it. */
+export const learnLoaded: { id: string | null } = { id: null };
+
 export function showTab(tab: 'player' | 'patterns' | 'learn' | 'mine' | 'legend' | string) {
   window.dispatchEvent(new CustomEvent('cube:show-tab', { detail: tab }));
+}
+
+/** Scroll the panel back to its top whenever `key` changes (a sub-view opened or closed). */
+export function useScrollTopOn(key: unknown) {
+  const ref = useRef<HTMLDivElement>(null);
+  const first = useRef(true);
+  useLayoutEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    ref.current?.scrollIntoView({ block: 'start' });
+  }, [key]);
+  return ref;
 }
 
 export function cx(...parts: (string | false | null | undefined)[]) {
@@ -217,6 +234,9 @@ export function MoveChip({
   const timer = useRef<number | undefined>(undefined);
   const held = useRef(false);
   const hidden = state === 'hidden';
+  // Unmounting while hovered/held (player closed) must not leave the layer lit.
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  useEffect(() => () => setHighlightMove(null), [setHighlightMove]);
 
   const start = (e: RPointerEvent) => {
     if (hidden) return;

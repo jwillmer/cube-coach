@@ -19,7 +19,8 @@ function MoveChip({ move }: { move: string }) {
   };
   useEffect(() => () => {
     if (timer.current !== null) window.clearTimeout(timer.current);
-  }, []);
+    setHighlightMove(null);
+  }, [setHighlightMove]);
 
   return (
     <button

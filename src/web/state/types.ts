@@ -89,3 +89,30 @@ export interface ProgressApi {
   done: Partial<Record<Stage, boolean>>;
   setDone(stage: Stage, done: boolean): void;
 }
+
+// --- v0.2: modes and two cubes ----------------------------------------------------------------
+/** Learn = guided course; Patterns = watch examples; My cube = mirror and solve your real cube. */
+export type Mode = 'learn' | 'patterns' | 'mycube';
+/** Which cube is shown and turned: the example cube (patterns, practice) or the user's own. */
+export type CubeTarget = 'example' | 'mine';
+
+/** Added to CubeApi (useCube()) in v0.2. `facelets`, turn(), undo() etc. act on `target`. */
+export interface CubeApiV2 {
+  mode: Mode;
+  setMode(m: Mode): void; // persisted. learn → target 'example'; mycube → target 'mine'; patterns → keeps the user's last choice (default 'example')
+  target: CubeTarget;
+  setTarget(t: CubeTarget): void; // only meaningful in 'patterns'
+  mine: Facelets; // the user's own cube (persisted); never changed by example/practice play
+  example: Facelets; // example cube (persisted separately)
+  /**
+   * Load a pattern into the player. on 'example' (default): example cube jumps to the pattern
+   * start. on 'mine': the player starts from the user's cube as it is, after optional
+   * `preTurn` (e.g. "U'") — caller must have checked it fits (patternFits).
+   */
+  loadPattern(p: Pattern, opts?: { on?: CubeTarget; preTurn?: string }): void;
+  /** Camera controls, shared by all modes. */
+  viewLocked: boolean;
+  setViewLocked(on: boolean): void; // persisted; default true in 'mycube', false elsewhere until changed
+  viewPreset: import('../cube3d/types').ViewPreset | null;
+  setViewPreset(p: import('../cube3d/types').ViewPreset): void;
+}

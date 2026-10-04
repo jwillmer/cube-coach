@@ -1,8 +1,9 @@
-// Top bar: name, and the view controls that apply everywhere.
+// Top bar: logo, the mode switch (Learn · Patterns · My cube), legend and settings.
 import { useTranslation } from 'react-i18next';
-import { useCube } from '../state/cube';
+import type { Mode } from '../state/types';
+import { MODES, useCube } from '../state/cube';
 import { useSettings } from '../state/settings';
-import { HelpIcon, IconButton, RedoIcon, ResetViewIcon, SkeletonIcon, UndoIcon } from './ui';
+import { GearIcon, HelpIcon, IconButton, LearnIcon, MyCubeIcon, PatternsIcon } from './ui';
 
 /** A tiny cube face in the user's own colours: the brand follows the cube in your hand. */
 export function Logo() {
@@ -21,34 +22,59 @@ export function Logo() {
   );
 }
 
-export default function Header({ onLegend }: { onLegend: () => void }) {
+const MODE_ICONS: Record<Mode, typeof LearnIcon> = { learn: LearnIcon, patterns: PatternsIcon, mycube: MyCubeIcon };
+
+export function ModeSwitch() {
   const { t } = useTranslation('shell');
-  const cube = useCube();
+  const { mode, setMode } = useCube();
   return (
-    <header className="flex h-14 shrink-0 items-center gap-0.5 px-2 sm:gap-1 sm:px-3">
-      <div className="mr-auto flex min-w-0 items-center gap-2 pl-1">
+    <div role="tablist" aria-label={t('modes.label')} className="flex min-w-0 gap-0.5 rounded-2xl bg-[var(--surface-2)] p-1">
+      {MODES.map((m) => {
+        const active = m === mode;
+        const Icon = MODE_ICONS[m];
+        return (
+          <button
+            key={m}
+            id={`mode-${m}`}
+            type="button"
+            role="tab"
+            aria-selected={active}
+            aria-controls="mode-panel"
+            onClick={() => setMode(m)}
+            className={`flex min-h-11 min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-2 text-[12px] leading-none font-semibold whitespace-nowrap transition sm:flex-row sm:gap-1.5 sm:px-3.5 sm:text-[15px] ${
+              active
+                ? 'bg-[var(--surface)] text-[var(--text)] shadow-[var(--shadow)]'
+                : 'text-[var(--muted)] hover:text-[var(--text)]'
+            }`}
+          >
+            <Icon className={`size-[18px] shrink-0 ${active ? 'text-[var(--accent)]' : ''}`} />
+            {t(`modes.${m}`)}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export default function Header({ onLegend, onSettings }: { onLegend: () => void; onSettings: () => void }) {
+  const { t } = useTranslation('shell');
+  return (
+    <header className="flex h-[60px] shrink-0 items-center gap-1 px-2 sm:gap-2 sm:px-3">
+      <div className="flex shrink-0 items-center gap-2 pl-1">
         <Logo />
-        <h1 className="truncate font-display text-[19px] sm:text-[21px] font-semibold tracking-tight">{t('appName')}</h1>
+        <h1 className="sr-only font-display text-[21px] font-semibold tracking-tight lg:not-sr-only">{t('appName')}</h1>
       </div>
-      <IconButton label={t('header.legend')} onClick={onLegend}>
-        <HelpIcon />
-      </IconButton>
-      <IconButton
-        label={cube.skeleton ? t('header.skeletonOn') : t('header.skeletonOff')}
-        pressed={cube.skeleton}
-        onClick={() => cube.setSkeleton(!cube.skeleton)}
-      >
-        <SkeletonIcon />
-      </IconButton>
-      <IconButton label={t('header.undo')} disabled={!cube.canUndo} onClick={() => void cube.undo()}>
-        <UndoIcon />
-      </IconButton>
-      <IconButton label={t('header.redo')} disabled={!cube.canRedo} onClick={() => void cube.redo()}>
-        <RedoIcon />
-      </IconButton>
-      <IconButton label={t('header.resetView')} onClick={cube.resetView}>
-        <ResetViewIcon />
-      </IconButton>
+      <div className="flex min-w-0 flex-1 justify-center">
+        <ModeSwitch />
+      </div>
+      <div className="flex shrink-0 items-center">
+        <IconButton label={t('header.legend')} onClick={onLegend}>
+          <HelpIcon />
+        </IconButton>
+        <IconButton label={t('header.settings')} onClick={onSettings}>
+          <GearIcon />
+        </IconButton>
+      </div>
     </header>
   );
 }

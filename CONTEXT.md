@@ -20,3 +20,8 @@
 - **Daisy** — the taught way to make the first-layer cross: start-colour edges gathered around the opposite centre, then each brought down with a double turn.
 - **Next level** — optional pattern group beyond the beginner method (e.g. direct cross); never part of Learn mode.
 - **Language** — English only for now; every text the page shows lives in one language file so more languages can be added by translation.
+- **Mode** — the three ways to use the page, each showing only its own controls: **Learn** (guided course), **Patterns** (watch examples), **My cube** (mirror and solve your real cube).
+- **My cube** — the user's own cube state, kept in the browser; only changed by the user (or their AI). Never touched by examples or practice.
+- **Example cube** — the cube patterns and practice play on, separate from My cube. In Patterns the user can switch a pattern onto My cube if it fits.
+- **Fits** — a pattern fits a cube when (after lining up the top layer) its moves solve that case there and the earlier stages are already done.
+- **View lock / view presets** — freeze the camera so every drag turns a layer; presets (front-right, front-left, from below) match how you hold a real cube.

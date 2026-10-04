@@ -1,5 +1,6 @@
-// Setup tab: scramble by text or at random, reset, paint the stickers, share the position.
-import { useMemo, useState } from 'react';
+// Set-up tools for the user's own cube (My cube): scramble by text or at random, reset, paint
+// the stickers, share the position. They always act on 'mine'.
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CENTER_INDEX, type Face, SOLVED, applyMoves, parseMoves, randomScramble, validate } from '@shared/cube';
 import { cubeShareUrl, useCube } from '../state/cube';
@@ -24,9 +25,18 @@ export function useCopy() {
   return { copied: state, copy };
 }
 
+/** Replace the user's cube; a pattern playing on it no longer applies. */
+function useSetMine() {
+  const cube = useCube();
+  return (f: string) => {
+    if (cube.playerTarget === 'mine') cube.clearPattern();
+    cube.setCube('mine', f);
+  };
+}
+
 function Scramble() {
   const { t } = useTranslation('shell');
-  const cube = useCube();
+  const setMine = useSetMine();
   const [text, setText] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [mixing, setMixing] = useState(false);
@@ -39,8 +49,7 @@ function Scramble() {
     try {
       const tokens = parseMoves(moves);
       setError(null);
-      cube.clearPattern();
-      cube.setFacelets(applyMoves(SOLVED, tokens));
+      setMine(applyMoves(SOLVED, tokens));
     } catch (e) {
       setError((e as Error).message);
     }
@@ -95,8 +104,7 @@ function Scramble() {
         <Button
           variant="ghost"
           onClick={() => {
-            cube.clearPattern();
-            cube.setFacelets(SOLVED);
+            setMine(SOLVED);
             setText('');
             setError(null);
           }}
@@ -111,9 +119,12 @@ function Scramble() {
 function Paint() {
   const { t } = useTranslation('shell');
   const cube = useCube();
+  const setMine = useSetMine();
   const { colours, names, body } = useSettings().settings.scheme;
-  const [stickers, setStickers] = useState<PaintedCube>(() => cube.facelets.split('') as Face[]);
+  const [stickers, setStickers] = useState<PaintedCube>(() => cube.mine.split('') as Face[]);
   const [brush, setBrush] = useState<Face>('D');
+  // The cube changed under the net (scramble, reset, a turn): start painting from it again.
+  useEffect(() => setStickers(cube.mine.split('') as Face[]), [cube.mine]);
 
   const left = stickers.filter((s) => s === null).length;
   const result = useMemo(() => (left === 0 ? validate(stickers.join('')) : null), [stickers, left]);
@@ -171,14 +182,11 @@ function Paint() {
         <Button
           variant="primary"
           disabled={!result?.ok}
-          onClick={() => {
-            cube.clearPattern();
-            cube.setFacelets(stickers.join(''));
-          }}
+          onClick={() => setMine(stickers.join(''))}
         >
           {t('setup.useThis')}
         </Button>
-        <Button onClick={() => setStickers(cube.facelets.split('') as Face[])}>{t('setup.paintFromCube')}</Button>
+        <Button onClick={() => setStickers(cube.mine.split('') as Face[])}>{t('setup.paintFromCube')}</Button>
         <Button
           variant="ghost"
           onClick={() => setStickers(SOLVED.split('').map((c, i) => (CENTRES.has(i) ? (c as Face) : null)))}
@@ -193,20 +201,14 @@ function Paint() {
 export default function SetupPanel() {
   const { t } = useTranslation('shell');
   const cube = useCube();
-  const { settings, update } = useSettings();
   const { copied, copy } = useCopy();
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <SectionTitle>{t('setup.title')}</SectionTitle>
-        <Hint>{t('setup.intro')}</Hint>
-      </div>
-
       <Scramble />
 
       <div className="flex flex-col gap-2">
-        <Button className="self-start" onClick={() => void copy(cubeShareUrl(cube.facelets))}>
+        <Button className="self-start" onClick={() => void copy(cubeShareUrl(cube.mine))}>
           {t('setup.share')}
         </Button>
         {copied && (
@@ -216,25 +218,32 @@ export default function SetupPanel() {
         )}
       </div>
 
-      <label className="flex flex-col gap-1">
-        <span className="flex justify-between text-[15px] font-semibold">
-          {t('setup.speed')}
-          <span className="text-[var(--muted)]">{t('setup.speedValue', { value: settings.speed })}</span>
-        </span>
-        <input
-          type="range"
-          min={0.25}
-          max={3}
-          step={0.25}
-          value={settings.speed}
-          onChange={(e) => update({ speed: Number(e.target.value) })}
-          className="h-11 accent-[var(--accent)]"
-        />
-      </label>
-
       <hr className="border-[var(--border)]" />
 
       <Paint />
     </div>
+  );
+}
+
+/** Animation speed slider (lives in Settings → Colours). */
+export function SpeedSetting() {
+  const { t } = useTranslation('shell');
+  const { settings, update } = useSettings();
+  return (
+    <label className="flex flex-col gap-1">
+      <span className="flex justify-between text-[15px] font-semibold">
+        {t('setup.speed')}
+        <span className="text-[var(--muted)]">{t('setup.speedValue', { value: settings.speed })}</span>
+      </span>
+      <input
+        type="range"
+        min={0.25}
+        max={3}
+        step={0.25}
+        value={settings.speed}
+        onChange={(e) => update({ speed: Number(e.target.value) })}
+        className="h-11 accent-[var(--accent)]"
+      />
+    </label>
   );
 }

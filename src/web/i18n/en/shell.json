@@ -4,31 +4,14 @@
   "loading": "Getting the cube ready…",
   "header": {
     "legend": "Move legend",
-    "skeletonOn": "Show all pieces",
-    "skeletonOff": "Skeleton view: fade everything except the pieces that matter",
-    "skeleton": "Skeleton",
+    "settings": "Settings",
     "undo": "Undo last turn",
     "redo": "Redo turn",
     "resetView": "Reset the view"
   },
-  "tabs": {
-    "label": "Sections",
-    "learn": "Learn",
-    "patterns": "Patterns",
-    "player": "Player",
-    "setup": "Setup",
-    "more": "More"
-  },
   "sheet": {
     "title": "Controls",
     "description": "Drag the handle up for more room, down to see more of the cube."
-  },
-  "more": {
-    "label": "More",
-    "colours": "Colours",
-    "legend": "Legend",
-    "mine": "My patterns",
-    "connect": "Connect AI"
   },
   "moveBar": {
     "label": "Turn a layer",
@@ -69,7 +52,7 @@
     }
   },
   "setup": {
-    "title": "Set up a position",
+    "title": "Match your real cube",
     "intro": "Turn the cube, type a scramble, or paint the stickers to match the cube in your hand.",
     "scrambleLabel": "Scramble",
     "scramblePlaceholder": "e.g. R U R' U'",
@@ -125,7 +108,70 @@
   },
   "panelError": {
     "title": "This part of the page hit a problem.",
-    "body": "The cube and the other tabs still work. Try again, or switch to another tab.",
+    "body": "The cube and the other modes still work. Try again, or switch to another mode.",
     "retry": "Try again"
+  },
+  "modes": {
+    "label": "What do you want to do?",
+    "learn": "Learn",
+    "patterns": "Patterns",
+    "mycube": "My cube"
+  },
+  "view": {
+    "label": "View controls",
+    "lock": "Lock the view (only layer turns)",
+    "unlock": "Unlock the view (drag outside the cube to look around)",
+    "presets": {
+      "front-right": "Look from the front and right",
+      "front-left": "Look from the front and left",
+      "below": "Look from below"
+    },
+    "skeletonOn": "Show all pieces",
+    "skeletonOff": "Skeleton view: fade everything except the pieces that matter",
+    "presetsLabel": "Preset views"
+  },
+  "settings": {
+    "title": "Settings",
+    "close": "Close settings",
+    "sections": "Settings sections",
+    "colours": "Colours",
+    "legend": "Legend",
+    "mine": "My recordings",
+    "connect": "Connect your AI"
+  },
+  "mycube": {
+    "title": "Your cube",
+    "hint": "Set it to match your real cube, then follow the next step.",
+    "next": {
+      "button": "What's next?",
+      "again": "Check again",
+      "stage": "Next: {{stage}}",
+      "firstStep": "First step: {{title}}",
+      "stepsLeft_one": "This stage has {{count}} step.",
+      "stepsLeft_other": "This stage has {{count}} steps.",
+      "showMe": "Show me on my cube",
+      "solved": "Your cube is solved 🎉",
+      "solvedHint": "Scramble it and try again, or pick a pattern to watch.",
+      "invalid": "This isn't a cube position that can be solved: {{reason}} Check the colours in Set up.",
+      "failed": "Could not work out the next step: {{reason}}",
+      "changed": "Your cube changed since you asked. Ask again for a fresh hint."
+    },
+    "setup": {
+      "title": "Set up",
+      "hint": "Scramble, paint or reset your cube."
+    },
+    "guide": {
+      "label": "Following: {{stage}}",
+      "step": "Step {{n}} of {{total}}",
+      "moves": "Moves of this step",
+      "prev": "Back one move",
+      "next": "Next move",
+      "play": "Play",
+      "pause": "Pause",
+      "stop": "Stop",
+      "detached": "Your cube no longer matches this step.",
+      "restart": "Restart this step",
+      "done": "Stage done! Ask what's next for the next stage."
+    }
   }
 }

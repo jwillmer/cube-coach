@@ -1,6 +1,7 @@
 // Small hooks for the shell: media queries, viewport height and keyboard shortcuts.
 import { useEffect, useState } from 'react';
 import { useCube } from '../state/cube';
+import { useMoveBar } from './moveBar';
 import { KEY_TO_MOVE } from './moves';
 
 export function useMediaQuery(query: string): boolean {
@@ -43,10 +44,12 @@ function isTyping(target: EventTarget | null): boolean {
 
 /**
  * Desktop shortcuts: U D L R F B M E S X Y Z turn (Shift = prime), Ctrl+Z / Ctrl+Shift+Z undo
- * and redo, Space play/pause, ←/→ one move, Alt+←/→ one step.
+ * and redo, Space play/pause, ←/→ one move, Alt+←/→ one step. Turning and undo/redo only
+ * work while the move bar is shown (My cube, or Learn's "Try it yourself").
  */
 export function useKeyboardShortcuts(): void {
   const cube = useCube();
+  const turnsOn = useMoveBar().visible;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || isTyping(e.target)) return;
@@ -54,6 +57,7 @@ export function useKeyboardShortcuts(): void {
       const key = e.key.toLowerCase();
 
       if (ctrl && !e.altKey && (key === 'z' || key === 'y')) {
+        if (!turnsOn) return;
         e.preventDefault();
         if (key === 'y' || e.shiftKey) void cube.redo();
         else void cube.undo();
@@ -78,7 +82,7 @@ export function useKeyboardShortcuts(): void {
         else cube.play();
         return;
       }
-      if (e.altKey || e.repeat) return;
+      if (e.altKey || e.repeat || !turnsOn) return;
       const family = KEY_TO_MOVE[key];
       if (!family) return;
       e.preventDefault();
@@ -86,5 +90,5 @@ export function useKeyboardShortcuts(): void {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [cube]);
+  }, [cube, turnsOn]);
 }

@@ -1,5 +1,6 @@
 // Learn mode: the seven stages of the beginner's method as one path, each with its intro,
-// algorithm, tips, patterns and a "try it yourself" practice cube.
+// algorithm, tips, patterns and a "try it yourself" practice cube. Works on the example cube;
+// "Show me" and the stage's patterns play in the player shown right here.
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -14,9 +15,12 @@ import {
 } from '@shared/cube';
 import { BUILTIN_PATTERNS, type Pattern, type Stage } from '@shared/patterns';
 import { solveBeginner } from '@shared/solver';
+import { useBackLayer } from '../shell/backNav';
+import { useMoveBar } from '../shell/moveBar';
 import { useCube } from '../state/cube';
 import { useProgress } from '../state/progress';
 import { useSettings } from '../state/settings';
+import PlayerPanel from './PlayerPanel';
 import {
   AlgorithmView,
   Button,
@@ -25,9 +29,11 @@ import {
   Notice,
   SectionTitle,
   cx,
+  learnLoaded,
   safeMoves,
   showTab,
   usePatternText,
+  useScrollTopOn,
   useStageText,
 } from './shared';
 
@@ -52,6 +58,8 @@ const OPPOSITE: Record<Face, Face> = { U: 'D', D: 'U', F: 'B', B: 'F', R: 'L', L
  */
 const memory: {
   open?: CourseStage | null;
+  /** The player is open for this stage ("Show me" or one of its patterns). */
+  player?: CourseStage | null;
   introOpen?: boolean;
   practice?: { stage: CourseStage; daisy: boolean; success: boolean };
 } = {};
@@ -63,41 +71,130 @@ function solutionMoves(f: Facelets, goal: Goal): string[] {
 
 export default function LearnPanel() {
   const { t } = useTranslation('panels');
-  const { done } = useProgress();
+  const { done, setDone } = useProgress();
+  const cube = useCube();
   const firstOpen = COURSE.findIndex((c) => !done[c.stage]);
   const current = firstOpen === -1 ? COURSE.length : firstOpen;
   const doneCount = COURSE.filter((c) => done[c.stage]).length;
+  const allDone = doneCount === COURSE.length;
   const brandNew = doneCount === 0;
   const currentStage = COURSE[Math.min(current, COURSE.length - 1)]!.stage;
   const [open, setOpen] = useState<CourseStage | null>(
-    memory.open !== undefined ? memory.open : brandNew ? null : currentStage,
+    memory.open !== undefined ? memory.open : brandNew || allDone ? null : currentStage,
   );
-  const [introOpen, setIntroOpen] = useState(memory.introOpen ?? brandNew);
+  const [playerFor, setPlayerFor] = useState<CourseStage | null>(memory.player ?? null);
+  const [introOpen, setIntroOpen] = useState(memory.introOpen ?? false);
   memory.open = open;
+  memory.player = playerFor;
   memory.introOpen = introOpen;
 
+  // Only Learn's own pattern: one played in Patterns meanwhile doesn't show up here.
+  const ownId = cube.player.pattern?.id;
+  const showPlayer = !!playerFor && !!ownId && (ownId.startsWith('learn/') || ownId === learnLoaded.id);
+  const scrollTo = (id: string) =>
+    requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
+
+  /** Open the stage after `stage` (or the finish card after the last one), scrolled to its top. */
+  const advance = (stage: CourseStage) => {
+    const i = COURSE.findIndex((c) => c.stage === stage);
+    const next = COURSE[i + 1]?.stage ?? null;
+    setPlayerFor(null);
+    setOpen(next);
+    scrollTo(next ? `learn-stage-${next}` : 'learn-top');
+  };
+  const backToStage = () => {
+    const st = playerFor;
+    setPlayerFor(null);
+    if (st) {
+      setOpen(st);
+      scrollTo(`learn-stage-${st}`);
+    }
+  };
+
+  // Phone Back: player → its stage → the stage list. The stage layer stays under the player's.
+  useBackLayer(open !== null, () => setOpen(null));
+  useBackLayer(showPlayer, backToStage);
+  const playerTopRef = useScrollTopOn(showPlayer);
+
+  if (showPlayer && playerFor) {
+    const i = COURSE.findIndex((c) => c.stage === playerFor);
+    const last = i === COURSE.length - 1;
+    return (
+      <div ref={playerTopRef} className="min-h-full">
+      <PlayerPanel
+        compact
+        onClose={backToStage}
+        closeLabel={t('learn.backToStage')}
+        finishAction={{
+          label: last ? t('learn.finishCourse') : t('learn.nextStage'),
+          onClick: () => {
+            setDone(playerFor, true);
+            advance(playerFor);
+          },
+        }}
+      />
+      </div>
+    );
+  }
+
   return (
-    <div className="flex flex-col gap-4 p-4">
+    <div id="learn-top" className="flex scroll-mt-4 flex-col gap-4 p-4">
       <header className="flex items-end justify-between gap-3">
         <div>
           <h2 className="font-display text-[22px] leading-tight font-semibold text-[var(--text)]">{t('learn.title')}</h2>
           <p className="text-[14px] text-[var(--muted)]">
-            {doneCount === COURSE.length
-              ? t('learn.allDone')
-              : t('learn.progress', { done: doneCount, total: COURSE.length })}
+            {allDone ? t('learn.allDone') : t('learn.progress', { done: doneCount, total: COURSE.length })}
           </p>
         </div>
         <ProgressRing value={doneCount} total={COURSE.length} />
       </header>
 
-      <Intro
-        open={introOpen}
-        onToggle={() => setIntroOpen((v) => !v)}
-        onStart={() => {
-          setIntroOpen(false);
-          setOpen(currentStage);
-        }}
-      />
+      {allDone && (
+        <section className="flex flex-col gap-3 rounded-2xl bg-[color-mix(in_srgb,var(--ok)_16%,var(--surface))] p-4">
+          <div className="flex items-center gap-3">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--ok)] text-white">
+              <Icon name="check" className="h-6 w-6" />
+            </span>
+            <div>
+              <p className="text-lg font-bold text-[var(--text)]">{t('learn.finished.title')}</p>
+              <p className="text-[14px] leading-snug text-[var(--muted)]">{t('learn.finished.body')}</p>
+            </div>
+          </div>
+          <Button variant="primary" className="self-start" onClick={() => cube.setMode('mycube')}>
+            {t('learn.finished.myCube')}
+          </Button>
+        </section>
+      )}
+
+      {brandNew && open === null && (
+        <div className="flex flex-col gap-3 rounded-2xl bg-[var(--surface-2)] p-4">
+          <p className="text-[15px] leading-relaxed text-[var(--text)]">{t('learn.welcome')}</p>
+          <Button
+            variant="primary"
+            className="self-start"
+            onClick={() => {
+              setIntroOpen(false);
+              setOpen(currentStage);
+              scrollTo(`learn-stage-${currentStage}`);
+            }}
+          >
+            {t('learn.startStage1')}
+            <Icon name="next" className="h-4 w-4" />
+          </Button>
+        </div>
+      )}
+
+      {!allDone && (
+        <Intro
+          open={introOpen}
+          onToggle={() => setIntroOpen((v) => !v)}
+          onStart={() => {
+            setIntroOpen(false);
+            setOpen(currentStage);
+            scrollTo(`learn-stage-${currentStage}`);
+          }}
+        />
+      )}
 
       <ol className="relative flex flex-col">
         {COURSE.map((c, i) => (
@@ -109,7 +206,8 @@ export default function LearnPanel() {
             isLast={i === COURSE.length - 1}
             open={open === c.stage}
             onToggle={() => setOpen((o) => (o === c.stage ? null : c.stage))}
-            onAdvance={() => setOpen(COURSE[i + 1]?.stage ?? null)}
+            onAdvance={() => advance(c.stage)}
+            onShowPlayer={() => setPlayerFor(c.stage)}
           />
         ))}
       </ol>
@@ -147,7 +245,7 @@ function ProgressRing({ value, total }: { value: number; total: number }) {
 function Intro({ open, onToggle, onStart }: { open: boolean; onToggle: () => void; onStart: () => void }) {
   const { t } = useTranslation('panels');
   const { resolveText } = useSettings();
-  const parts = ['method', 'hold', 'moves', 'skeleton'] as const;
+  const parts = ['method', 'hold', 'moves'] as const;
   return (
     <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
       <button
@@ -239,6 +337,7 @@ function StageRow({
   open,
   onToggle,
   onAdvance,
+  onShowPlayer,
 }: {
   index: number;
   entry: (typeof COURSE)[number];
@@ -247,6 +346,7 @@ function StageRow({
   open: boolean;
   onToggle: () => void;
   onAdvance: () => void;
+  onShowPlayer: () => void;
 }) {
   const { t } = useTranslation('panels');
   const { done } = useProgress();
@@ -255,7 +355,7 @@ function StageRow({
   const isDone = done[entry.stage] === true;
 
   return (
-    <li className="relative flex gap-3">
+    <li id={`learn-stage-${entry.stage}`} className="relative flex scroll-mt-3 gap-3">
       {/* the path line */}
       {!isLast && (
         <span
@@ -283,13 +383,21 @@ function StageRow({
           </span>
           <Icon name="chevron" className={cx('text-[var(--muted)] transition-transform', open && 'rotate-180')} />
         </button>
-        {open && <StageBody entry={entry} onAdvance={onAdvance} />}
+        {open && <StageBody entry={entry} onAdvance={onAdvance} onShowPlayer={onShowPlayer} />}
       </div>
     </li>
   );
 }
 
-function StageBody({ entry, onAdvance }: { entry: (typeof COURSE)[number]; onAdvance: () => void }) {
+function StageBody({
+  entry,
+  onAdvance,
+  onShowPlayer,
+}: {
+  entry: (typeof COURSE)[number];
+  onAdvance: () => void;
+  onShowPlayer: () => void;
+}) {
   const { t } = useTranslation('panels');
   const stageText = useStageText();
   const patternText = usePatternText();
@@ -298,6 +406,8 @@ function StageBody({ entry, onAdvance }: { entry: (typeof COURSE)[number]; onAdv
   const text = stageText(entry.stage);
   const patterns = BUILTIN_PATTERNS.filter((p) => p.stage === entry.stage);
   const isDone = done[entry.stage] === true;
+  const [tipsOpen, setTipsOpen] = useState(false);
+  const isLastStage = entry.stage === COURSE[COURSE.length - 1]!.stage;
 
   return (
     <div className="mt-1 flex flex-col gap-4">
@@ -314,7 +424,16 @@ function StageBody({ entry, onAdvance }: { entry: (typeof COURSE)[number]; onAdv
 
       {text.tips.length > 0 && (
         <div>
-          <SectionTitle className="mb-1">{t('learn.tips')}</SectionTitle>
+          <button
+            type="button"
+            aria-expanded={tipsOpen}
+            onClick={() => setTipsOpen((v) => !v)}
+            className="-ml-1 flex min-h-11 items-center gap-1.5 rounded-lg px-1 text-[14px] font-semibold text-[var(--muted)] hover:text-[var(--text)] focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+          >
+            <Icon name="chevron" className={cx('h-4 w-4 transition-transform', tipsOpen && 'rotate-180')} />
+            {t('learn.tipsToggle', { count: text.tips.length })}
+          </button>
+          {tipsOpen && (
           <ul className="flex flex-col gap-1.5">
             {text.tips.map((tip, i) => (
               <li key={i} className="flex gap-2 text-[15px] leading-snug text-[var(--text)]">
@@ -323,6 +442,7 @@ function StageBody({ entry, onAdvance }: { entry: (typeof COURSE)[number]; onAdv
               </li>
             ))}
           </ul>
+          )}
         </div>
       )}
 
@@ -344,7 +464,8 @@ function StageBody({ entry, onAdvance }: { entry: (typeof COURSE)[number]; onAdv
                     aria-label={`${t('library.play')}: ${pt.name}`}
                     onClick={() => {
                       cube.loadPattern(p);
-                      showTab('player');
+                      learnLoaded.id = p.id;
+                      onShowPlayer();
                     }}
                   >
                     <Icon name="play" className="h-4 w-4" />
@@ -357,21 +478,37 @@ function StageBody({ entry, onAdvance }: { entry: (typeof COURSE)[number]; onAdv
         </div>
       )}
 
-      <Practice entry={entry} onAdvance={onAdvance} />
+      <Practice entry={entry} onShowPlayer={onShowPlayer} />
 
-      <button
-        type="button"
-        onClick={() => setDone(entry.stage, !isDone)}
-        className="min-h-11 self-start rounded-lg px-1 text-[14px] text-[var(--muted)] underline underline-offset-4 hover:text-[var(--text)] focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
-      >
-        {isDone ? t('learn.markNotDone') : t('learn.markDone')}
-      </button>
+      {isDone ? (
+        <div id={`learn-next-${entry.stage}`} className="flex scroll-mb-4 flex-wrap items-center gap-2">
+          <Button variant="primary" onClick={onAdvance}>
+            {isLastStage ? t('learn.finishCourse') : t('learn.nextStage')}
+            <Icon name="next" className="h-4 w-4" />
+          </Button>
+          <button
+            type="button"
+            onClick={() => setDone(entry.stage, false)}
+            className="min-h-11 rounded-lg px-1 text-[14px] text-[var(--muted)] underline underline-offset-4 hover:text-[var(--text)] focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+          >
+            {t('learn.markNotDone')}
+          </button>
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setDone(entry.stage, true)}
+          className="min-h-11 self-start rounded-lg px-1 text-[14px] text-[var(--muted)] underline underline-offset-4 hover:text-[var(--text)] focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
+        >
+          {t('learn.markDone')}
+        </button>
+      )}
     </div>
   );
 }
 
 /** "Try it yourself": a fresh cube where earlier stages are solved and this one is not. */
-function Practice({ entry, onAdvance }: { entry: (typeof COURSE)[number]; onAdvance: () => void }) {
+function Practice({ entry, onShowPlayer }: { entry: (typeof COURSE)[number]; onShowPlayer: () => void }) {
   const { t } = useTranslation('panels');
   const cube = useCube();
   const { setDone } = useProgress();
@@ -385,6 +522,12 @@ function Practice({ entry, onAdvance }: { entry: (typeof COURSE)[number]; onAdva
   useEffect(() => {
     if (active) memory.practice = { stage: entry.stage, daisy, success };
   }, [active, daisy, success, entry.stage]);
+  // While practising, show the move bar (and undo/redo) on the cube stage.
+  const { request } = useMoveBar();
+  useEffect(() => {
+    request(active && !success);
+  }, [active, success, request]);
+  useEffect(() => () => request(false), [request]);
 
   const idx = COURSE.findIndex((c) => c.stage === entry.stage);
   const prevGoal = idx > 0 ? COURSE[idx - 1]!.goal : null;
@@ -398,6 +541,10 @@ function Practice({ entry, onAdvance }: { entry: (typeof COURSE)[number]; onAdva
     if (reached && !success && !byPlayer) {
       setSuccess(true);
       setDone(entry.stage, true);
+      // Bring "Next stage" into view: on a phone it sits below the fold.
+      requestAnimationFrame(() =>
+        document.getElementById(`learn-next-${entry.stage}`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }),
+      );
     }
   }, [active, cube.busy, cube.facelets, cube.player.pattern, cube.detached, reached, success, daisy, entry.stage, setDone]);
 
@@ -446,7 +593,7 @@ function Practice({ entry, onAdvance }: { entry: (typeof COURSE)[number]; onAdva
         createdAt: new Date().toISOString(),
       };
       cube.loadPattern(p);
-      showTab('player');
+      onShowPlayer();
     } catch (e) {
       setError(t('learn.practice.solverFailed', { reason: (e as Error).message }));
     }
@@ -504,11 +651,6 @@ function Practice({ entry, onAdvance }: { entry: (typeof COURSE)[number]; onAdva
       <div className="mt-3 flex flex-wrap gap-2">
         {success ? (
           <>
-            {idx < COURSE.length - 1 && (
-              <Button variant="primary" onClick={onAdvance}>
-                {t('learn.practice.nextStage')}
-              </Button>
-            )}
             <Button onClick={() => void generate()} disabled={preparing}>
               {t('learn.practice.again')}
             </Button>

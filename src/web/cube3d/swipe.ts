@@ -41,13 +41,17 @@ export function layerMove(axis: Axis, layer: number, sign: 1 | -1): string {
  * @param normal  outward unit normal of the sticker
  * @param drag    drag vector in screen pixels (x right, y down)
  * @param project world point → screen pixels (x right, y down)
- * @returns the move token (e.g. "R", "U'", "M"), or null when the drag is degenerate
+ * @param minLead ambiguity guard: when the runner-up axis scores within this fraction of the
+ *                best one (e.g. 0.15 = 15 %), the drag is too diagonal to tell; returns null so the
+ *                caller can wait for more movement. 0 (default) always decides.
+ * @returns the move token (e.g. "R", "U'", "M"), or null when the drag is degenerate/ambiguous
  */
 export function swipeToMove(
   pos: Vec3,
   normal: Vec3,
   drag: Vec2,
   project: (p: Vec3) => Vec2,
+  minLead = 0,
 ): string | null {
   const dragLen = Math.hypot(drag[0], drag[1]);
   if (dragLen === 0) return null;
@@ -55,6 +59,7 @@ export function swipeToMove(
   const p: Vec3 = [pos[0] + normal[0] / 2, pos[1] + normal[1] / 2, pos[2] + normal[2] / 2];
   const p0 = project(p);
   let best: { axis: Axis; score: number } | null = null;
+  let second = 0;
   for (const axis of ['x', 'y', 'z'] as Axis[]) {
     if (normal[AXIS_INDEX[axis]] !== 0) continue; // turning about the normal can't be swiped
     const v = cross(AXES[axis], p);
@@ -65,9 +70,79 @@ export function swipeToMove(
     const sLen = Math.hypot(sx, sy);
     if (sLen < 1e-9) continue;
     const score = (sx * drag[0] + sy * drag[1]) / (sLen * dragLen); // cosine, signed
-    if (!best || Math.abs(score) > Math.abs(best.score)) best = { axis, score };
+    if (!best || Math.abs(score) > Math.abs(best.score)) {
+      if (best) second = Math.abs(best.score);
+      best = { axis, score };
+    } else second = Math.max(second, Math.abs(score));
   }
   if (!best || best.score === 0) return null;
+  if (minLead > 0 && second >= Math.abs(best.score) * (1 - minLead)) return null;
   const sign: 1 | -1 = best.score > 0 ? 1 : -1;
   return layerMove(best.axis, pos[AXIS_INDEX[best.axis]], sign);
+}
+
+// --- hit-testing ------------------------------------------------------------------------------
+
+/** Half size of the cube (3 cubies, 1 apart). */
+export const CUBE_HALF = 1.5;
+/** Turn zone: a box 1.25× the cube, so presses on gaps, edges or just beside a sticker still turn. */
+export const TURN_ZONE_HALF = CUBE_HALF * 1.25;
+
+/** Where a ray enters an axis-aligned box centred on the origin, or null if it misses it. */
+export function rayBoxEntry(
+  origin: Vec3,
+  dir: Vec3,
+  half: number,
+): { point: Vec3; normal: Vec3 } | null {
+  let tNear = -Infinity;
+  let tFar = Infinity;
+  let axis = -1;
+  let side = 0;
+  for (let i = 0; i < 3; i++) {
+    const o = origin[i]!;
+    const d = dir[i]!;
+    if (Math.abs(d) < 1e-12) {
+      if (o < -half || o > half) return null;
+      continue;
+    }
+    let t1 = (-half - o) / d;
+    let t2 = (half - o) / d;
+    let s = -1; // face hit at t1
+    if (t1 > t2) {
+      [t1, t2] = [t2, t1];
+      s = 1;
+    }
+    if (t1 > tNear) {
+      tNear = t1;
+      axis = i;
+      side = s;
+    }
+    tFar = Math.min(tFar, t2);
+    if (tNear > tFar) return null;
+  }
+  if (axis < 0 || tNear < 0) return null; // origin inside the box: no entry face
+  const point: Vec3 = [origin[0] + dir[0] * tNear, origin[1] + dir[1] * tNear, origin[2] + dir[2] * tNear];
+  const normal = [0, 0, 0] as [number, number, number];
+  normal[axis] = side;
+  return { point, normal };
+}
+
+/**
+ * The sticker a press "means": the ray hits the cube (anywhere — sticker, gap or edge), or the
+ * 1.25× turn zone around it, in which case the hit maps onto the nearest real face and the
+ * nearest sticker on it. Null when the press is clearly outside (→ orbit).
+ */
+export function pickSticker(
+  origin: Vec3,
+  dir: Vec3,
+): { pos: Vec3; normal: Vec3; margin: boolean } | null {
+  let hit = rayBoxEntry(origin, dir, CUBE_HALF);
+  const margin = !hit;
+  if (!hit) hit = rayBoxEntry(origin, dir, TURN_ZONE_HALF);
+  if (!hit) return null;
+  const { point, normal } = hit;
+  const pos = point.map((c, i) =>
+    normal[i] !== 0 ? normal[i]! : Math.max(-1, Math.min(1, Math.round(c))) || 0,
+  ) as unknown as Vec3;
+  return { pos, normal, margin };
 }

@@ -1,5 +1,5 @@
 // Small shared building blocks for the shell's controls.
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import type { ButtonHTMLAttributes, ReactNode, Ref } from 'react';
 
 type Variant = 'primary' | 'secondary' | 'ghost';
 
@@ -30,7 +30,7 @@ export function IconButton({
   className = '',
   children,
   ...rest
-}: ButtonHTMLAttributes<HTMLButtonElement> & { label: string; pressed?: boolean; children: ReactNode }) {
+}: ButtonHTMLAttributes<HTMLButtonElement> & { label: string; pressed?: boolean; children: ReactNode; ref?: Ref<HTMLButtonElement> }) {
   return (
     <button
       type="button"
@@ -99,3 +99,76 @@ export const ResetViewIcon = icon(
     <path d="m12 8.5 3 1.75v3.5L12 15.5l-3-1.75v-3.5z" />
   </>,
 );
+export const GearIcon = icon(
+  <>
+    <circle cx="12" cy="12" r="3" />
+    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+  </>,
+);
+export const CloseIcon = icon(
+  <>
+    <path d="M6 6l12 12M18 6 6 18" />
+  </>,
+);
+export const LockIcon = icon(
+  <>
+    <rect x="5" y="11" width="14" height="9.5" rx="2.2" />
+    <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+  </>,
+);
+export const UnlockIcon = icon(
+  <>
+    <rect x="5" y="11" width="14" height="9.5" rx="2.2" />
+    <path d="M8 11V8a4 4 0 0 1 7.6-1.7" />
+  </>,
+);
+export const LearnIcon = icon(
+  <>
+    <path d="M2.5 9 12 4.5 21.5 9 12 13.5z" />
+    <path d="M6.5 11v4.6c0 1.3 2.5 2.9 5.5 2.9s5.5-1.6 5.5-2.9V11" />
+    <path d="M21.5 9v5" />
+  </>,
+);
+export const PatternsIcon = icon(
+  <>
+    <path d="M7 5.5v13l10.5-6.5z" />
+  </>,
+);
+export const MyCubeIcon = icon(
+  <>
+    <path d="M12 2.8 20 7.4v9.2l-8 4.6-8-4.6V7.4z" />
+    <path d="M12 12v9.2M12 12l8-4.6M12 12 4 7.4" />
+  </>,
+);
+export const ChevronIcon = icon(<path d="m6 9 6 6 6-6" />);
+export const BackIcon = icon(<path d="m15 18-6-6 6-6" />);
+
+/** Tiny cube seen from one of the view presets: the shaded faces are the ones you see. */
+export function PresetIcon({ preset, className = 'size-6' }: { preset: 'front-right' | 'front-left' | 'below'; className?: string }) {
+  // Isometric cube; top face, left-front face, right-front face.
+  const top = 'M12 3.5 19.5 7.8 12 12.1 4.5 7.8z';
+  const left = 'M4.5 7.8 12 12.1v8.6l-7.5-4.3z';
+  const right = 'M19.5 7.8 12 12.1v8.6l7.5-4.3z';
+  const bottom = 'M12 20.5 19.5 16.2 12 11.9 4.5 16.2z';
+  const upLeft = 'M4.5 16.2 12 11.9V3.3L4.5 7.6z';
+  const upRight = 'M19.5 16.2 12 11.9V3.3l7.5 4.3z';
+  const faces =
+    preset === 'below'
+      ? [
+          { d: bottom, o: 0.95 },
+          { d: upLeft, o: 0.25 },
+          { d: upRight, o: 0.5 },
+        ]
+      : [
+          { d: top, o: 0.3 },
+          { d: left, o: preset === 'front-left' ? 0.5 : 0.95 },
+          { d: right, o: preset === 'front-left' ? 0.95 : 0.5 },
+        ];
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden="true" strokeLinejoin="round">
+      {faces.map((f, i) => (
+        <path key={i} d={f.d} fill="currentColor" fillOpacity={f.o} stroke="currentColor" strokeWidth={1.2} />
+      ))}
+    </svg>
+  );
+}

@@ -8,7 +8,6 @@ import { PatternSchema, verifyPattern } from '@shared/patterns';
 import { useCube } from '../state/cube';
 import { usePatterns } from '../state/patterns';
 import { useSettings } from '../state/settings';
-import { showTab } from '../panels/shared';
 
 export type RelayStatus = 'off' | 'connecting' | 'connected' | 'unavailable';
 
@@ -58,7 +57,7 @@ export function useRelay(): { status: RelayStatus } {
 
   const pattern = cube.player.pattern;
   const report = {
-    facelets: cube.facelets,
+    facelets: cube.mine, // the AI always works on the user's own cube
     colourNames: Object.fromEntries(
       Object.entries(settings.scheme.names).map(([face, name]) => [face, name.slice(0, 40)]),
     ),
@@ -161,8 +160,10 @@ export function handleMessage(msg: unknown, cube: CubeLike, patterns: PatternsLi
   switch (m.type) {
     case 'state': {
       if (typeof m.facelets !== 'string' || !isFaceletString(m.facelets) || !validate(m.facelets).ok) return;
-      cube.clearPattern(); // a new position replaces whatever was playing
-      cube.setFacelets(m.facelets);
+      // The AI sends the user's own cube: it replaces "My cube" and shows it.
+      if (cube.playerTarget === 'mine') cube.clearPattern();
+      cube.setCube('mine', m.facelets);
+      cube.setMode('mycube');
       return;
     }
     case 'pattern': {
@@ -174,8 +175,10 @@ export function handleMessage(msg: unknown, cube: CubeLike, patterns: PatternsLi
         return;
       }
       patterns.save(parsed.data);
-      cube.loadPattern(parsed.data);
-      showTab('player'); // show what the AI sent
+      // Show what the AI sent: Patterns mode, on the example cube.
+      cube.setMode('patterns');
+      cube.setTarget('example');
+      cube.loadPattern(parsed.data, { on: 'example' });
       return;
     }
     case 'focus': {
