@@ -35,6 +35,8 @@ const memory: {
   preTurn?: string;
   /** The player / "doesn't fit" card was opened from the "What's wrong?" chooser: back returns there. */
   fromHelp?: boolean;
+  /** The chooser was opened from My cube: closing it returns there. */
+  helpFromMine?: boolean;
 } = {};
 
 /** Patterns loaded by Learn ("Show me", "Watch it first") belong to Learn's own player. */
@@ -55,7 +57,7 @@ export default function PatternsPanel() {
 
   const [view, setView] = useState<View>(() =>
     takeHelpRequest()
-      ? (resetChooser(), 'help')
+      ? (resetChooser(), (memory.helpFromMine = true), 'help')
       : memory.view === 'player' && player.pattern && fromLearn(player.pattern.id)
       ? 'list'
       : memory.view ?? (player.pattern && !fromLearn(player.pattern.id) ? 'player' : 'list'),
@@ -74,6 +76,7 @@ export default function PatternsPanel() {
     const on = () => {
       if (!takeHelpRequest()) return;
       resetChooser();
+      memory.helpFromMine = true;
       setError(null);
       setFromHelp(false);
       setView('help');
@@ -151,12 +154,22 @@ export default function PatternsPanel() {
 
   const toList = () => {
     setView(fromHelp && view !== 'help' ? 'help' : 'list');
-    if (view === 'help') setFromHelp(false);
+    if (view === 'help') {
+      setFromHelp(false);
+      if (memory.helpFromMine) {
+        // This panel unmounts before it re-renders: remember the list for next time.
+        memory.view = 'list';
+        memory.fromHelp = false;
+        showTab('mycube');
+      }
+      memory.helpFromMine = false;
+    }
     setError(null);
   };
 
   const openHelpView = () => {
     resetChooser();
+    memory.helpFromMine = false;
     setError(null);
     setView('help');
   };
@@ -172,8 +185,8 @@ export default function PatternsPanel() {
 
   // Phone Back: from the player or the "doesn't fit" card back to the list (or the chooser).
   // (Two layers, so returning from the player to the chooser opens a fresh one for the chooser.)
+  // (The chooser's own layer lives in Chooser, below its question layers.)
   useBackLayer(view !== 'list' && view !== 'help', toList);
-  useBackLayer(view === 'help', toList);
   const topRef = useScrollTopOn(view);
 
   if (view === 'player' && player.pattern) {

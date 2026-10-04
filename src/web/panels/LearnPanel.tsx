@@ -713,7 +713,7 @@ function Practice({ entry, onShowPlayer }: { entry: (typeof COURSE)[number]; onS
             <li key={k} className="flex items-center gap-2 text-[14px] text-[var(--text)]">
               <span
                 className={cx(
-                  'grid h-5 w-5 place-items-center rounded-full',
+                  'grid h-5 w-5 shrink-0 place-items-center rounded-full',
                   ok ? 'bg-[var(--ok)] text-white' : 'border-2 border-[var(--border)]',
                 )}
               >

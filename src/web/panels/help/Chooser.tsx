@@ -58,7 +58,10 @@ export default function Chooser({
     setSymptomState(s);
   };
 
-  // Phone Back steps back through the questions.
+  // Phone Back steps back through the questions, then closes the chooser. The chooser's own
+  // layer is registered here (not by the parent) so it always sits below the question layers,
+  // also when the chooser comes back with answers kept (back from a pattern).
+  useBackLayer(true, onClose);
   useBackLayer(part !== null && symptom === null, () => setPart(null));
   useBackLayer(symptom !== null, () => setSymptom(null));
 
