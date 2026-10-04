@@ -1,0 +1,131 @@
+{
+  "appName": "Cube Coach",
+  "tagline": "Learn the cube, one layer at a time",
+  "loading": "Getting the cube ready…",
+  "header": {
+    "legend": "Move legend",
+    "skeletonOn": "Show all pieces",
+    "skeletonOff": "Skeleton view: fade everything except the pieces that matter",
+    "skeleton": "Skeleton",
+    "undo": "Undo last turn",
+    "redo": "Redo turn",
+    "resetView": "Reset the view"
+  },
+  "tabs": {
+    "label": "Sections",
+    "learn": "Learn",
+    "patterns": "Patterns",
+    "player": "Player",
+    "setup": "Setup",
+    "more": "More"
+  },
+  "sheet": {
+    "title": "Controls",
+    "description": "Drag the handle up for more room, down to see more of the cube."
+  },
+  "more": {
+    "label": "More",
+    "colours": "Colours",
+    "legend": "Legend",
+    "mine": "My patterns",
+    "connect": "Connect AI"
+  },
+  "moveBar": {
+    "label": "Turn a layer",
+    "turn": "Turn {{move}}"
+  },
+  "colourNames": {
+    "white": "white",
+    "yellow": "yellow",
+    "green": "green",
+    "blue": "blue",
+    "red": "red",
+    "orange": "orange",
+    "purple": "purple",
+    "pink": "pink"
+  },
+  "faces": {
+    "U": "Top",
+    "D": "Bottom",
+    "F": "Front",
+    "B": "Back",
+    "R": "Right",
+    "L": "Left"
+  },
+  "legend": {
+    "title": "Moves",
+    "intro": "Each letter turns one layer. Hold a letter (or hover it) to see that layer light up on the cube.",
+    "holdHint": "Press and hold a move to see it on the cube.",
+    "modifiers": "Modifiers",
+    "plain": "A letter on its own turns that layer a quarter turn clockwise, as if you were looking straight at that face.",
+    "keys": "Keyboard",
+    "keyFor": "key {{key}}",
+    "shortcuts": {
+      "undo": "Undo",
+      "redo": "Redo",
+      "play": "Play / pause",
+      "move": "One move back / forward",
+      "step": "One step back / forward"
+    }
+  },
+  "setup": {
+    "title": "Set up a position",
+    "intro": "Turn the cube, type a scramble, or paint the stickers to match the cube in your hand.",
+    "scrambleLabel": "Scramble",
+    "scramblePlaceholder": "e.g. R U R' U'",
+    "applyScramble": "Scramble from solved",
+    "randomScramble": "Random scramble",
+    "scrambling": "Mixing…",
+    "resetSolved": "Reset to solved",
+    "empty": "Type some moves first.",
+    "share": "Copy link to this cube",
+    "copied": "Link copied",
+    "copyFailed": "Could not copy. Here is the link:",
+    "speed": "Animation speed",
+    "speedValue": "{{value}}×",
+    "paintTitle": "Paint your cube",
+    "paintIntro": "Hold your cube with the {{start}} centre at the bottom and the {{front}} centre facing you. Pick a colour, then tap the stickers. Centres stay fixed.",
+    "paintScroll": "Swipe the net sideways to reach every side.",
+    "paintFromCube": "Start from the cube on screen",
+    "paintClear": "Clear all stickers",
+    "palette": "Colour to paint with",
+    "sticker": "{{face}} face, sticker {{n}}",
+    "stickersLeft_one": "{{count}} sticker left to paint.",
+    "stickersLeft_other": "{{count}} stickers left to paint.",
+    "valid": "This is a real cube position. Ready to use.",
+    "useThis": "Use this cube"
+  },
+  "colours": {
+    "title": "Your cube's colours",
+    "intro": "Make the screen look like the cube in your hand.",
+    "preset": "Start from",
+    "presets": {
+      "standard": "Standard",
+      "japanese": "Japanese",
+      "neon": "Neon on black",
+      "custom": "Custom"
+    },
+    "start": "First layer colour",
+    "startHint": "You build the first layer from this colour. It sits at the bottom; its opposite, {{last}}, ends up on top.",
+    "faceRow": "{{face}}",
+    "colourPicker": "Colour of the {{face}} face",
+    "namePicker": "Name of the {{face}} colour",
+    "body": "Plastic colour",
+    "bodyBlack": "Black",
+    "bodyWhite": "White",
+    "bodyCustom": "Other",
+    "startTag": "first layer",
+    "lastTag": "last layer"
+  },
+  "import": {
+    "notJson": "That is not a pattern file (it could not be read as JSON).",
+    "noPatterns": "No patterns found in that file.",
+    "badFormat": "\"{{name}}\" was skipped: {{reason}}",
+    "notVerified": "\"{{name}}\" was skipped because it does not work: {{reason}}"
+  },
+  "panelError": {
+    "title": "This part of the page hit a problem.",
+    "body": "The cube and the other tabs still work. Try again, or switch to another tab.",
+    "retry": "Try again"
+  }
+}

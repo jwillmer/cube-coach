@@ -1,0 +1,63 @@
+{
+  "title": "Connect your AI",
+  "intro": "Connect an AI assistant such as Claude to this page. It can look at your cube, explain the next step in plain words and send you a lesson you can play here, step by step. Every move it sends is checked first, so it cannot teach you wrong moves.",
+  "withoutAi": "You don't need an AI: everything on this page works without one.",
+  "status": {
+    "label": "Connection",
+    "off": "Not connected — the link code is not valid",
+    "connecting": "Connecting…",
+    "connected": "Ready — your AI can reach this page",
+    "unavailable": "Unavailable on this site"
+  },
+  "unavailable": "The AI connection is not available on this host. The rest of Cube Coach works as usual.",
+  "address": {
+    "label": "Your AI address",
+    "help": "Give this address to your AI once. It contains your link code, so you never need to type the code in a chat."
+  },
+  "copy": "Copy",
+  "copied": "Copied!",
+  "copyFailed": "Could not copy — select the text and copy it by hand.",
+  "link": {
+    "label": "Link code",
+    "help": "Pages with the same link code are connected together. Type the same code on your phone and your laptop: ask the AI on the laptop and watch the lesson on your phone.",
+    "invalid": "Use 6 to 32 characters: lower-case letters, digits and \"-\".",
+    "save": "Use this code",
+    "random": "New random code",
+    "privacy": "Anyone who knows your link code can send things to your page, so don't share it publicly. Nothing about you is stored on the server."
+  },
+  "setup": {
+    "title": "How to connect",
+    "desktopTitle": "Claude Desktop or claude.ai",
+    "desktop1": "Open Settings → Connectors.",
+    "desktop2": "Choose \"Add custom connector\".",
+    "desktop3": "Give it a name, for example Cube Coach, and paste your AI address.",
+    "desktop4": "Start a new chat and ask about your cube.",
+    "codeTitle": "Claude Code (terminal)",
+    "code1": "Run this command once:",
+    "code2": "Then start Claude Code and ask about your cube.",
+    "otherTitle": "Other AI apps",
+    "other": "Any app that supports MCP over HTTP can use the same address."
+  },
+  "tools": {
+    "title": "What your AI can do",
+    "get_state": "Look at your cube, with your own colour names, and see which step comes next.",
+    "set_state": "Set up a position on your cube.",
+    "apply_moves": "Turn your cube.",
+    "solve_beginner": "Work out the beginner's-method solution, stage by stage.",
+    "find_pattern": "Find the built-in pattern that fits your cube right now.",
+    "verify": "Check that some moves really do what they should.",
+    "publish_pattern": "Send you a lesson to play here; it is saved under AI patterns.",
+    "set_focus": "Highlight the pieces it is talking about."
+  },
+  "example": {
+    "title": "Try asking",
+    "prompt": "Look at my cube and teach me the next step."
+  },
+  "question": {
+    "title": "Copy a question for your AI",
+    "help": "Copies a ready-made question about your cube that you can paste into your AI chat.",
+    "button": "Copy question for your AI",
+    "text": "Please use the Cube Coach tools (link code {{link}}). Look at my cube and teach me the next step of the beginner's method in small steps with plain words and my colour names, then send the lesson to my page.",
+    "textPattern": "Please use the Cube Coach tools (link code {{link}}). I'm working on \"{{pattern}}\". Look at my cube and explain this case to me in small steps with plain words and my colour names, then send the lesson to my page."
+  }
+}

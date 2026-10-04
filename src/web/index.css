@@ -1,0 +1,113 @@
+@import url('https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=Fredoka:wght@500;600&display=swap');
+@import 'tailwindcss';
+
+/* Theme tokens. Calm, cool paper by day, deep ink by night; the user's own cube colours are
+   the playful accents (logo, move dots), so the base stays quiet. */
+:root {
+  color-scheme: light;
+  --bg: #e9edf5;
+  --stage: #f8f9fd; /* spotlight behind the cube */
+  --surface: #ffffff;
+  --surface-2: #eef1f8;
+  --text: #1c2040;
+  --muted: #5c6285;
+  --accent: #3947c8;
+  --accent-text: #ffffff;
+  --accent-soft: #dfe3fb;
+  --border: #d3d8e8;
+  --danger: #c22f45;
+  --ok: #17845a;
+  --shadow: 0 1px 0 rgb(28 32 64 / 0.04), 0 8px 24px -12px rgb(28 32 64 / 0.25);
+  --ff-body: 'Atkinson Hyperlegible Next', 'Atkinson Hyperlegible', system-ui, sans-serif;
+  --ff-display: 'Fredoka', 'Atkinson Hyperlegible Next', system-ui, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --bg: #151a2c;
+    --stage: #232a45;
+    --surface: #1c2238;
+    --surface-2: #262d4a;
+    --text: #eceefa;
+    --muted: #a3a9c9;
+    --accent: #8e9bff;
+    --accent-text: #111633;
+    --accent-soft: #2e3666;
+    --border: #353d61;
+    --danger: #ff7a8a;
+    --ok: #5ad19a;
+    --shadow: 0 1px 0 rgb(0 0 0 / 0.2), 0 10px 30px -14px rgb(0 0 0 / 0.7);
+  }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #151a2c;
+  --stage: #232a45;
+  --surface: #1c2238;
+  --surface-2: #262d4a;
+  --text: #eceefa;
+  --muted: #a3a9c9;
+  --accent: #8e9bff;
+  --accent-text: #111633;
+  --accent-soft: #2e3666;
+  --border: #353d61;
+  --danger: #ff7a8a;
+  --ok: #5ad19a;
+  --shadow: 0 1px 0 rgb(0 0 0 / 0.2), 0 10px 30px -14px rgb(0 0 0 / 0.7);
+}
+
+@theme {
+  --font-sans: var(--ff-body);
+  --font-display: var(--ff-display);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  overscroll-behavior: none;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--ff-body);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+button {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: default;
+}
+
+/* Horizontal scrollers without a heavy scrollbar. */
+.scroll-x {
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+  -webkit-overflow-scrolling: touch;
+}
+
+.stage-glow {
+  background: radial-gradient(ellipse 60% 55% at 50% 50%, var(--stage) 0%, var(--bg) 75%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

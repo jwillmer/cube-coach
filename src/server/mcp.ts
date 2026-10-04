@@ -1,0 +1,132 @@
+// MCP server for one link code. Stateless: a fresh server + transport per HTTP request.
+import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
+import { z } from 'zod';
+import type { Relay } from './relay';
+import { type Handlers, ToolError, createHandlers, inputs } from './tools';
+
+export const SERVER_INSTRUCTIONS = `Cube Coach connects you to a Rubik's cube page that a beginner has open.
+You are a patient tutor for the beginner's layer-by-layer method.
+- Always call get_state first. It shows the cube, the user's own colour names and which stage comes next.
+- Never invent moves. Take moves from solve_beginner or find_pattern, and check anything else with verify.
+- Teach one stage at a time in small steps (a few moves each) with plain words. Explain notation when you use it (R = turn the right side clockwise, ' = the other way).
+- Use the user's colour names (e.g. "green cross"), not standard colours.
+- Show your lesson on the page with publish_pattern; it is verified before it appears. Use set_focus to highlight the pieces you talk about.
+- Be encouraging.`;
+
+const TEACH_PROMPT = `Teach me the next step on my cube, using the Cube Coach tools.
+1. Call get_state to see my cube, my colour names and the next beginner stage.
+2. Get the moves from find_pattern (a built-in case that fits) or solve_beginner with upTo set to the next stage. Never make up moves yourself.
+3. Group the moves into small steps of a few moves. For each step write a short title and a plain explanation a beginner understands: which piece moves where and why. Use my colour names, and explain any notation you use.
+4. Call publish_pattern with those steps (stage, goal, focus pieces), so I can play it on the page. If it is rejected, fix it using the tool output, do not guess.
+5. Tell me in a few friendly sentences what to watch for, and keep it encouraging.`;
+
+const DESCRIPTIONS: Record<keyof Handlers, string> = {
+  get_state:
+    "Read the cube on the user's open page: the 54 facelets (URFDLB order), a text net, the user's colour names and start colour, how far the beginner's method has got and which stage is next, and the pattern loaded on the page. Call this first.",
+  set_state:
+    "Set the cube on the user's page to a position, given either as 54 facelets or as scramble moves from solved. The position is checked first. Use only when the user asks for a new position.",
+  apply_moves: "Turn the cube on the user's page by these moves (e.g. to show where a case comes from). Returns the new state.",
+  solve_beginner:
+    "The beginner's-method solution for the page cube, stage by stage, as small steps with moves and plain explanations. These are the only moves you should teach. Set upTo to stop at a stage (e.g. 'cross'). Text uses {start}/{last} for the start / last-layer colour names.",
+  find_pattern:
+    'Find built-in beginner patterns that solve a case from the current position (each tried with a top-layer pre-turn U, U\' or U2 if needed) without breaking finished stages. Good for "which algorithm do I use here?"',
+  verify:
+    'Check whether a move sequence reaches a goal from the page cube (or a given position). Returns yes/no and the resulting position. Use it before teaching any moves that did not come from solve_beginner or find_pattern.',
+  publish_pattern:
+    "Show a lesson on the user's page as a playable pattern (steps of moves + explanations). The server replays it and rejects it with a reason if it does not reach its goal; on success the page loads it and saves it under AI patterns. Without setup/start, the current page cube is the start.",
+  set_focus:
+    "Highlight pieces on the user's page in skeleton mode (everything else turns see-through). Piece ids like 'FR' (front-right edge) or 'DRF' (bottom-right-front corner). Empty list clears it.",
+};
+
+export function createMcpServer(relay: Relay, link: string, handlers: Handlers = createHandlers(relay)): McpServer {
+  const server = new McpServer({ name: 'cube-coach', version: '1.0.0' }, { instructions: SERVER_INSTRUCTIONS });
+
+  const run = (fn: () => string) => {
+    try {
+      return { content: [{ type: 'text' as const, text: fn() }] };
+    } catch (e) {
+      const text = e instanceof ToolError ? e.message : `Something went wrong: ${(e as Error).message}`;
+      return { content: [{ type: 'text' as const, text }], isError: true };
+    }
+  };
+
+  const readOnly = { readOnlyHint: true, openWorldHint: false };
+  const changesPage = { readOnlyHint: false, destructiveHint: false, openWorldHint: false };
+
+  server.registerTool(
+    'get_state',
+    { description: DESCRIPTIONS.get_state, inputSchema: inputs.get_state, annotations: readOnly },
+    () => run(() => handlers.get_state(link, {})),
+  );
+  server.registerTool(
+    'set_state',
+    { description: DESCRIPTIONS.set_state, inputSchema: inputs.set_state, annotations: changesPage },
+    (args) => run(() => handlers.set_state(link, args)),
+  );
+  server.registerTool(
+    'apply_moves',
+    { description: DESCRIPTIONS.apply_moves, inputSchema: inputs.apply_moves, annotations: changesPage },
+    (args) => run(() => handlers.apply_moves(link, args)),
+  );
+  server.registerTool(
+    'solve_beginner',
+    { description: DESCRIPTIONS.solve_beginner, inputSchema: inputs.solve_beginner, annotations: readOnly },
+    (args) => run(() => handlers.solve_beginner(link, args)),
+  );
+  server.registerTool(
+    'find_pattern',
+    { description: DESCRIPTIONS.find_pattern, inputSchema: inputs.find_pattern, annotations: readOnly },
+    (args) => run(() => handlers.find_pattern(link, args)),
+  );
+  server.registerTool(
+    'verify',
+    { description: DESCRIPTIONS.verify, inputSchema: inputs.verify, annotations: readOnly },
+    (args) => run(() => handlers.verify(link, args)),
+  );
+  server.registerTool(
+    'publish_pattern',
+    { description: DESCRIPTIONS.publish_pattern, inputSchema: inputs.publish_pattern, annotations: changesPage },
+    (args) => run(() => handlers.publish_pattern(link, args)),
+  );
+  server.registerTool(
+    'set_focus',
+    { description: DESCRIPTIONS.set_focus, inputSchema: inputs.set_focus, annotations: changesPage },
+    (args) => run(() => handlers.set_focus(link, args)),
+  );
+
+  server.registerPrompt(
+    'teach-this-case',
+    {
+      title: 'Teach this case',
+      description: 'Look at my cube and teach me the next beginner step, verified and shown on the page.',
+      argsSchema: { focus: z.string().optional().describe('Optional: what you want to learn, e.g. "second layer"') },
+    },
+    ({ focus }) => ({
+      messages: [
+        {
+          role: 'user' as const,
+          content: { type: 'text' as const, text: focus ? `${TEACH_PROMPT}\n\nI want to learn: ${focus}` : TEACH_PROMPT },
+        },
+      ],
+    }),
+  );
+
+  return server;
+}
+
+/** Handle one MCP HTTP request (stateless Streamable HTTP, JSON responses). */
+export async function handleMcpRequest(relay: Relay, link: string, req: Request): Promise<Response> {
+  const server = createMcpServer(relay, link);
+  const transport = new WebStandardStreamableHTTPServerTransport({
+    sessionIdGenerator: undefined,
+    enableJsonResponse: true,
+  });
+  await server.connect(transport);
+  try {
+    return await transport.handleRequest(req);
+  } finally {
+    // JSON responses are complete once returned; free the per-request server.
+    void server.close();
+  }
+}

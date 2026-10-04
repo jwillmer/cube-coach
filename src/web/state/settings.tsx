@@ -1,0 +1,167 @@
+// Settings: colour scheme, animation speed, relay link code. Persisted in localStorage.
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { z } from 'zod';
+import { FACES, type Face } from '@shared/cube';
+import i18n from '../i18n';
+import { KEYS, loadStored, saveStored } from '../storage';
+import type { ColourScheme, Settings, SettingsApi } from './types';
+
+type PresetId = Exclude<ColourScheme['preset'], 'custom'>;
+type ColourKey =
+  | 'white'
+  | 'yellow'
+  | 'green'
+  | 'blue'
+  | 'red'
+  | 'orange'
+  | 'purple'
+  | 'pink';
+
+const HEX: Record<ColourKey, string> = {
+  white: '#f4f5f7',
+  yellow: '#ffd23f',
+  green: '#16a35a',
+  blue: '#1f5fd1',
+  red: '#d42d3c',
+  orange: '#ff7a1a',
+  purple: '#9b5de5',
+  pink: '#ff5fa2',
+};
+
+/** Which colour sits on which face, per preset. The start colour is always on D (bottom). */
+const PRESET_FACES: Record<PresetId, { faces: Record<Face, ColourKey>; body: string; neon?: true }> = {
+  // Classic Western scheme held white-bottom (WCA orientation turned with z2).
+  standard: {
+    faces: { U: 'yellow', D: 'white', F: 'green', B: 'blue', R: 'orange', L: 'red' },
+    body: '#16171c',
+  },
+  // Japanese scheme: white opposite blue, yellow opposite green.
+  japanese: {
+    faces: { U: 'blue', D: 'white', F: 'green', B: 'yellow', R: 'red', L: 'orange' },
+    body: '#16171c',
+  },
+  // Black cube with neon stickers, no white and no red.
+  neon: {
+    faces: { U: 'purple', D: 'green', F: 'orange', B: 'pink', R: 'yellow', L: 'blue' },
+    body: '#0a0a0c',
+    neon: true,
+  },
+};
+
+const NEON_HEX: Partial<Record<ColourKey, string>> = {
+  green: '#39e75f',
+  purple: '#a259ff',
+  orange: '#ff8c1a',
+  pink: '#ff4fb8',
+  yellow: '#ffe14d',
+  blue: '#2fa8ff',
+};
+
+export const PRESET_IDS: readonly PresetId[] = ['standard', 'japanese', 'neon'];
+
+export function presetScheme(preset: PresetId): ColourScheme {
+  const def = PRESET_FACES[preset];
+  const colours = {} as Record<Face, string>;
+  const names = {} as Record<Face, string>;
+  for (const face of FACES) {
+    const key = def.faces[face];
+    colours[face] = (def.neon && NEON_HEX[key]) || HEX[key];
+    names[face] = i18n.t(`colourNames.${key}`, { ns: 'shell' });
+  }
+  return { preset, colours, names, body: def.body, startFace: 'D' };
+}
+
+/**
+ * Whole-cube rotation that brings `face` to the bottom, as old face → new face.
+ * Rotating the scheme (instead of swapping two colours) keeps it a real, unmirrored cube.
+ */
+const TO_BOTTOM: Record<Face, Record<Face, Face>> = {
+  D: { U: 'U', D: 'D', F: 'F', B: 'B', R: 'R', L: 'L' },
+  U: { U: 'D', D: 'U', F: 'B', B: 'F', R: 'R', L: 'L' }, // x2
+  F: { F: 'D', D: 'B', B: 'U', U: 'F', R: 'R', L: 'L' }, // x'
+  B: { B: 'D', D: 'F', F: 'U', U: 'B', R: 'R', L: 'L' }, // x
+  R: { R: 'D', D: 'L', L: 'U', U: 'R', F: 'F', B: 'B' }, // z
+  L: { L: 'D', D: 'R', R: 'U', U: 'L', F: 'F', B: 'B' }, // z'
+};
+
+/** Re-map the scheme so the colour now on `face` becomes the start colour (on D). */
+export function withStartFace(scheme: ColourScheme, face: Face): ColourScheme {
+  const map = TO_BOTTOM[face];
+  const colours = {} as Record<Face, string>;
+  const names = {} as Record<Face, string>;
+  for (const f of FACES) {
+    colours[map[f]] = scheme.colours[f];
+    names[map[f]] = scheme.names[f];
+  }
+  return { ...scheme, colours, names, startFace: 'D' };
+}
+
+function randomLinkCode(): string {
+  const alphabet = 'abcdefghjkmnpqrstuvwxyz23456789';
+  const bytes = new Uint8Array(8);
+  try {
+    crypto.getRandomValues(bytes);
+  } catch {
+    for (let i = 0; i < 8; i++) bytes[i] = Math.floor(Math.random() * 256);
+  }
+  return Array.from(bytes, (b) => alphabet[b % alphabet.length]).join('');
+}
+
+const FaceRecord = z.object({ U: z.string(), R: z.string(), F: z.string(), D: z.string(), L: z.string(), B: z.string() });
+const SettingsSchema = z.object({
+  scheme: z.object({
+    preset: z.enum(['standard', 'japanese', 'neon', 'custom']),
+    colours: FaceRecord,
+    names: FaceRecord,
+    body: z.string(),
+    startFace: z.enum(['U', 'R', 'F', 'D', 'L', 'B']),
+  }),
+  speed: z.number().min(0.25).max(3),
+  linkCode: z.string().min(1).max(64),
+});
+
+function defaults(): Settings {
+  return { scheme: presetScheme('standard'), speed: 1, linkCode: randomLinkCode() };
+}
+
+const SettingsContext = createContext<SettingsApi | null>(null);
+
+export function SettingsProvider({ children }: { children: ReactNode }) {
+  const [settings, setSettings] = useState<Settings>(() => {
+    const loaded = loadStored<Settings | null>(KEYS.settings, SettingsSchema, null);
+    return loaded ?? defaults();
+  });
+
+  useEffect(() => {
+    saveStored(KEYS.settings, settings);
+  }, [settings]);
+
+  const update = useCallback((patch: Partial<Settings>) => setSettings((s) => ({ ...s, ...patch })), []);
+  const updateScheme = useCallback(
+    (patch: Partial<ColourScheme>) =>
+      setSettings((s) => {
+        let scheme = { ...s.scheme, ...patch };
+        if (scheme.startFace !== 'D') scheme = withStartFace(scheme, scheme.startFace);
+        return { ...s, scheme };
+      }),
+    [],
+  );
+
+  const { names } = settings.scheme;
+  const resolveText = useCallback(
+    (text: string) => text.replaceAll('{start}', names.D).replaceAll('{last}', names.U),
+    [names],
+  );
+
+  const api = useMemo<SettingsApi>(
+    () => ({ settings, update, updateScheme, resolveText }),
+    [settings, update, updateScheme, resolveText],
+  );
+  return <SettingsContext.Provider value={api}>{children}</SettingsContext.Provider>;
+}
+
+export function useSettings(): SettingsApi {
+  const ctx = useContext(SettingsContext);
+  if (!ctx) throw new Error('useSettings() must be used inside <SettingsProvider>.');
+  return ctx;
+}

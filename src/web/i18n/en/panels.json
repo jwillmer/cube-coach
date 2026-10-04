@@ -1,0 +1,252 @@
+{
+  "stageFallback": {
+    "cross": "First-layer cross",
+    "corners": "First-layer corners",
+    "middle": "Second layer",
+    "ll-cross": "Last-layer cross",
+    "ll-edges": "Last-layer edges",
+    "ll-corners-position": "Last-layer corners: position",
+    "ll-corners-twist": "Last-layer corners: twist",
+    "next": "Next level",
+    "fun": "Pretty patterns"
+  },
+  "goals": {
+    "solved": "The whole cube is solved",
+    "daisy": "Daisy is made",
+    "cross": "First-layer cross is done",
+    "first-layer": "First layer is done",
+    "two-layers": "First two layers are done",
+    "ll-cross": "Last-layer cross is done",
+    "ll-edges": "Last-layer edges are in place",
+    "ll-corners-position": "Last-layer corners are in place",
+    "pieces": "Just the focus pieces are solved"
+  },
+  "pieces": {
+    "UF": "top-front edge",
+    "UR": "top-right edge",
+    "UB": "top-back edge",
+    "UL": "top-left edge",
+    "DF": "bottom-front edge",
+    "DR": "bottom-right edge",
+    "DB": "bottom-back edge",
+    "DL": "bottom-left edge",
+    "FR": "front-right edge",
+    "FL": "front-left edge",
+    "BR": "back-right edge",
+    "BL": "back-left edge",
+    "UFR": "top front-right corner",
+    "URB": "top back-right corner",
+    "UBL": "top back-left corner",
+    "ULF": "top front-left corner",
+    "DRF": "bottom front-right corner",
+    "DFL": "bottom front-left corner",
+    "DLB": "bottom back-left corner",
+    "DBR": "bottom back-right corner"
+  },
+  "player": {
+    "empty": {
+      "title": "Nothing to play yet",
+      "body": "The player walks you through a solution one move at a time. Load something to play first:",
+      "learn": {
+        "title": "Follow the course",
+        "body": "Learn takes you through the seven stages in order. Each stage has patterns to play and a cube to practise on."
+      },
+      "patterns": {
+        "title": "Pick a pattern",
+        "body": "Patterns has every built-in case, plus the ones your AI made and the ones you recorded. Tap Play on any of them."
+      },
+      "ai": {
+        "title": "Ask your AI",
+        "body": "If you connected your AI, ask it to teach you a case. What it sends shows up here and is saved under AI patterns."
+      },
+      "openLearn": "Open the course",
+      "openPatterns": "Browse patterns"
+    },
+    "detached": {
+      "title": "You left the solution",
+      "body": "The cube no longer matches this step. Go back to the start of the step and try again — or keep turning, nothing is lost.",
+      "back": "Back to step start"
+    },
+    "done": {
+      "title": "Done!",
+      "body_one": "You played all {{count}} move.",
+      "body_other": "You played all {{count}} moves.",
+      "next": "Next pattern",
+      "learn": "Back to Learn",
+      "again": "Play again"
+    },
+    "stepOf": "Step {{n}} of {{total}}",
+    "noMoves": "This step has no moves.",
+    "moveN": "Move {{n}}",
+    "chipHint": "Tap a move to jump there. Hover or press and hold to see which layer it turns.",
+    "skeleton": "Skeleton",
+    "skeletonHint": "Fade every piece except the ones this step is about.",
+    "steps": "Steps",
+    "movesShort_one": "{{count}} move",
+    "movesShort_other": "{{count}} moves",
+    "scrubber": "Position in the pattern",
+    "stepBack": "Back one step",
+    "moveBack": "Back one move",
+    "play": "Play",
+    "pause": "Pause",
+    "moveForward": "Forward one move",
+    "stepForward": "Forward one step",
+    "progress": "Move {{index}} of {{total}}",
+    "speed": "Speed",
+    "speedValue": "{{value}}×",
+    "try": {
+      "toggle": "Try it yourself",
+      "toggleHint": "The moves are hidden. Turn the cube and see if you get there.",
+      "instructions": "Turn the cube to finish this step. Stuck? Show a hint for the next move.",
+      "hint": "Show hint",
+      "nextMoveIs": "Next move:",
+      "restart": "Start step again",
+      "success": "You did it!",
+      "successBody": "The cube is exactly where this step should end.",
+      "nextStep": "Next step",
+      "finish": "Finish"
+    }
+  },
+  "library": {
+    "title": "Pattern library",
+    "tabs": {
+      "builtin": "Built-in",
+      "ai": "AI",
+      "mine": "Mine"
+    },
+    "builtinEmpty": "The built-in patterns are not available right now.",
+    "stepsShort_one": "{{count}} step",
+    "stepsShort_other": "{{count}} steps",
+    "play": "Play",
+    "share": "Copy share link",
+    "delete": "Delete",
+    "deleteConfirm": "Delete \"{{name}}\"? This cannot be undone.",
+    "aiIntro": "Patterns your AI sent to this page. Each one was checked before it was saved.",
+    "mineIntro": "Patterns you recorded yourself.",
+    "aiEmpty": "No AI patterns yet",
+    "aiEmptyBody": "Connect your AI and ask it to teach you a case. Its patterns are saved here.",
+    "mineEmpty": "No patterns of your own yet",
+    "mineEmptyBody": "Record a position and the moves that solve it, then save it here.",
+    "recordOwn": "Record a pattern",
+    "import": "Import file",
+    "export": "Export all",
+    "imported_one": "Added {{count}} pattern.",
+    "imported_other": "Added {{count}} patterns.",
+    "importSkipped_one": "{{count}} could not be read and was skipped.",
+    "importSkipped_other": "{{count}} could not be read and were skipped.",
+    "importFailed": "Could not import that file: {{reason}}",
+    "shareCopied": "Share link copied. Anyone who opens it gets this pattern.",
+    "shareManual": "Copy this link to share the pattern:",
+    "storageNote": "Your patterns live only in this browser. Export them to keep a copy or move them to another device."
+  },
+  "learn": {
+    "title": "Learn to solve",
+    "progress": "{{done}} of {{total}} stages done",
+    "allDone": "All seven stages done. You can solve the cube!",
+    "stageN": "Stage {{n}}",
+    "upNext": "Up next",
+    "algorithm": "The algorithm",
+    "chipHint": "Hover or press and hold a move to see which layer it turns.",
+    "tips": "Tips",
+    "patterns": "Watch it first",
+    "markDone": "Mark this stage as done",
+    "markNotDone": "Mark as not done",
+    "intro": {
+      "title": "Before you start",
+      "collapsed": "How the method works, holding the cube, reading moves",
+      "method": {
+        "title": "The method",
+        "body": "You will solve the cube one layer at a time: first the bottom layer, then the middle, then the top. Each stage adds a little more, and uses only a handful of short move sequences you repeat. It is not the fastest way, but it always works."
+      },
+      "hold": {
+        "title": "Holding the cube",
+        "body": "Keep the {start} side on the bottom for the whole solve, and the {last} side on top. The one exception is the very first stage, where you build the daisy around the {last} centre on top."
+      },
+      "moves": {
+        "title": "Reading moves",
+        "body": "Each letter is a side: R right, L left, U up (top), D down (bottom), F front, B back. A letter alone means turn that side clockwise, as if you were looking at it. A ' means anticlockwise, a 2 means turn it twice."
+      },
+      "skeleton": {
+        "title": "Skeleton mode",
+        "body": "In the player, switch on Skeleton to fade every piece except the ones that matter. It makes it much easier to follow where a piece travels."
+      },
+      "openLegend": "Open the moves legend",
+      "start": "Got it, let's start"
+    },
+    "practice": {
+      "title": "Try it yourself",
+      "body": "Get a fresh cube where everything before this stage is already done. Then solve this stage by turning the cube.",
+      "active": "Your practice cube is ready. Turn it until this stage is done — the page checks as you go.",
+      "start": "Give me a practice cube",
+      "newCube": "New practice cube",
+      "preparing": "Mixing the cube…",
+      "showMe": "Show me",
+      "showMeDescription": "The solution for this stage from your cube as it is now.",
+      "goal": "Goal:",
+      "sub": {
+        "daisy": "Make the daisy",
+        "cross": "Bring each edge down to finish the cross"
+      },
+      "success": "Stage done!",
+      "successBody": "Nice work. This stage is marked as done.",
+      "nextStage": "On to the next stage",
+      "again": "Practise again",
+      "alreadyThere": "This stage is already done on your cube. Get a new practice cube to try again.",
+      "failed": "Could not make a practice cube: {{reason}}",
+      "solverFailed": "Could not work out the solution from here: {{reason}}"
+    }
+  },
+  "mine": {
+    "title": "Record your own pattern",
+    "intro": "Save a position and the moves that solve it, so you can replay and practise it later.",
+    "how": {
+      "setup": "Set up the cube the way you want it to start.",
+      "turn": "Start recording, then turn the cube — on the cube itself, with the move buttons, or by typing moves.",
+      "split": "Split the moves into steps and give each one a short title and explanation.",
+      "save": "Name it and save. The page checks that the moves really reach the goal."
+    },
+    "start": "Start recording",
+    "recording_one": "Recording: {{count}} move",
+    "recording_other": "Recording: {{count}} moves",
+    "discard": "Discard",
+    "discardConfirm": "Throw away this recording?",
+    "lostTrack": "The cube changed in a way that is not a single move, so it could not be recorded.",
+    "restartHere": "Start again from here",
+    "padTitle": "Add moves",
+    "typeLabel": "Type moves",
+    "typePlaceholder": "Type moves, e.g. R U R' U'",
+    "typeError": "Those moves could not be read: {{reason}}",
+    "add": "Add",
+    "split": "Split step here",
+    "removeLast": "Remove last move",
+    "stepsTitle": "Steps",
+    "stepN": "Step {{n}}",
+    "addingHere": "New moves go here",
+    "noMovesYet": "No moves yet — turn the cube.",
+    "stepTitlePlaceholder": "Title, e.g. \"Lift the corner out\"",
+    "stepTitleLabel": "Title of step {{n}}",
+    "stepExplainPlaceholder": "One line on what this step does",
+    "stepExplainLabel": "Explanation of step {{n}}",
+    "stepDefault": "Step {{n}}",
+    "detailsTitle": "About this pattern",
+    "name": "Name",
+    "namePlaceholder": "e.g. My favourite corner trick",
+    "description": "Short description (optional)",
+    "descriptionPlaceholder": "When to use it",
+    "stage": "Stage",
+    "goal": "Done when",
+    "focus": "Focus pieces",
+    "focusHint": "The pieces this pattern is about. They stay visible in skeleton mode.",
+    "edges": "Edges",
+    "corners": "Corners",
+    "needName": "Give the pattern a name first.",
+    "needMoves": "Record at least one move first.",
+    "needFocus": "Pick at least one focus piece, or choose a different goal.",
+    "verifyFailed": "Not saved: {{reason}} Change the goal or the moves and try again.",
+    "save": "Check and save",
+    "saved": "Saved \"{{name}}\".",
+    "savedBody": "You'll find it in Patterns, on the Mine tab.",
+    "playIt": "Play it",
+    "openLibrary": "Open my patterns"
+  }
+}
