@@ -40,7 +40,7 @@ const BASE_MS = 600;
 /** goTo animates when at most this many moves away, otherwise it jumps. */
 const MAX_ANIMATED_JUMP = 6;
 
-export const MODES: readonly Mode[] = ['learn', 'patterns', 'mycube'];
+export const MODES: readonly Mode[] = ['mycube', 'patterns', 'learn']; // header order; My cube is home
 
 export interface CubeExtras {
   /** A pattern is loaded but its cube no longer matches the player position ("you left the solution"). */
