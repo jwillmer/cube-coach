@@ -119,19 +119,37 @@ export default function LearnPanel() {
   if (showPlayer && playerFor) {
     const i = COURSE.findIndex((c) => c.stage === playerFor);
     const last = i === COURSE.length - 1;
+    // A "watch it first" example leads to the stage's next example (or back to the stage);
+    // only "Show me" on the practice cube (ids 'learn/…') leads on to the next stage.
+    const examples = BUILTIN_PATTERNS.filter((p) => p.stage === playerFor);
+    const exampleIndex = examples.findIndex((p) => p.id === ownId);
+    const nextExample = exampleIndex === -1 ? undefined : examples[exampleIndex + 1];
+    const finishAction =
+      exampleIndex === -1
+        ? {
+            label: last ? t('learn.finishCourse') : t('learn.nextStage'),
+            onClick: () => {
+              setDone(playerFor, true);
+              advance(playerFor);
+            },
+          }
+        : nextExample
+          ? {
+              label: t('learn.nextExample', { n: exampleIndex + 2, total: examples.length }),
+              onClick: () => {
+                cube.loadPattern(nextExample);
+                learnLoaded.id = nextExample.id;
+              },
+            }
+          : { label: t('learn.backToStage'), onClick: backToStage };
     return (
       <div ref={playerTopRef} className="min-h-full">
       <PlayerPanel
+        key={ownId}
         compact
         onClose={backToStage}
         closeLabel={t('learn.backToStage')}
-        finishAction={{
-          label: last ? t('learn.finishCourse') : t('learn.nextStage'),
-          onClick: () => {
-            setDone(playerFor, true);
-            advance(playerFor);
-          },
-        }}
+        finishAction={finishAction}
       />
       </div>
     );

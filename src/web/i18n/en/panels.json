@@ -180,6 +180,7 @@
     },
     "backToStage": "Back to the stage",
     "nextStage": "Next stage",
+    "nextExample": "Next example ({{n}} of {{total}})",
     "finishCourse": "Finish the course",
     "finished": {
       "title": "You solved the whole cube!",
