@@ -253,7 +253,7 @@ function LoadedPlayer({
                   {closeLabel ?? t('player.back')}
                 </Button>
               )}
-              <Button variant="ghost" onClick={() => void cube.goTo(0)}>
+              <Button variant="ghost" onClick={() => cube.replay()}>
                 {t('player.done.again')}
               </Button>
             </div>

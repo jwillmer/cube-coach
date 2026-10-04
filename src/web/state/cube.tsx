@@ -49,6 +49,8 @@ export interface CubeExtras {
   setCube(t: CubeTarget, f: Facelets): void;
   /** Wire to CubeView's onViewPresetChange so `viewPreset` follows manual orbits. */
   syncViewPreset(p: ViewPreset | null): void;
+  /** Play the loaded pattern again from its start (instant jump + default view, then play). */
+  replay(): void;
   /** Ref the page passes to <CubeView>. */
   viewRef: RefObject<CubeViewHandle | null>;
   resetView(): void;
@@ -499,9 +501,9 @@ export function CubeProvider({ children }: { children: ReactNode }) {
   const play = useCallback(() => {
     const l = loadedRef.current;
     if (!l) return;
-    if (planned.current.index >= l.moves.length || !attached()) void goTo(0);
+    if (planned.current.index >= l.moves.length || !attached()) return replayRef.current();
     setPlaying(true);
-  }, [goTo]);
+  }, []);
 
   const pause = useCallback(() => setPlaying(false), []);
 
@@ -540,6 +542,23 @@ export function CubeProvider({ children }: { children: ReactNode }) {
   }, [syncViewPreset]);
 
   const resetView = useCallback(() => viewRef.current?.resetView(), []);
+
+  /**
+   * Play the loaded pattern again from its start: jump there instantly (no rewinding animation),
+   * aim the camera at the default view, give the eye a moment, then play.
+   */
+  const replayRef = useRef<() => void>(() => undefined);
+  replayRef.current = () => {
+    const l = loadedRef.current;
+    if (!l) return;
+    setPlaying(false);
+    setInstant(l.on, l.states[0]!, 0);
+    if (modeRef.current !== 'mycube') setViewPreset('front-right');
+    window.setTimeout(() => {
+      if (loadedRef.current === l && planned.current.index === 0) setPlaying(true);
+    }, 600);
+  };
+  const replay = useCallback(() => replayRef.current(), []);
 
   // --- shared links: #s=<facelets> (my cube) or #p=<pattern> (patterns, example cube) ---------
 
@@ -651,6 +670,7 @@ export function CubeProvider({ children }: { children: ReactNode }) {
     syncViewPreset,
     viewRef,
     resetView,
+    replay,
   };
 
   return <CubeContext.Provider value={value}>{children}</CubeContext.Provider>;
