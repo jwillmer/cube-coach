@@ -36,6 +36,7 @@ import sv from '@shared/content/sv.json';
 import { CubeInputError, FACE_WORD, HOLDING_TEXT, OPPOSITE, coloursFor, namedNet, parseCubeGrids } from './cubeInput';
 import { solveLooseFaces } from './cubeSearch';
 import type { PushResult, Relay, RelayMessage, Report } from './relay';
+import type { ChatView, ChatViewStep } from '@shared/chatView';
 
 // Teaching texts of the page languages, for patterns built here in the user's language.
 registerContentLanguage('de', de);
@@ -408,7 +409,35 @@ function stateText(r: Report, f: Facelets = r.facelets): string {
 
 // ---------- handlers ----------
 
-export function createHandlers(relay: Relay, opts: { pageUrl?: string } = {}) {
+/** Steps a tool just put on the page, for the in-chat cube. */
+export interface Shown {
+  title: string;
+  start: Facelets;
+  steps: ChatViewStep[];
+  focus: PieceId[];
+}
+
+const STANDARD_COLOURS: Record<Face, string> = { U: '#ffd23f', R: '#ff7a1a', F: '#16a35a', D: '#f4f5f7', L: '#d42d3c', B: '#1f5fd1' };
+
+/** The in-chat cube for the page's latest report (and steps, if a tool just showed some). */
+export function chatViewOf(r: Report, opts: { pageLink?: string; shown?: Shown } = {}): ChatView {
+  const { reached, next } = progress(r.facelets);
+  const sh = opts.shown;
+  const fill = (t: string) =>
+    t.replaceAll('{start}', r.colourNames[r.startFace] ?? 'start colour').replaceAll('{last}', r.colourNames[OPPOSITE[r.startFace]] ?? 'last-layer colour');
+  return {
+    facelets: sh?.start ?? r.facelets,
+    colours: { ...STANDARD_COLOURS, ...r.colours },
+    names: r.colourNames,
+    body: r.body ?? '#16171c',
+    ...(sh ? { title: sh.title, steps: sh.steps.map((st) => ({ ...st, title: fill(st.title), explain: fill(st.explain) })), focus: sh.focus } : {}),
+    caption: `${reached ? `Done: ${reached}` : 'Nothing solved yet'}${next ? ` · next: ${next}` : ' · solved!'}`,
+    lang: r.lang.slice(0, 2).toLowerCase(),
+    ...(opts.pageLink ? { pageLink: opts.pageLink } : {}),
+  };
+}
+
+export function createHandlers(relay: Relay, opts: { pageUrl?: string; onShow?: (shown: Shown) => void } = {}) {
   const current = (link: string) => requireReport(relay, link, opts.pageUrl);
   const fromPage = (link: string) => {
     const { report, note } = current(link);
@@ -655,6 +684,7 @@ export function createHandlers(relay: Relay, opts: { pageUrl?: string } = {}) {
       const v = verifyPattern(pattern);
       if (!v.ok) throw new ToolError(`The moves could not be shown: ${v.message}`);
       const res = relay.push(link, { type: 'pattern', pattern, on: 'mine' });
+      opts.onShow?.({ title: pattern.name, start, steps, focus });
       const count = steps.reduce((n, st) => n + movesOf(st.moves).length, 0);
       const after = progress(end).reached;
       return withNote(
@@ -763,6 +793,7 @@ export function createHandlers(relay: Relay, opts: { pageUrl?: string } = {}) {
     const v = verifyPattern(pattern);
     if (!v.ok) throw new ToolError(`The solution did not verify (${v.message}). Nothing was sent; please report this.`);
     const res = relay.push(link, { type: 'pattern', pattern, on: 'mine' });
+    opts.onShow?.({ title: pattern.name, start: f, steps, focus: pattern.focus });
 
     const fill = (s: string) =>
       s.replaceAll('{start}', r.colourNames[r.startFace] ?? 'start colour').replaceAll('{last}', r.colourNames[OPPOSITE[r.startFace]] ?? 'last-layer colour');

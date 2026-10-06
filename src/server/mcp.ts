@@ -2,8 +2,17 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
 import { z } from 'zod';
+import { readFile } from 'node:fs/promises';
+import { CHAT_VIEW_URI } from '@shared/chatView';
 import type { Relay } from './relay';
-import { type Handlers, ToolError, createHandlers, inputs } from './tools';
+import { type Handlers, type Shown, ToolError, chatViewOf, createHandlers, inputs } from './tools';
+
+/** The in-chat cube (MCP App): one self-contained HTML file built by `npm run build:app`. */
+const CHAT_APP_HTML = process.env.CHAT_APP_HTML ?? 'dist-app/cube-app.html';
+const APP_MIME = 'text/html;profile=mcp-app';
+/** Tools whose result Claude shows as the in-chat cube. */
+const MISSING_APP = '<!doctype html><p style="font:14px sans-serif">The cube view is not built on this server (npm run build:app).</p>';
+const VIEW_TOOLS = new Set(['get_state', 'set_state', 'apply_moves', 'set_colours', 'set_cube', 'set_cube_from_photo', 'show_moves', 'teach_solution']);
 
 export const SERVER_INSTRUCTIONS = `Cube Coach connects you to a Rubik's cube page that a beginner has open.
 You are a patient tutor for the beginner's layer-by-layer method.
@@ -55,15 +64,27 @@ const DESCRIPTIONS: Record<keyof Handlers, string> = {
     "Highlight pieces on the user's page in skeleton mode (everything else turns see-through). Piece ids like 'FR' (front-right edge) or 'DRF' (bottom-right-front corner). Empty list clears it.",
 };
 
-export function createMcpServer(
-  relay: Relay,
-  link: string,
-  handlers: Handlers = createHandlers(relay),
-  pageUrl?: string,
-): McpServer {
+export function createMcpServer(relay: Relay, link: string, opts: { pageUrl?: string } = {}): McpServer {
+  const { pageUrl } = opts;
+  let shown: Shown | undefined;
+  const handlers: Handlers = createHandlers(relay, { pageUrl, onShow: (s) => (shown = s) });
   const server = new McpServer({ name: 'cube-coach', version: '1.0.0' }, { instructions: SERVER_INSTRUCTIONS });
   // The user often asks "where is the page?" — every answer carries the paired page link.
-  const linkLine = pageUrl ? `\n\nPage link for the user (opens Cube Coach paired with you): ${pageUrl}/#link=${link}` : '';
+  const pageLink = pageUrl ? `${pageUrl}/#link=${link}` : undefined;
+  const linkLine = pageLink ? `\n\nPage link for the user (opens Cube Coach paired with you): ${pageLink}` : '';
+
+  // Every tool registered below; the cube tools also name the in-chat cube and send it its data.
+  const registerTool = ((name: string, config: Record<string, unknown>, cb: unknown) =>
+    server.registerTool(
+      name,
+      VIEW_TOOLS.has(name) ? { ...config, _meta: { ui: { resourceUri: CHAT_VIEW_URI }, 'ui/resourceUri': CHAT_VIEW_URI } } : config,
+      cb as never,
+    )) as unknown as typeof server.registerTool;
+  const withView = (name: string, result: { content: { type: 'text'; text: string }[]; isError?: boolean }) => {
+    const r = relay.latest(link);
+    if (!VIEW_TOOLS.has(name) || result.isError || !r) return result;
+    return { ...result, structuredContent: { ...chatViewOf(r, { pageLink, shown }) } };
+  };
 
   const run = (fn: () => string) => {
     try {
@@ -77,70 +98,77 @@ export function createMcpServer(
   const readOnly = { readOnlyHint: true, openWorldHint: false };
   const changesPage = { readOnlyHint: false, destructiveHint: false, openWorldHint: false };
 
-  server.registerTool(
+  registerTool(
     'get_state',
     { description: DESCRIPTIONS.get_state, inputSchema: inputs.get_state, annotations: readOnly },
-    () => run(() => handlers.get_state(link, {})),
+    () => withView('get_state', run(() => handlers.get_state(link, {}))),
   );
-  server.registerTool(
+  registerTool(
     'set_state',
     { description: DESCRIPTIONS.set_state, inputSchema: inputs.set_state, annotations: changesPage },
-    (args) => run(() => handlers.set_state(link, args)),
+    (args) => withView('set_state', run(() => handlers.set_state(link, args))),
   );
-  server.registerTool(
+  registerTool(
     'apply_moves',
     { description: DESCRIPTIONS.apply_moves, inputSchema: inputs.apply_moves, annotations: changesPage },
-    (args) => run(() => handlers.apply_moves(link, args)),
+    (args) => withView('apply_moves', run(() => handlers.apply_moves(link, args))),
   );
-  server.registerTool(
+  registerTool(
     'solve_beginner',
     { description: DESCRIPTIONS.solve_beginner, inputSchema: inputs.solve_beginner, annotations: readOnly },
-    (args) => run(() => handlers.solve_beginner(link, args)),
+    (args) => withView('solve_beginner', run(() => handlers.solve_beginner(link, args))),
   );
-  server.registerTool(
+  registerTool(
     'find_pattern',
     { description: DESCRIPTIONS.find_pattern, inputSchema: inputs.find_pattern, annotations: readOnly },
-    (args) => run(() => handlers.find_pattern(link, args)),
+    (args) => withView('find_pattern', run(() => handlers.find_pattern(link, args))),
   );
-  server.registerTool(
+  registerTool(
     'verify',
     { description: DESCRIPTIONS.verify, inputSchema: inputs.verify, annotations: readOnly },
-    (args) => run(() => handlers.verify(link, args)),
+    (args) => withView('verify', run(() => handlers.verify(link, args))),
   );
-  server.registerTool(
+  registerTool(
     'publish_pattern',
     { description: DESCRIPTIONS.publish_pattern, inputSchema: inputs.publish_pattern, annotations: changesPage },
-    (args) => run(() => handlers.publish_pattern(link, args)),
+    (args) => withView('publish_pattern', run(() => handlers.publish_pattern(link, args))),
   );
-  server.registerTool(
+  registerTool(
     'set_colours',
     { description: DESCRIPTIONS.set_colours, inputSchema: inputs.set_colours, annotations: changesPage },
-    (args) => run(() => handlers.set_colours(link, args)),
+    (args) => withView('set_colours', run(() => handlers.set_colours(link, args))),
   );
-  server.registerTool(
+  registerTool(
     'set_cube',
     { description: DESCRIPTIONS.set_cube, inputSchema: inputs.set_cube, annotations: changesPage },
-    (args) => run(() => handlers.set_cube(link, args)),
+    (args) => withView('set_cube', run(() => handlers.set_cube(link, args))),
   );
-  server.registerTool(
+  registerTool(
     'show_moves',
     { description: DESCRIPTIONS.show_moves, inputSchema: inputs.show_moves, annotations: changesPage },
-    (args) => run(() => handlers.show_moves(link, args)),
+    (args) => withView('show_moves', run(() => handlers.show_moves(link, args))),
   );
-  server.registerTool(
+  registerTool(
     'set_cube_from_photo',
     { description: DESCRIPTIONS.set_cube_from_photo, inputSchema: inputs.set_cube_from_photo, annotations: changesPage },
-    (args) => run(() => handlers.set_cube_from_photo(link, args)),
+    (args) => withView('set_cube_from_photo', run(() => handlers.set_cube_from_photo(link, args))),
   );
-  server.registerTool(
+  registerTool(
     'teach_solution',
     { description: DESCRIPTIONS.teach_solution, inputSchema: inputs.teach_solution, annotations: changesPage },
-    (args) => run(() => handlers.teach_solution(link, args)),
+    (args) => withView('teach_solution', run(() => handlers.teach_solution(link, args))),
   );
-  server.registerTool(
+  registerTool(
     'set_focus',
     { description: DESCRIPTIONS.set_focus, inputSchema: inputs.set_focus, annotations: changesPage },
-    (args) => run(() => handlers.set_focus(link, args)),
+    (args) => withView('set_focus', run(() => handlers.set_focus(link, args))),
+  );
+
+  server.registerResource(
+    'cube-view',
+    CHAT_VIEW_URI,
+    { title: 'Cube', description: 'The cube and its steps, shown in the chat.', mimeType: APP_MIME },
+    async () => ({ contents: [{ uri: CHAT_VIEW_URI, mimeType: APP_MIME, text: await readFile(CHAT_APP_HTML, 'utf8').catch(() => MISSING_APP) }] }),
   );
 
   server.registerPrompt(
@@ -165,8 +193,7 @@ export function createMcpServer(
 
 /** Handle one MCP HTTP request (stateless Streamable HTTP, JSON responses). */
 export async function handleMcpRequest(relay: Relay, link: string, req: Request): Promise<Response> {
-  const pageUrl = publicOrigin(req);
-  const server = createMcpServer(relay, link, createHandlers(relay, { pageUrl }), pageUrl);
+  const server = createMcpServer(relay, link, { pageUrl: publicOrigin(req) });
   const transport = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: undefined,
     enableJsonResponse: true,

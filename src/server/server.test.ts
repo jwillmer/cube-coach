@@ -576,3 +576,29 @@ describe('show_moves', () => {
     expect(got).toHaveLength(1);
   });
 });
+
+describe('in-chat cube (MCP App)', () => {
+  const call = async (app: ReturnType<typeof createApp>['app'], method: string, params: object) => {
+    const res = await app.request(`/mcp?link=${LINK}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
+    });
+    return (await res.json()) as { result: Record<string, unknown> };
+  };
+
+  it('cube tools name the cube view and send it the cube; the view is a resource', async () => {
+    const { app, relay } = createApp();
+    relay.report(LINK, report(applyMoves(SOLVED, "R U R' U'")));
+    const list = (await call(app, 'tools/list', {})).result.tools as { name: string; _meta?: { ui?: { resourceUri?: string } } }[];
+    expect(list.find((t) => t.name === 'show_moves')?._meta?.ui?.resourceUri).toBe('ui://cube-coach/cube.html');
+    expect(list.find((t) => t.name === 'verify')?._meta).toBeUndefined();
+
+    const shown = (await call(app, 'tools/call', { name: 'show_moves', arguments: { title: 'Back', moves: "U R U' R'" } })).result;
+    expect(shown.structuredContent).toMatchObject({ title: 'Back', steps: [{ moves: "U R U' R'" }], facelets: applyMoves(SOLVED, "R U R' U'") });
+
+    const res = (await call(app, 'resources/read', { uri: 'ui://cube-coach/cube.html' })).result.contents as { mimeType: string; text: string }[];
+    expect(res[0]!.mimeType).toBe('text/html;profile=mcp-app');
+    expect(res[0]!.text).toContain('<');
+  });
+});
