@@ -21,7 +21,7 @@
     "turn": "{{move}} drehen",
     "modifiers": "Andersherum oder zweimal drehen",
     "prime": "Andersherum (') – die nächste Seite dreht gegen den Uhrzeigersinn",
-    "twice": "Zweimal (2) – die nächste Seite dreht eine halbe Drehung",
+    "twice": "Zweimal, 2 – die nächste Seite dreht eine halbe Drehung",
     "hint": "Tippe zuerst ' oder 2, um eine Seite andersherum oder zweimal zu drehen.",
     "hintPrime": "Tippe jetzt eine Seite an: Sie dreht andersherum.",
     "hintTwice": "Tippe jetzt eine Seite an: Sie dreht zweimal.",

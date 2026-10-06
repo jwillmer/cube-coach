@@ -1,8 +1,9 @@
 // Page shell: providers, the mode switch, layout (bottom sheet on phones, side panel on wide
 // screens), the cube stage with its view toolbar and move bar, settings and keyboard shortcuts.
 // The focus view drops the panel and shrinks the header, for solving with a real cube in hand.
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import * as Dialog from '@radix-ui/react-dialog';
 import { Drawer } from 'vaul';
 import CubeView from './cube3d/CubeView';
 import LearnPanel from './panels/LearnPanel';
@@ -136,6 +137,22 @@ function ModePanel({ mode }: { mode: Mode }) {
   );
 }
 
+const noop = () => {};
+
+const TABBABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+/**
+ * Radix's dialog content always loops Tab inside itself, even when it is not modal. At the
+ * sheet's first or last control, keep the key from reaching it so Tab moves on to the cube and
+ * its move bar, as on any other part of the page.
+ */
+function letTabLeave(e: KeyboardEvent<HTMLElement>) {
+  if (e.key !== 'Tab' || e.altKey || e.ctrlKey || e.metaKey) return;
+  const tabbable = [...e.currentTarget.querySelectorAll<HTMLElement>(TABBABLE)].filter((el) => el.getClientRects().length > 0);
+  const edge = e.shiftKey ? tabbable[0] : tabbable[tabbable.length - 1];
+  if (edge && document.activeElement === edge) e.stopPropagation();
+}
+
 function MobileSheet({
   snapPoints,
   snap,
@@ -163,23 +180,6 @@ function MobileSheet({
   // A drag that starts on the handle must not also count as a tap.
   const downY = useRef<number | null>(null);
 
-  // vaul does not pass `modal={false}` on to Radix Dialog, which then hides the rest of the page
-  // (the cube and its move bar) from screen readers with aria-hidden. The sheet is never modal,
-  // so undo that whenever it happens.
-  useEffect(() => {
-    const root = document.getElementById('root');
-    if (!root) return;
-    const unhide = () => {
-      if (root.hasAttribute('aria-hidden')) {
-        root.removeAttribute('aria-hidden');
-        root.removeAttribute('data-aria-hidden');
-      }
-    };
-    unhide();
-    const mo = new MutationObserver(unhide);
-    mo.observe(root, { attributes: true, attributeFilter: ['aria-hidden'] });
-    return () => mo.disconnect();
-  }, []);
   return (
     <Drawer.Root
       open
@@ -190,50 +190,59 @@ function MobileSheet({
       activeSnapPoint={snap}
       setActiveSnapPoint={setSnap}
     >
-      <Drawer.Portal>
-        <Drawer.Content
-          aria-describedby="sheet-description"
-          onOpenAutoFocus={(e) => e.preventDefault()}
-          className="fixed inset-x-0 bottom-0 z-20 flex h-dvh flex-col rounded-t-[24px] border-t border-[var(--border)] bg-[var(--surface)] text-[var(--text)] shadow-[0_-8px_28px_-20px_rgb(0_0_0/0.5)] outline-none"
-        >
-          <Drawer.Title className="sr-only">{t('sheet.title')}</Drawer.Title>
-          <Drawer.Description id="sheet-description" className="sr-only">
-            {t('sheet.description')}
-          </Drawer.Description>
-          <button
-            type="button"
-            data-sheet-handle=""
-            aria-expanded={!collapsed}
-            aria-label={collapsed ? t('sheet.expand', { mode: title }) : t('sheet.collapse')}
-            onPointerDown={(e) => (downY.current = e.clientY)}
-            onClick={(e) => {
-              const moved = downY.current !== null && e.detail > 0 && Math.abs(e.clientY - downY.current) > 6;
-              downY.current = null;
-              if (!moved) onToggle();
-            }}
-            className="relative flex shrink-0 items-center justify-center rounded-t-[24px] outline-offset-[-3px]"
-            style={{ height: SHEET_CHROME }}
+      {/* The sheet is never modal, but vaul 1.1 does not pass `modal={false}` on to the Radix
+          Dialog it wraps, so Radix would still hide the cube, header and move bar from screen
+          readers (aria-hidden), trap focus in the sheet and block scrolling outside it. A
+          non-modal Dialog root here takes over the dialog context for the content below; vaul
+          keeps its own context for the drag and snap points. Esc and Back are handled by the app
+          (useBackLayer), and the sheet never closes, so its open-change is ignored. */}
+      <Dialog.Root open modal={false} onOpenChange={noop}>
+        <Drawer.Portal>
+          <Drawer.Content
+            aria-describedby="sheet-description"
+            onOpenAutoFocus={(e) => e.preventDefault()}
+            onKeyDownCapture={letTabLeave}
+            className="fixed inset-x-0 bottom-0 z-20 flex h-dvh flex-col rounded-t-[24px] border-t border-[var(--border)] bg-[var(--surface)] text-[var(--text)] shadow-[0_-8px_28px_-20px_rgb(0_0_0/0.5)] outline-none"
           >
-            <span aria-hidden="true" className="h-1.5 w-12 rounded-full bg-[var(--border)]" />
-            {collapsed && (
-              <span aria-hidden="true" className="absolute left-5 font-display text-[14px] font-semibold text-[var(--muted)]">
-                {title}
-              </span>
-            )}
-          </button>
-          <div
-            data-vaul-no-drag
-            className="overflow-y-auto overscroll-contain px-4 pt-1"
-            // No bottom padding here: the panel pads itself, and padding on the scroller would
-            // leave a gap under the player's sticky controls.
-            // data-sheet-body: panels can size themselves to what is visible (the player's step card).
-            data-sheet-body=""
-            style={{ height: bodyH }}
-          >
-            {children}
-          </div>
-        </Drawer.Content>
-      </Drawer.Portal>
+            <Drawer.Title className="sr-only">{t('sheet.title')}</Drawer.Title>
+            <Drawer.Description id="sheet-description" className="sr-only">
+              {t('sheet.description')}
+            </Drawer.Description>
+            <button
+              type="button"
+              data-sheet-handle=""
+              aria-expanded={!collapsed}
+              aria-label={collapsed ? t('sheet.expand', { mode: title }) : t('sheet.collapse')}
+              onPointerDown={(e) => (downY.current = e.clientY)}
+              onClick={(e) => {
+                const moved = downY.current !== null && e.detail > 0 && Math.abs(e.clientY - downY.current) > 6;
+                downY.current = null;
+                if (!moved) onToggle();
+              }}
+              className="relative flex shrink-0 items-center justify-center rounded-t-[24px] outline-offset-[-3px]"
+              style={{ height: SHEET_CHROME }}
+            >
+              <span aria-hidden="true" className="h-1.5 w-12 rounded-full bg-[var(--border)]" />
+              {collapsed && (
+                <span aria-hidden="true" className="absolute left-5 font-display text-[14px] font-semibold text-[var(--muted)]">
+                  {title}
+                </span>
+              )}
+            </button>
+            <div
+              data-vaul-no-drag
+              className="overflow-y-auto overscroll-contain px-4 pt-1"
+              // No bottom padding here: the panel pads itself, and padding on the scroller would
+              // leave a gap under the player's sticky controls.
+              // data-sheet-body: panels can size themselves to what is visible (the player's step card).
+              data-sheet-body=""
+              style={{ height: bodyH }}
+            >
+              {children}
+            </div>
+          </Drawer.Content>
+        </Drawer.Portal>
+      </Dialog.Root>
     </Drawer.Root>
   );
 }

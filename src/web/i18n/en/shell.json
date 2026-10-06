@@ -21,7 +21,7 @@
     "turn": "Turn {{move}}",
     "modifiers": "Turn the other way or twice",
     "prime": "Other way (') — next face turns anticlockwise",
-    "twice": "Twice (2) — next face turns a half turn",
+    "twice": "Twice, 2 — next face turns a half turn",
     "hint": "Tap ' or 2 first to turn a side the other way or twice.",
     "hintPrime": "Now tap a side: it turns the other way.",
     "hintTwice": "Now tap a side: it turns twice.",
