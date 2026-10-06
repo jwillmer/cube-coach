@@ -41,6 +41,8 @@
   "tools": {
     "title": "Det här kan din AI göra",
     "get_state": "Titta på din kub, med dina egna färgnamn, och se vilket steg som kommer härnäst.",
+    "set_cube": "Lägga in din riktiga kub på sidan från ett foto eller din beskrivning, i din kubs färger.",
+    "teach_solution": "Räkna ut lösningen för din kub och lägga den på Min kub så du kan spela den steg för steg; den sparas under AI-mönster.",
     "set_state": "Ställa in en position på din kub.",
     "apply_moves": "Vrida din kub.",
     "solve_beginner": "Räkna ut lösningen med nybörjarmetoden, etapp för etapp.",

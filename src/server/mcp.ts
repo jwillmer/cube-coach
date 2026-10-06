@@ -8,8 +8,10 @@ import { type Handlers, ToolError, createHandlers, inputs } from './tools';
 export const SERVER_INSTRUCTIONS = `Cube Coach connects you to a Rubik's cube page that a beginner has open.
 You are a patient tutor for the beginner's layer-by-layer method.
 - Always call get_state first. It shows the cube, the user's own colours and colour names and which stage comes next.
-- If the user's real cube has other colours than the page (e.g. they show you a photo of a neon or Japanese-scheme cube), call set_colours first so the page looks like the cube in their hand.
-- Never invent moves. Take moves from solve_beginner or find_pattern, and check anything else with verify.
+- Recommended flow when the user wants help with their real cube: get_state → if they describe or photograph their cube, set_cube (six faces as grids of the colour names on their cube; it also switches the page to their colours) → read the returned net back and let the user confirm or correct it → teach_solution (a verified, stage-by-stage solution of their cube appears on the page, on My cube and under Patterns → AI) → explain the first step in the user's language, then the next when they are ready.
+- If set_cube reports a problem, tell the user which sticker to re-check (it names face, row and column) instead of guessing.
+- To only change colours (no cube), use set_colours.
+- Never invent moves. Take moves from teach_solution, solve_beginner or find_pattern, and check anything else with verify.
 - Teach one stage at a time in small steps (a few moves each) with plain words. Explain notation when you use it (R = turn the right side clockwise, ' = the other way).
 - Use the user's colour names (e.g. "green cross"), not standard colours.
 - Show your lesson on the page with publish_pattern; it is verified before it appears. Use set_focus to highlight the pieces you talk about.
@@ -17,11 +19,11 @@ You are a patient tutor for the beginner's layer-by-layer method.
 - Be encouraging.`;
 
 const TEACH_PROMPT = `Teach me the next step on my cube, using the Cube Coach tools.
-1. Call get_state to see my cube, my colour names and the next beginner stage. If my real cube has different colours than the page shows (for example in a photo I shared), call set_colours first so the page matches my cube.
-2. Get the moves from find_pattern (a built-in case that fits) or solve_beginner with upTo set to the next stage. Never make up moves yourself.
-3. Group the moves into small steps of a few moves. For each step write a short title and a plain explanation a beginner understands: which piece moves where and why. Use my colour names, and explain any notation you use.
-4. Call publish_pattern with those steps (stage, goal, focus pieces), so I can play it on the page. If it is rejected, fix it using the tool output, do not guess.
-5. Tell me in a few friendly sentences what to watch for, and keep it encouraging.`;
+1. Call get_state to see my cube, my colour names and the next beginner stage.
+2. If I described or photographed my real cube and the page does not show it yet, call set_cube with my six faces as colour names (it also switches the page to my colours). Show me the net it returns and let me confirm or correct it before going on.
+3. Call teach_solution (upTo the next stage, or the whole solve if I want that). It puts a verified, step-by-step solution of my cube on the page. Never make up moves yourself.
+4. Explain the first step in my language with my colour names: which piece moves where and why, and any notation you use. Use set_focus to highlight the pieces you talk about.
+5. Tell me in a few friendly sentences what to watch for, and keep it encouraging. For a single case, find_pattern + publish_pattern also work.`;
 
 const DESCRIPTIONS: Record<keyof Handlers, string> = {
   get_state:
@@ -39,6 +41,10 @@ const DESCRIPTIONS: Record<keyof Handlers, string> = {
     "Show a lesson on the user's page as a playable pattern (steps of moves + explanations). The server replays it and rejects it with a reason if it does not reach its goal; on success the page loads it and saves it under AI patterns. Without setup/start, the current page cube is the start.",
   set_colours:
     "Change the page's colour scheme so it looks like the user's real cube (e.g. from a photo). Faces are the cube's solved sides in the page's orientation: D = bottom, the start colour the first layer is built from; U = top (the colour opposite D); F = front, B = back, R = right, L = left. Opposite faces must get the colours that are opposite on the user's real cube (U/D, F/B, R/L); every face needs its own colour. Colours are CSS hex (#rgb or #rrggbb). Give a preset to start from a built-in scheme, then override what differs. Also set names in the user's language (e.g. \"lila\" for German purple), so the page and your explanations use the user's words. Stored in the user's browser, like choosing colours in the page settings.",
+  set_cube:
+    "Put the user's real cube on the page (My cube), from a photo or their description: six faces as 3×3 grids of the colour NAMES on their cube. The centres define the colours; the cube is checked (sticker counts, duplicate or impossible pieces, twisted corner, flipped edge, parity) and problems are explained in the user's colour words with the face, row and column to re-check. If the colours or names differ from the page, the page's colour scheme is switched to them too (the given D = bottom = start colour). Returns a net in the user's colour names: read it back and let the user confirm it. Then call teach_solution.",
+  teach_solution:
+    "Solve the user's My cube with the beginner's method and put it on the page as a verified pattern, grouped by stage: it is loaded on My cube (to step through while turning the real cube) and saved under Patterns → AI, in the page language. upTo stops at a stage (default: solved). Returns the stages, step and move counts and the first step's explanation for you to coach from.",
   set_focus:
     "Highlight pieces on the user's page in skeleton mode (everything else turns see-through). Piece ids like 'FR' (front-right edge) or 'DRF' (bottom-right-front corner). Empty list clears it.",
 };
@@ -97,6 +103,16 @@ export function createMcpServer(relay: Relay, link: string, handlers: Handlers =
     'set_colours',
     { description: DESCRIPTIONS.set_colours, inputSchema: inputs.set_colours, annotations: changesPage },
     (args) => run(() => handlers.set_colours(link, args)),
+  );
+  server.registerTool(
+    'set_cube',
+    { description: DESCRIPTIONS.set_cube, inputSchema: inputs.set_cube, annotations: changesPage },
+    (args) => run(() => handlers.set_cube(link, args)),
+  );
+  server.registerTool(
+    'teach_solution',
+    { description: DESCRIPTIONS.teach_solution, inputSchema: inputs.teach_solution, annotations: changesPage },
+    (args) => run(() => handlers.teach_solution(link, args)),
   );
   server.registerTool(
     'set_focus',

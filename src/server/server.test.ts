@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { SOLVED, applyMoves } from '@shared/cube';
+import { type Face, SOLVED, applyMoves, goalReached } from '@shared/cube';
+import { patternStart, patternMoves, verifyPattern } from '@shared/patterns';
 import { solveBeginner } from '@shared/solver';
 import { createApp } from './app';
 import { DEFAULT_IDLE_TTL_MS, Relay, type RelayMessage, type Report, enqueue } from './relay';
@@ -87,7 +88,7 @@ describe('relay over HTTP', () => {
     expect(res.status).toBe(200);
     const json = (await res.json()) as { result: { tools: { name: string }[] } };
     expect(json.result.tools.map((t) => t.name).sort()).toEqual(
-      ['apply_moves', 'find_pattern', 'get_state', 'publish_pattern', 'set_colours', 'set_focus', 'set_state', 'solve_beginner', 'verify'].sort(),
+      ['apply_moves', 'find_pattern', 'get_state', 'publish_pattern', 'set_colours', 'set_cube', 'set_focus', 'set_state', 'solve_beginner', 'teach_solution', 'verify'].sort(),
     );
   });
 });
@@ -246,6 +247,171 @@ describe('MCP tool handlers', () => {
     const { relay, h } = connected();
     relay.report(LINK, report(applyMoves(SOLVED, 'R')));
     expect(() => h.solve_beginner(LINK, {})).toThrow(ToolError);
+  });
+});
+
+// ---------- set_cube / teach_solution ----------
+
+const STANDARD_NAMES: Record<Face, string> = { U: 'yellow', R: 'orange', F: 'green', D: 'white', L: 'red', B: 'blue' };
+const NEON_NAMES: Record<Face, string> = { U: 'purple', R: 'yellow', F: 'orange', D: 'green', L: 'blue', B: 'pink' };
+const ORDER: Face[] = ['U', 'R', 'F', 'D', 'L', 'B'];
+
+/** Six 3×3 grids of colour names for a facelet string. */
+function grids(f: string, nameOf: Record<Face, string>): Record<Face, string[][]> {
+  const out = {} as Record<Face, string[][]>;
+  ORDER.forEach((face, k) => {
+    out[face] = [0, 1, 2].map((r) => [0, 1, 2].map((c) => nameOf[f[k * 9 + r * 3 + c] as Face]));
+  });
+  return out;
+}
+const at = (g: Record<Face, string[][]>, face: Face, r: number, c: number, v: string) => {
+  const copy = structuredClone(g);
+  copy[face][r]![c] = v;
+  return copy;
+};
+const SCRAMBLE = "R U2 F' L D2 B R' U' F2 D L2 U R2 B' D'";
+
+describe('set_cube', () => {
+  it('puts a cube given in standard colour names on the page without touching the scheme', () => {
+    const { relay, got, h } = connected();
+    relay.report(LINK, report(SOLVED, { colourNames: STANDARD_NAMES, colours: { U: '#ffd23f', R: '#ff7a1a', F: '#16a35a', D: '#f4f5f7', L: '#d42d3c', B: '#1f5fd1' } }));
+    const f = applyMoves(SOLVED, SCRAMBLE);
+    const text = h.set_cube(LINK, { faces: grids(f, { ...STANDARD_NAMES, F: 'Green' }) });
+    expect(got).toEqual([{ type: 'state', facelets: f }]);
+    expect(text).toContain('confirm');
+    expect(text).toContain('ye = yellow');
+    expect(text).toContain(`Facelets (URFDLB): ${f}`);
+    expect(relay.latest(LINK)?.facelets).toBe(f);
+  });
+
+  it('switches the page to the neon colours (colours first, then the cube)', () => {
+    const { relay, got, h } = connected();
+    relay.report(LINK, report(SOLVED, { colourNames: STANDARD_NAMES }));
+    const f = applyMoves(SOLVED, SCRAMBLE);
+    const text = h.set_cube(LINK, { faces: grids(f, NEON_NAMES), colours: { orange: '#F80' } });
+    expect(got).toEqual([
+      {
+        type: 'colours',
+        colours: { U: '#a259ff', R: '#ffe14d', F: '#ff8800', D: '#39e75f', L: '#2fa8ff', B: '#ff4fb8' },
+        names: NEON_NAMES,
+        body: '#0a0a0c',
+      },
+      { type: 'state', facelets: f },
+    ]);
+    expect(text).toContain('Colour scheme updated');
+    expect(text).toContain('Start colour (first layer, bottom): green');
+    expect(text).toMatch(/pu pu|pi pi|gr gr|ye|bl/);
+    // get_state already uses the new names.
+    expect(relay.latest(LINK)?.colourNames).toEqual(NEON_NAMES);
+    expect(h.get_state(LINK)).toContain('D = green #39e75f (bottom centre)');
+  });
+
+  it('a different orientation of the same colours also updates the scheme (D = start colour)', () => {
+    const { relay, got, h } = connected();
+    relay.report(LINK, report(SOLVED, { colourNames: STANDARD_NAMES }));
+    const upsideDown = { ...STANDARD_NAMES, U: 'white', D: 'yellow', F: 'blue', B: 'green' };
+    h.set_cube(LINK, { faces: grids(applyMoves(SOLVED, 'R U'), upsideDown) });
+    expect(got[0]).toMatchObject({ type: 'colours', names: upsideDown, colours: { D: '#ffd23f', U: '#f4f5f7' } });
+    expect(got[0]).not.toHaveProperty('body');
+  });
+
+  it('explains problems in the user\'s colour words with where to look', () => {
+    const { relay, got, h } = connected();
+    relay.report(LINK, report(SOLVED, { colourNames: NEON_NAMES }));
+    const g = grids(SOLVED, NEON_NAMES);
+    const call = (faces: Record<Face, string[][]>) => () => h.set_cube(LINK, { faces });
+    // Shape and names.
+    expect(call({ ...g, F: [['orange', 'orange'], ['orange', 'orange', 'orange'], ['orange', 'orange', 'orange']] })).toThrow(/front face \(F\) must be 3 rows of 3/);
+    expect(call(at(g, 'R', 1, 1, 'orange'))).toThrow(/Two centres are both "orange"/);
+    expect(call(at(g, 'F', 0, 2, 'red'))).toThrow(/"red" on the front face \(F\) row 1, column 3 is not one of the six centre colours/);
+    // Sticker counts.
+    expect(call(at(g, 'F', 2, 2, 'green'))).toThrow(/I count green 10, orange 8\. .*re-check the green stickers \(one of them is really orange\)/);
+    // An impossible edge (two opposite colours) and a duplicate edge.
+    expect(call(at(at(g, 'U', 2, 1, 'pink'), 'B', 0, 1, 'purple'))).toThrow(/top-front edge shows pink–orange, but no edge/);
+    // Flipped edge, twisted corner, parity (two swapped edges).
+    const flipped = at(at(g, 'U', 2, 1, 'orange'), 'F', 0, 1, 'purple');
+    expect(call(flipped)).toThrow(/One edge is flipped/);
+    const twisted = at(at(at(g, 'U', 2, 2, 'orange'), 'F', 0, 2, 'yellow'), 'R', 0, 0, 'purple');
+    expect(call(twisted)).toThrow(/One corner is twisted/);
+    const swapped = grids(
+      // UF and UR edges swapped in place (colours moved together, orientation kept).
+      (() => {
+        const s = SOLVED.split('');
+        // UF = U8 (7) + F2 (19); UR = U6 (5) + R2 (10)
+        s[19] = 'R';
+        s[10] = 'F';
+        return s.join('');
+      })(),
+      NEON_NAMES,
+    );
+    expect(call(swapped)).toThrow(/Two pieces are swapped/);
+    // Mirrored corner: two stickers of one corner swapped.
+    const mirrored = at(at(g, 'F', 0, 2, 'yellow'), 'R', 0, 0, 'orange');
+    expect(call(mirrored)).toThrow(/mirror image/);
+    expect(() => h.set_cube(LINK, { faces: g, colours: { green: 'lime' } })).toThrow(/hex colour/);
+    expect(got).toHaveLength(0);
+  });
+
+  it('names a duplicated piece', () => {
+    const { relay, h } = connected();
+    relay.report(LINK, report(SOLVED, { colourNames: NEON_NAMES }));
+    // The DF slot shows the UF edge's colours (purple–orange) instead of green–orange.
+    const g = at(grids(SOLVED, NEON_NAMES), 'D', 0, 1, 'purple');
+    const g2 = at(g, 'U', 0, 1, 'green'); // keep the counts: UB now shows green–pink
+    expect(() => h.set_cube(LINK, { faces: g2 })).toThrow(
+      /purple–orange edge appears 2 times: at the top-front edge and at the bottom-front edge, and the purple–pink and green–orange edges are missing\. Re-check the top face \(U\) row 3, column 2/,
+    );
+  });
+});
+
+describe('teach_solution', () => {
+  it.skipIf(!solverReady)('pushes a verified, stage-grouped solution of My cube, loaded on My cube', () => {
+    const { relay, got, h } = connected();
+    relay.report(LINK, report(SOLVED, { colourNames: NEON_NAMES }));
+    const f = applyMoves(SOLVED, SCRAMBLE);
+    h.set_cube(LINK, { faces: grids(f, NEON_NAMES) });
+    got.length = 0;
+    const text = h.teach_solution(LINK, {});
+    expect(got).toHaveLength(1);
+    const msg = got[0]!;
+    expect(msg.type).toBe('pattern');
+    if (msg.type !== 'pattern') return;
+    expect(msg.on).toBe('mine');
+    const p = msg.pattern;
+    expect(p.source).toBe('ai');
+    expect(p.name).toBe('Your cube — beginner solution');
+    expect(p.goal).toBe('solved');
+    expect(p.stage).toBe('cross');
+    expect(p.start).toBe(f);
+    expect(verifyPattern(p)).toEqual({ ok: true });
+    expect(applyMoves(patternStart(p), patternMoves(p))).toBe(SOLVED);
+    expect(p.steps[0]!.title.startsWith('{start} cross: ')).toBe(true);
+    expect(text).toContain('loaded on My cube');
+    expect(text).toMatch(/\d+ steps, \d+ moves, \d+ stage\(s\)/);
+    expect(text).toContain('green cross');
+    expect(text).toContain('First step:');
+  });
+
+  it.skipIf(!solverReady)('stops at upTo and uses the page language', () => {
+    const { relay, got, h } = connected();
+    const f = applyMoves(SOLVED, SCRAMBLE);
+    relay.report(LINK, report(f, { lang: 'de' }));
+    h.teach_solution(LINK, { upTo: 'cross' });
+    const msg = got[0]!;
+    if (msg.type !== 'pattern') throw new Error('expected a pattern');
+    expect(msg.pattern.name).toBe('Dein Würfel — bis: Kreuz in {start}');
+    expect(msg.pattern.goal).toBe('cross');
+    expect(msg.pattern.steps[0]!.title.startsWith('Kreuz in {start}: ')).toBe(true);
+    expect(goalReached(applyMoves(f, patternMoves(msg.pattern)), 'cross')).toBe(true);
+    // The server's own texts are English again afterwards.
+    expect(h.solve_beginner(LINK, { upTo: 'cross' })).toContain('"stage": "cross"');
+  });
+
+  it('says when there is nothing to teach', () => {
+    const { relay, got, h } = connected();
+    relay.report(LINK, report(SOLVED));
+    expect(h.teach_solution(LINK, {})).toContain('Nothing to teach');
+    expect(got).toHaveLength(0);
   });
 });
 

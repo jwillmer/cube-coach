@@ -7,6 +7,8 @@ import { type RelayStatus, isValidLinkCode, useRelayStatus } from './useRelay';
 
 const TOOLS = [
   'get_state',
+  'set_cube',
+  'teach_solution',
   'solve_beginner',
   'find_pattern',
   'publish_pattern',

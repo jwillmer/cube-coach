@@ -2,6 +2,7 @@
 // Each handler returns text for the AI or throws ToolError with a message meant for the AI.
 import { z } from 'zod';
 import {
+  FACES,
   type Face,
   type Facelets,
   type Goal,
@@ -21,12 +22,21 @@ import {
   StageGoalSchema,
   PieceIdSchema,
   StageSchema,
+  type Stage,
   StepSchema,
   patternFits,
   verifyPattern,
 } from '@shared/patterns';
 import { solveBeginner } from '@shared/solver';
+import { contentLanguage, registerContentLanguage, setContentLanguage, stageContent } from '@shared/content/content';
+import de from '@shared/content/de.json';
+import sv from '@shared/content/sv.json';
+import { CubeInputError, FACE_WORD, HOLDING_TEXT, OPPOSITE, coloursFor, namedNet, parseCubeGrids } from './cubeInput';
 import type { PushResult, Relay, RelayMessage, Report } from './relay';
+
+// Teaching texts of the page languages, for patterns built here in the user's language.
+registerContentLanguage('de', de);
+registerContentLanguage('sv', sv);
 
 export class ToolError extends Error {}
 
@@ -63,6 +73,8 @@ const Moves = z.string().describe('Moves in standard notation, e.g. "R U R\' U\'
 const Facelets54 = FaceletsSchema.describe(
   'Cube as 54 letters in URFDLB order (U1..U9, R1..R9, F1..F9, D1..D9, L1..L9, B1..B9). Each letter is the face whose colour that sticker has.',
 );
+
+const Grid = z.array(z.array(z.string().max(40)).max(3)).max(3).describe('3 rows top-to-bottom, each 3 colour names left-to-right.');
 
 export const inputs = {
   get_state: {},
@@ -127,6 +139,25 @@ export const inputs = {
     startFace: FaceKey.optional().describe(
       'Make the colour on this face the start colour: the page turns the whole scheme so it ends up on the bottom (D). Default: keep D.',
     ),
+  },
+  set_cube: {
+    faces: z
+      .object({ U: Grid, R: Grid, F: Grid, D: Grid, L: Grid, B: Grid })
+      .describe(
+        `The user's real cube: per face 3 rows × 3 colour NAMES exactly as they appear on the cube (e.g. "green", "purple"), e.g. {"U": [["purple","green","purple"],["pink","purple","orange"],["purple","purple","yellow"]], "R": [...], ...}. ${HOLDING_TEXT}`,
+      ),
+    colours: z
+      .record(z.string(), Hex)
+      .optional()
+      .describe('Optional: hex colour per colour name, sampled from the photo, e.g. {"green": "#39e75f", "purple": "#a259ff"}. Without it common names (also neon, purple, pink, lime, cyan …) get a sensible default.'),
+    body: Hex.optional().describe('Optional: colour of the cube body, e.g. "#111" for a black cube. A neon cube gets a black body by default.'),
+    holding: z.string().max(500).optional().describe('Optional free text on how the user holds the cube (ignored; for your own notes).'),
+  },
+  teach_solution: {
+    upTo: StageGoalSchema.optional().describe(
+      'Stop when this goal is reached (default "solved"). One of daisy, cross, first-layer, two-layers, ll-cross, ll-edges, ll-corners-position, solved.',
+    ),
+    from: z.literal('page').optional().describe('Which cube to solve: "page" = the user\'s My cube (default, the only option).'),
   },
   set_focus: {
     pieces: z
@@ -231,15 +262,67 @@ function normHex(h: string): string {
   return v.length === 4 ? `#${v[1]}${v[1]}${v[2]}${v[2]}${v[3]}${v[3]}` : v;
 }
 
-const FACE_WORD: Record<Face, string> = {
-  U: 'top',
-  D: 'bottom',
-  F: 'front',
-  B: 'back',
-  L: 'left',
-  R: 'right',
+/** Run `fn` with the teaching texts in `lang` (de/sv; anything else English), then switch back. */
+function inLanguage<T>(lang: string, fn: () => T): T {
+  const prev = contentLanguage();
+  setContentLanguage(lang);
+  try {
+    return fn();
+  } finally {
+    setContentLanguage(prev);
+  }
+}
+
+interface TeachWords {
+  full: string;
+  upTo: (what: string) => string;
+  description: (moves: number, stages: number) => string;
+  daisy: string;
+  firstLayer: string;
+  twoLayers: string;
+}
+
+/** Pattern name/description of teach_solution per page language. */
+const TEACH_WORDS: Record<string, TeachWords> = {
+  en: {
+    full: 'Your cube — beginner solution',
+    upTo: (w) => `Your cube — up to: ${w}`,
+    description: (m, n) => `The beginner's-method solution of your own cube: ${m} moves in ${n} stage(s). Step through it and turn your cube along.`,
+    daisy: 'daisy',
+    firstLayer: 'first layer',
+    twoLayers: 'second layer',
+  },
+  de: {
+    full: 'Dein Würfel — Anfängerlösung',
+    upTo: (w) => `Dein Würfel — bis: ${w}`,
+    description: (m, n) => `Die Anfängerlösung für deinen eigenen Würfel: ${m} Züge in ${n} Etappe(n). Geh sie Schritt für Schritt durch und dreh deinen Würfel mit.`,
+    daisy: 'Gänseblümchen',
+    firstLayer: 'erste Ebene',
+    twoLayers: 'zweite Ebene',
+  },
+  sv: {
+    full: 'Din kub — nybörjarlösning',
+    upTo: (w) => `Din kub — fram till: ${w}`,
+    description: (m, n) => `Nybörjarlösningen för din egen kub: ${m} drag i ${n} steg. Gå igenom den steg för steg och vrid din kub samtidigt.`,
+    daisy: 'prästkragen',
+    firstLayer: 'första lagret',
+    twoLayers: 'andra lagret',
+  },
 };
-const OPPOSITE: Record<Face, Face> = { U: 'D', D: 'U', F: 'B', B: 'F', L: 'R', R: 'L' };
+
+/** Short name of a goal for a pattern title (stage titles keep their {start}/{last}). */
+function goalLabel(goal: GoalName, titles: Map<Stage, string>, w: TeachWords): string {
+  switch (goal) {
+    case 'daisy':
+      return w.daisy;
+    case 'first-layer':
+      return w.firstLayer;
+    case 'two-layers':
+      return w.twoLayers;
+    default:
+      return titles.get(goal as Stage) ?? goal;
+  }
+}
 
 function describeGoal(g: Goal): string {
   if (typeof g === 'string') return GOAL_TEXT[g];
@@ -450,6 +533,115 @@ export function createHandlers(relay: Relay, opts: { pageUrl?: string } = {}) {
       ].filter(Boolean);
       if (res.queued) return `${QUEUED_TEXT} Colour scheme: ${parts.join('; ')}.`;
       return `Colour scheme sent to ${res.pages} open page(s): ${parts.join('; ')}. The page saves it in its colour settings; call get_state to see the result.`;
+    },
+
+    set_cube(link: string, args: Args<'set_cube'>): string {
+      const { report: r } = current(link);
+      let parsed;
+      try {
+        parsed = parseCubeGrids(args.faces);
+      } catch (e) {
+        if (e instanceof CubeInputError) throw new ToolError(`${e.message} Nothing was changed on the page; ask the user to check, then call set_cube again.`);
+        throw e;
+      }
+      const { facelets: f, names } = parsed;
+      for (const [name, hex] of Object.entries(args.colours ?? {})) {
+        if (!HEX_RE.test(hex)) throw new ToolError(`The colour for "${name}" must be a hex colour like "#39e75f", not "${hex}".`);
+      }
+      if (args.body !== undefined && !HEX_RE.test(args.body)) throw new ToolError(`body must be a hex colour like "#111", not "${args.body}".`);
+      const given = Object.fromEntries(Object.entries(args.colours ?? {}).map(([k, v]) => [k, normHex(v)]));
+
+      // Same names on the same faces (and no new hex) = the page's scheme already fits.
+      const pageNames = r.colourNames as Partial<Record<Face, string>>;
+      const same = (a?: string, b?: string) => (a ?? '').trim().toLowerCase() === (b ?? '').trim().toLowerCase();
+      const namesFit = r.startFace === 'D' && FACES.every((face) => same(pageNames[face], names[face]));
+      const { colours, neon, guessed } = coloursFor(names, { given, page: { names: pageNames, colours: r.colours } });
+      const hexFits = FACES.every((face) => {
+        const g = Object.entries(given).find(([k]) => same(k, names[face]))?.[1];
+        return !g || same(r.colours?.[face] && normHex(r.colours[face]), g);
+      });
+      const body = args.body ? normHex(args.body) : neon && !namesFit ? '#0a0a0c' : undefined;
+      const schemeChanges = !namesFit || !hexFits || (body !== undefined && !same(body, r.body));
+
+      const lines: string[] = [];
+      if (schemeChanges) {
+        const msg: Extract<RelayMessage, { type: 'colours' }> = { type: 'colours', colours, names: { ...names } };
+        if (body) msg.body = body;
+        relay.push(link, msg);
+        relay.patchLatest(link, { colourNames: { ...names }, colours, ...(body ? { body } : {}), preset: 'custom', startFace: 'D' });
+        lines.push(
+          `Colour scheme updated to match the real cube: ${FACES.map((face) => `${face} (${FACE_WORD[face]}) ${names[face]} ${colours[face]}`).join(', ')}${body ? `; body ${body}` : ''}. Start colour (first layer, bottom): ${names.D}; last layer: ${names.U}.`,
+        );
+        if (guessed.length) lines.push(`No colour known for ${guessed.map((g) => `"${g}"`).join(', ')}: used a placeholder. Call set_colours with the right hex if it looks wrong.`);
+      }
+      const res = relay.push(link, { type: 'state', facelets: f });
+      const { reached, next } = progress(f);
+      return [
+        res.queued ? QUEUED_TEXT : `My cube on ${res.pages} open page(s) now shows the user's cube.`,
+        ...lines,
+        '',
+        'Read this back to the user and ask them to confirm it matches their cube (each face as they look at it):',
+        namedNet(f, names),
+        '',
+        `Facelets (URFDLB): ${f}`,
+        `Done so far: ${reached ? describeGoal(reached) : 'nothing yet'}. Next beginner stage: ${next ? `${next} — ${describeGoal(next)}` : 'none, the cube is solved'}.`,
+        'Once the user confirms, call teach_solution to put a step-by-step solution on the page.',
+      ].join('\n');
+    },
+
+    teach_solution(link: string, args: Args<'teach_solution'>): string {
+      const { report: r, note } = current(link);
+      const f = r.facelets;
+      requireValid(f);
+      const upTo: Goal = args.upTo ?? 'solved';
+      if (goalReached(f, upTo)) {
+        return withNote(note, `Nothing to teach: My cube already reached ${describeGoal(upTo)}. Use set_cube if the page does not show the user's cube yet.`);
+      }
+      requirePage(relay, link, opts.pageUrl);
+      const lang = r.lang.slice(0, 2).toLowerCase();
+      const { stages, titles } = inLanguage(lang, () => {
+        try {
+          const st = solveBeginner(f, { upTo });
+          return { stages: st, titles: new Map(st.map((s) => [s.stage, stageContent(s.stage).title])) };
+        } catch (e) {
+          throw new ToolError(`The beginner solver could not solve this cube: ${(e as Error).message}`);
+        }
+      });
+      const words = TEACH_WORDS[lang] ?? TEACH_WORDS.en!;
+      const steps = stages.flatMap((s) => s.steps.map((st) => ({ ...st, title: `${titles.get(s.stage)}: ${st.title}` })));
+      const moveCount = steps.reduce((n, st) => n + movesOf(st.moves).length, 0);
+      const first = stages[0]!;
+      const pattern: Pattern = {
+        id: `ai/${Date.now()}`,
+        source: 'ai',
+        stage: first.stage,
+        name: typeof upTo === 'string' && upTo !== 'solved' ? words.upTo(goalLabel(upTo, titles, words)) : words.full,
+        description: words.description(moveCount, stages.length),
+        start: f,
+        goal: upTo,
+        focus: [...new Set(first.steps.flatMap((st) => st.focus ?? []))],
+        steps,
+        createdAt: new Date().toISOString(),
+      };
+      const v = verifyPattern(pattern);
+      if (!v.ok) throw new ToolError(`The solution did not verify (${v.message}). Nothing was sent; please report this.`);
+      const res = relay.push(link, { type: 'pattern', pattern, on: 'mine' });
+
+      const fill = (s: string) =>
+        s.replaceAll('{start}', r.colourNames[r.startFace] ?? 'start colour').replaceAll('{last}', r.colourNames[OPPOSITE[r.startFace]] ?? 'last-layer colour');
+      const s0 = steps[0]!;
+      return withNote(note, [
+        res.queued
+          ? `Pattern "${pattern.name}" verified. ${QUEUED_TEXT}`
+          : `Pattern "${pattern.name}" verified and sent to ${res.pages} open page(s): it is loaded on My cube (play it step by step) and saved under Patterns → AI.`,
+        `${steps.length} steps, ${moveCount} moves, ${stages.length} stage(s):`,
+        ...stages.map((s, i) => `  ${i + 1}. ${fill(titles.get(s.stage)!)} — ${s.steps.length} step(s), ${s.steps.reduce((n, st) => n + movesOf(st.moves).length, 0)} moves`),
+        '',
+        `First step: "${fill(s0.title)}" — moves ${s0.moves}`,
+        `Explanation: ${fill(s0.explain)}`,
+        '',
+        `Coach the user through the first step in their language (${r.lang}); the page shows each step's moves and text. Never invent moves.`,
+      ].join('\n'));
     },
 
     set_focus(link: string, args: Args<'set_focus'>): string {

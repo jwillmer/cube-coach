@@ -1,6 +1,7 @@
 // Typed access to the teaching texts. English (en.json) is built in and is the fallback for every
 // single text; other languages (de.json, sv.json, …) are registered by the web app with
-// registerContentLanguage() and chosen with setContentLanguage(). The server stays English.
+// registerContentLanguage() and chosen with setContentLanguage(). The server stays English, except
+// teach_solution, which builds its pattern in the page language and switches back.
 // Texts may contain {start} / {last} (colour names, resolved by the UI). Solver texts may also
 // contain other {placeholders}, which `solverText` fills in.
 import type { Stage } from '../patterns/schema';

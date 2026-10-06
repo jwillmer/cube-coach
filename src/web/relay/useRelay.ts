@@ -228,6 +228,13 @@ export function handleMessage(msg: unknown, cube: CubeLike, patterns: PatternsLi
         return;
       }
       patterns.save(parsed.data);
+      // A solution of the user's own cube (teach_solution): play it on My cube — if My cube is
+      // still the position it starts from; otherwise show it on the example cube like any other.
+      if ((m as { on?: unknown }).on === 'mine' && parsed.data.start === cube.mine) {
+        cube.setMode('mycube');
+        cube.loadPattern(parsed.data, { on: 'mine' });
+        return;
+      }
       // Show what the AI sent: Patterns mode, on the example cube.
       cube.setMode('patterns');
       cube.setTarget('example');

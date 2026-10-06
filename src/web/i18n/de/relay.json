@@ -41,6 +41,8 @@
   "tools": {
     "title": "Was deine KI kann",
     "get_state": "Deinen Würfel ansehen, mit deinen eigenen Farbnamen, und sehen, welcher Schritt als Nächstes kommt.",
+    "set_cube": "Deinen echten Würfel nach einem Foto oder deiner Beschreibung auf die Seite bringen, in den Farben deines Würfels.",
+    "teach_solution": "Die Lösung deines Würfels berechnen und in „Mein Würfel“ Schritt für Schritt abspielbar machen; sie wird unter KI-Muster gespeichert.",
     "set_state": "Eine Stellung auf deinem Würfel einstellen.",
     "apply_moves": "Deinen Würfel drehen.",
     "solve_beginner": "Die Lösung mit der Anfängermethode berechnen, Stufe für Stufe.",

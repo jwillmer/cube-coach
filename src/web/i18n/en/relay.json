@@ -41,6 +41,8 @@
   "tools": {
     "title": "What your AI can do",
     "get_state": "Look at your cube, with your own colour names, and see which step comes next.",
+    "set_cube": "Put your real cube on the page from a photo or your description, in your cube's colours.",
+    "teach_solution": "Work out the solution of your cube and put it on My cube to play step by step; it is saved under AI patterns.",
     "set_state": "Set up a position on your cube.",
     "apply_moves": "Turn your cube.",
     "solve_beginner": "Work out the beginner's-method solution, stage by stage.",

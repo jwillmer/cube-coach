@@ -31,7 +31,8 @@ export type Report = z.infer<typeof ReportSchema>;
 
 export type RelayMessage =
   | { type: 'state'; facelets: string }
-  | { type: 'pattern'; pattern: Pattern }
+  /** on 'mine': load it on the user's own cube (My cube mode) instead of the example cube. */
+  | { type: 'pattern'; pattern: Pattern; on?: 'mine' }
   | { type: 'focus'; pieces: z.infer<typeof PieceIdSchema>[] }
   | {
       type: 'colours';
@@ -208,6 +209,17 @@ export class Relay {
       if (!best || c.changedAt >= best.changedAt) best = c;
     }
     return best?.report ?? null;
+  }
+
+  /**
+   * Remember a change the server just pushed (e.g. a new colour scheme) in the link's latest
+   * report right away, so read tools see it before the page reports again.
+   */
+  patchLatest(code: string, patch: Partial<Report>): void {
+    const link = this.live(code);
+    const base = this.latest(code);
+    if (!link || !base) return;
+    link.clients.set(SERVER_CLIENT, { report: { ...base, ...patch, clientId: SERVER_CLIENT }, changedAt: this.now() });
   }
 
   /**
