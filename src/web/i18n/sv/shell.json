@@ -12,7 +12,9 @@
   },
   "sheet": {
     "title": "Kontroller",
-    "description": "Dra handtaget uppåt för mer plats, nedåt för att se mer av kuben."
+    "description": "Dra handtaget uppåt för mer plats, nedåt för att se mer av kuben.",
+    "expand": "Visa panelen {{mode}}",
+    "collapse": "Dra ner panelen till handtaget"
   },
   "moveBar": {
     "label": "Vrid ett lager",
@@ -180,7 +182,8 @@
       "lock": "Lås: varje drag vrider ett lager",
       "skeleton": "Genomskinlig: tona ner de andra bitarna",
       "presets": "Kuberna: titta från höger, vänster eller underifrån",
-      "dismiss": "Uppfattat, dölj tipset"
+      "dismiss": "Uppfattat, dölj tipset",
+      "focus": "Fokus: dölj allt utom kuben"
     }
   },
   "help": {
@@ -207,7 +210,8 @@
       "look": "Dra bredvid kuben för att vrida vyn och se dig omkring.",
       "lock": "Låset gör att varje drag vrider ett lager, så vyn står still.",
       "skeleton": "Genomskinlig tonar ner allt utom bitarna som spelar roll.",
-      "presets": "Kubknapparna visar kuben från höger, vänster eller underifrån."
+      "presets": "Kubknapparna visar kuben från höger, vänster eller underifrån.",
+      "focus": "Fokusvyn döljer panelen och visar bara kuben och dragraden – bra när du löser med kuben i handen. Lämna den med samma knapp, Esc eller Tillbaka."
     },
     "stuck": {
       "title": "Fastnat med kuben?",
@@ -272,7 +276,10 @@
   "install": {
     "why": "Lägg till Cube Coach på hemskärmen: den öppnas som en app, i helskärm, och fungerar offline.",
     "button": "Installera app",
-    "ios": "Tips: tryck på Dela och sedan ”Lägg till på hemskärmen” så öppnas Cube Coach som en app, i helskärm."
+    "ios": "Tips: tryck på Dela och sedan ”Lägg till på hemskärmen” så öppnas Cube Coach som en app, i helskärm.",
+    "tip": "Installera Cube Coach för helskärm",
+    "tipDismiss": "Dölj tipset",
+    "menu": "Tips: öppna webbläsarens meny och välj ”Installera” eller ”Lägg till på startskärmen” så öppnas Cube Coach som en app i helskärm."
   },
   "paint": {
     "title": "Kopiera din riktiga kub",
@@ -334,5 +341,10 @@
     "useThis": "Använd den här kuben",
     "used": "Klart. Min kub ser nu ut som din riktiga kub.",
     "countOff": "{{colour}}: {{count}} rutor (en kub har 9)"
+  },
+  "focus": {
+    "enter": "Fokusvy: bara kuben och dragraden",
+    "exit": "Avsluta fokus",
+    "tip": "Fokusvy: bara kuben och dragraden – för att lösa med kuben i handen"
   }
 }

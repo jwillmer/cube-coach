@@ -1,8 +1,11 @@
 // Under the cube: a compact beginner move bar. Six face buttons in the user's colours, an
 // "other way" (') and a "twice" (2) modifier you tap before a face, undo / redo, and — in My cube
 // only — the middle-layer and whole-cube turns behind "More". Fits phones without scrolling.
-// With a mouse, hovering (or keyboard focus) shows each button's key shortcut.
-import { type ReactNode, useEffect, useState } from 'react';
+// With a mouse, hovering (or keyboard focus) shows each button's key shortcut. The line that
+// explains ' and 2 shows only until they have been used once, so the bar stays small after.
+import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { z } from 'zod';
+import { loadStored, saveStored } from '../storage';
 import { useTranslation } from 'react-i18next';
 import type { Face } from '@shared/cube';
 import { useCube } from '../state/cube';
@@ -15,6 +18,22 @@ import { IconButton, RedoIcon, UndoIcon } from './ui';
 const FACES: readonly Face[] = ['U', 'D', 'L', 'R', 'F', 'B'];
 const EXTRA = ['M', 'E', 'S', 'x', 'y', 'z'] as const;
 type Modifier = MoveModifier;
+const MOD_HINT_KEY = 'hint.moveBarModifiers.v1';
+
+/** Has the user turned with ' or 2 once? Then the explaining line is gone for good. */
+function useModifierLearned(mod: Modifier): boolean {
+  const [learned, setLearned] = useState(() => loadStored(MOD_HINT_KEY, z.boolean(), false));
+  const armed = useRef(false);
+  useEffect(() => {
+    if (mod) armed.current = true;
+    else if (armed.current && !learned) {
+      // Disarmed after being armed (a turn was made, or tapped off): learned.
+      setLearned(true);
+      saveStored(MOD_HINT_KEY, true);
+    }
+  }, [mod, learned]);
+  return learned;
+}
 
 /** The key-shortcut tooltip: only on devices with a real pointer that can hover, or on focus. */
 function KeyTip({ children }: { children: ReactNode }) {
@@ -41,6 +60,7 @@ export default function MoveButtons() {
   const { setHighlightMove } = cube;
   const { modifier: mod, setModifier: setMod } = useMoveBar();
   const [more, setMore] = useState(false);
+  const learned = useModifierLearned(mod);
   // Middle layers and whole-cube turns are for My cube only, never for beginner practice.
   const extrasAllowed = cube.mode === 'mycube';
   const showExtra = extrasAllowed && more;
@@ -125,14 +145,16 @@ export default function MoveButtons() {
           {modKey("'", t('moveBar.prime'), bindings["'"] ? tk('moves.shift') : t('moveBar.keyPrime'))}
           {modKey('2', t('moveBar.twice'), bindings['2'] ? tk('tip.twiceNone') : t('moveBar.keyTwice'))}
         </div>
-        <p
-          aria-live="polite"
-          className={`min-w-0 flex-1 text-[11.5px] leading-[1.25] text-[var(--muted)] @2xl:order-3 ${
-            extrasAllowed ? 'hidden @[22rem]:block' : ''
-          }`}
-        >
-          <span className="line-clamp-3">{hint}</span>
-        </p>
+        {!learned && (
+          <p
+            aria-live="polite"
+            className={`min-w-0 flex-1 text-[11.5px] leading-[1.25] text-[var(--muted)] @2xl:order-3 ${
+              extrasAllowed ? 'hidden @[22rem]:block' : ''
+            }`}
+          >
+            <span className="line-clamp-3">{hint}</span>
+          </p>
+        )}
         {extrasAllowed && (
           <button
             type="button"

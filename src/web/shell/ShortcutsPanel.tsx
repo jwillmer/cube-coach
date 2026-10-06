@@ -258,6 +258,7 @@ export default function ShortcutsPanel() {
             view('nextView', t('view.nextView')),
             view('prevView', t('view.prevView')),
             view('resetView', t('view.resetView')),
+            view('focus', t('view.focus')),
             view('nextMode', t('view.nextMode', { modes: MODES.map((m) => ts(`modes.${m}`)).join(' → ') })),
             view('prevMode', t('view.prevMode')),
             [<Chord keys={['?']} />, t('view.help')],

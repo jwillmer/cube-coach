@@ -119,7 +119,7 @@ export const EDITABLE_MOVES: readonly string[] = EDITABLE_FAMILIES.flatMap((f) =
 
 // --- view and mode shortcuts (Alt + physical key; macOS turns Alt+letter into symbols) -----
 // Not Alt+digits: Chrome and Firefox on Linux/Windows keep those for switching browser tabs.
-export type ViewAction = 'lock' | 'skeleton' | 'nextView' | 'prevView' | 'resetView' | 'nextMode' | 'prevMode';
+export type ViewAction = 'lock' | 'skeleton' | 'nextView' | 'prevView' | 'resetView' | 'nextMode' | 'prevMode' | 'focus';
 
 /** Alt shortcuts by KeyboardEvent.code, never clashing with a move key (moves ignore Alt). */
 export function viewAction(e: Pick<KeyboardEvent, 'code' | 'altKey' | 'shiftKey' | 'ctrlKey' | 'metaKey'>): ViewAction | null {
@@ -136,6 +136,8 @@ export function viewAction(e: Pick<KeyboardEvent, 'code' | 'altKey' | 'shiftKey'
       return 'resetView';
     case 'KeyM':
       return e.shiftKey ? 'prevMode' : 'nextMode';
+    case 'KeyF':
+      return e.shiftKey ? null : 'focus';
     default:
       return null;
   }
@@ -150,4 +152,5 @@ export const VIEW_KEYS: Record<ViewAction, string[]> = {
   resetView: ['Alt', '0'],
   nextMode: ['Alt', 'M'],
   prevMode: ['Alt', 'Shift', 'M'],
+  focus: ['Alt', 'F'],
 };

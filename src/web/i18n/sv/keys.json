@@ -36,7 +36,8 @@
     "prevMode": "Föregående läge",
     "help": "Öppna den här listan",
     "close": "Stäng panelen överst",
-    "blocked": "Vissa webbläsare behåller en tangentkombination för sig själva. Om en inte gör något här fungerar knapparna på skärmen ändå."
+    "blocked": "Vissa webbläsare behåller en tangentkombination för sig själva. Om en inte gör något här fungerar knapparna på skärmen ändå.",
+    "focus": "Fokusvy på eller av"
   },
   "player": {
     "title": "Uppspelning och historik",

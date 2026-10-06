@@ -1,5 +1,6 @@
 // Page shell: providers, the mode switch, layout (bottom sheet on phones, side panel on wide
 // screens), the cube stage with its view toolbar and move bar, settings and keyboard shortcuts.
+// The focus view drops the panel and shrinks the header, for solving with a real cube in hand.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Drawer } from 'vaul';
@@ -7,9 +8,12 @@ import CubeView from './cube3d/CubeView';
 import LearnPanel from './panels/LearnPanel';
 import PatternsPanel from './panels/PatternsPanel';
 import { useRelay } from './relay/useRelay';
+import { z } from 'zod';
+import { loadStored, saveStored } from './storage';
 import { useBackLayer } from './shell/backNav';
 import ErrorBoundary from './shell/ErrorBoundary';
-import Header from './shell/Header';
+import { FocusViewProvider, useFocusView } from './shell/focusView';
+import Header, { FocusBar } from './shell/Header';
 import { useKeyboardShortcuts, useMediaQuery, useViewportHeight } from './shell/hooks';
 import MoveButtons from './shell/MoveButtons';
 import { MoveBarProvider, useMoveBar } from './shell/moveBar';
@@ -27,11 +31,11 @@ import type { Mode } from './state/types';
 /** Wide screens and phones on their side: cube left, panel right. */
 const WIDE_QUERY = '(min-width: 900px), (orientation: landscape) and (min-width: 560px)';
 
-/** Bottom-sheet snap points: panel heading only / middle / almost full. The middle point is half
+/** Bottom-sheet snap points: just the handle / middle / almost full. The middle point is half
  *  the screen, or nearly three quarters with a step player open (so its whole current step fits above the player
  *  controls; the cube shrinks a little for it) — but never so high that the cube gets less than
  *  MIN_STAGE px between the header and the move bar. */
-const SNAP_LOW = '112px';
+const SHEET_CHROME = 32; // the handle bar, px — all that shows of a collapsed sheet
 const SNAP_HIGH = 0.92;
 const MID_FRACTION = 0.5;
 const MID_FRACTION_PLAYER = 0.72;
@@ -39,7 +43,22 @@ const MIN_STAGE = 200; // px of cube between header and move bar at the middle s
 const MIN_STAGE_PLAYER = 150; // …while watching a player, where the step text matters more
 const HEADER_H = 60;
 type SnapLevel = 0 | 1 | 2;
-const SHEET_CHROME = 24; // drag handle, px
+/** Per mode: was the sheet left collapsed to its handle? */
+const COLLAPSED_KEY = 'sheet.collapsed.v1';
+const collapsedSchema = z.record(z.string(), z.boolean());
+
+/** env(safe-area-inset-bottom) in px (an installed iPhone app has its home bar there). */
+function useSafeBottom(): number {
+  const [px, setPx] = useState(0);
+  useLayoutEffect(() => {
+    const probe = document.createElement('div');
+    probe.style.cssText = 'position:fixed;visibility:hidden;padding-bottom:env(safe-area-inset-bottom)';
+    document.body.appendChild(probe);
+    setPx(parseFloat(getComputedStyle(probe).paddingBottom) || 0);
+    probe.remove();
+  }, []);
+  return px;
+}
 
 function snapPx(snap: string | number | null, vh: number): number {
   if (typeof snap === 'string') return parseFloat(snap);
@@ -122,17 +141,27 @@ function MobileSheet({
   snap,
   setSnap,
   vh,
+  collapsed,
+  onToggle,
+  title,
   children,
 }: {
   snapPoints: (string | number)[];
   snap: string | number | null;
   setSnap: (s: string | number | null) => void;
   vh: number;
+  collapsed: boolean;
+  /** A tap on the handle: collapse to it, or back to the height it had. */
+  onToggle: () => void;
+  /** The mode's name, shown on the handle while collapsed. */
+  title: string;
   children: ReactNode;
 }) {
   const { t } = useTranslation('shell');
   const visible = snapPx(snap, vh);
   const bodyH = Math.max(0, visible - SHEET_CHROME);
+  // A drag that starts on the handle must not also count as a tap.
+  const downY = useRef<number | null>(null);
 
   // vaul does not pass `modal={false}` on to Radix Dialog, which then hides the rest of the page
   // (the cube and its move bar) from screen readers with aria-hidden. The sheet is never modal,
@@ -171,9 +200,27 @@ function MobileSheet({
           <Drawer.Description id="sheet-description" className="sr-only">
             {t('sheet.description')}
           </Drawer.Description>
-          <div className="flex h-6 shrink-0 items-center justify-center">
-            <Drawer.Handle className="!h-1.5 !w-12 !bg-[var(--border)]" />
-          </div>
+          <button
+            type="button"
+            data-sheet-handle=""
+            aria-expanded={!collapsed}
+            aria-label={collapsed ? t('sheet.expand', { mode: title }) : t('sheet.collapse')}
+            onPointerDown={(e) => (downY.current = e.clientY)}
+            onClick={(e) => {
+              const moved = downY.current !== null && e.detail > 0 && Math.abs(e.clientY - downY.current) > 6;
+              downY.current = null;
+              if (!moved) onToggle();
+            }}
+            className="relative flex shrink-0 items-center justify-center rounded-t-[24px] outline-offset-[-3px]"
+            style={{ height: SHEET_CHROME }}
+          >
+            <span aria-hidden="true" className="h-1.5 w-12 rounded-full bg-[var(--border)]" />
+            {collapsed && (
+              <span aria-hidden="true" className="absolute left-5 font-display text-[14px] font-semibold text-[var(--muted)]">
+                {title}
+              </span>
+            )}
+          </button>
           <div
             data-vaul-no-drag
             className="overflow-y-auto overscroll-contain px-4 pt-1"
@@ -194,8 +241,11 @@ function MobileSheet({
 function Shell() {
   useRelay();
   useKeyboardShortcuts();
+  const { t } = useTranslation('shell');
   const cube = useCube();
   const { mode, setMode } = cube;
+  const { focus, setFocus } = useFocusView();
+  const safeBottom = useSafeBottom();
   const wide = useMediaQuery(WIDE_QUERY);
   const vh = useViewportHeight();
   const moveBar = useMoveBar();
@@ -204,33 +254,62 @@ function Shell() {
   const midPx = Math.round(
     Math.max(vh * 0.3, Math.min(vh * (roomyPlayer ? MID_FRACTION_PLAYER : MID_FRACTION), vh - HEADER_H - barH - (roomyPlayer ? MIN_STAGE_PLAYER : MIN_STAGE))),
   );
-  const snapPoints = useMemo<(string | number)[]>(() => [SNAP_LOW, `${midPx}px`, SNAP_HIGH], [midPx]);
+  const lowPx = SHEET_CHROME + Math.round(safeBottom);
+  const snapPoints = useMemo<(string | number)[]>(() => [`${lowPx}px`, `${midPx}px`, SNAP_HIGH], [lowPx, midPx]);
+  // Collapsed or not is remembered per mode (the user's choice: a drag or a tap on the handle).
+  const collapsedByMode = useRef<Record<string, boolean>>(loadStored(COLLAPSED_KEY, collapsedSchema, {}));
+  const rememberCollapsed = useCallback((m: Mode, on: boolean) => {
+    if ((collapsedByMode.current[m] ?? false) === on) return;
+    collapsedByMode.current = { ...collapsedByMode.current, [m]: on };
+    saveStored(COLLAPSED_KEY, collapsedByMode.current);
+  }, []);
   // Kept as a level, so the middle point can move (player open or not) without losing the place.
-  const [level, setLevel] = useState<SnapLevel>(1);
+  const [level, setLevel] = useState<SnapLevel>(() => (collapsedByMode.current[mode] ? 0 : 1));
+  // The height a tap on the collapsed handle goes back to.
+  const lastOpen = useRef<1 | 2>(1);
+  if (level !== 0) lastOpen.current = level;
   const snap = snapPoints[level]!;
   const setSnap = useCallback(
     (s: string | number | null) => {
       const i = s === null ? 1 : snapPoints.indexOf(s);
-      if (i >= 0) setLevel(i as SnapLevel);
+      if (i < 0) return;
+      setLevel(i as SnapLevel);
+      rememberCollapsed(mode, i === 0);
     },
-    [snapPoints],
+    [snapPoints, mode, rememberCollapsed],
   );
+  const toggleSheet = useCallback(() => {
+    const next: SnapLevel = level === 0 ? lastOpen.current : 0;
+    setLevel(next);
+    rememberCollapsed(mode, next === 0);
+  }, [level, mode, rememberCollapsed]);
   const [settings, setSettings] = useState<SettingsSection | null>(null);
   const lastSection = useRef<SettingsSection>('colours');
 
-  const openSettings = useCallback((s?: SettingsSection) => {
-    if (s) lastSection.current = s;
-    setSettings(lastSection.current);
-  }, []);
+  const openSettings = useCallback(
+    (s?: SettingsSection) => {
+      if (s) lastSection.current = s;
+      setSettings(lastSection.current);
+      setFocus(false);
+    },
+    [setFocus],
+  );
   const closeSettings = useCallback(() => setSettings(null), []);
 
   // Back button: settings closes first, then any mode returns to Learn.
   useBackLayer(mode !== 'mycube', () => setMode('mycube')); // My cube is home
   useBackLayer(settings !== null, closeSettings);
+  useBackLayer(focus, () => setFocus(false));
 
-  // A new mode shows its panel: lift the sheet if it was pulled down to the handle.
+  // A new mode opens the sheet as the user last left it in that mode.
+  const firstMode = useRef(true);
   useEffect(() => {
-    setLevel((l) => (l === 0 ? 1 : l));
+    if (firstMode.current) {
+      firstMode.current = false;
+      return;
+    }
+    const collapsed = collapsedByMode.current[mode] ?? false;
+    setLevel((l) => (collapsed ? 0 : l === 0 ? 1 : l));
   }, [mode]);
   // Opening a player lifts a pulled-down sheet too, so its current step is readable.
   useEffect(() => {
@@ -247,13 +326,18 @@ function Shell() {
       else if ((SETTINGS_SECTIONS as readonly string[]).includes(target)) openSettings(target as SettingsSection);
       else if (target === 'more') openSettings();
       else return;
+      setFocus(false);
       setLevel((l) => (l === 0 ? 1 : l));
     };
     window.addEventListener('cube:show-tab', on);
     return () => window.removeEventListener('cube:show-tab', on);
-  }, [setMode, openSettings]);
+  }, [setMode, openSettings, setFocus]);
 
-  const header = <Header onLegend={() => openSettings('legend')} onSettings={() => openSettings()} />;
+  const header = focus ? (
+    <FocusBar onExit={() => setFocus(false)} />
+  ) : (
+    <Header onLegend={() => openSettings('legend')} onSettings={() => openSettings()} />
+  );
   const sheet = settings && (
     <SettingsSheet
       section={settings}
@@ -274,12 +358,25 @@ function Shell() {
           <section className="flex min-w-0 flex-1 flex-col pb-[env(safe-area-inset-bottom)]">
             <StageColumn />
           </section>
-          <aside className="flex w-[min(440px,48vw)] shrink-0 xl:w-[clamp(500px,40vw,760px)] xl:px-3 xl:[zoom:1.08] 2xl:px-5 2xl:[zoom:1.18] flex-col border-l border-[var(--border)] bg-[var(--surface)]">
-            <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-5">
-              <ModePanel mode={mode} />
-            </div>
-          </aside>
+          {!focus && (
+            <aside className="flex w-[min(440px,48vw)] shrink-0 xl:w-[clamp(500px,40vw,760px)] xl:px-3 xl:[zoom:1.08] 2xl:px-5 2xl:[zoom:1.18] flex-col border-l border-[var(--border)] bg-[var(--surface)]">
+              <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-5">
+                <ModePanel mode={mode} />
+              </div>
+            </aside>
+          )}
         </div>
+        {sheet}
+      </div>
+    );
+  }
+
+  // Portrait phone in the focus view: header bar, cube and move bar — nothing else.
+  if (focus) {
+    return (
+      <div className="flex h-dvh flex-col pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]">
+        {header}
+        <StageColumn onBarHeight={setBarH} />
         {sheet}
       </div>
     );
@@ -295,7 +392,15 @@ function Shell() {
         {header}
         <StageColumn onBarHeight={setBarH} />
       </div>
-      <MobileSheet snapPoints={snapPoints} snap={snap} setSnap={setSnap} vh={vh}>
+      <MobileSheet
+        snapPoints={snapPoints}
+        snap={snap}
+        setSnap={setSnap}
+        vh={vh}
+        collapsed={level === 0}
+        onToggle={toggleSheet}
+        title={t(`modes.${mode}`)}
+      >
         <ModePanel mode={mode} />
       </MobileSheet>
       {sheet}
@@ -311,7 +416,9 @@ export default function App() {
           <CubeProvider>
             <ScoreProvider>
               <MoveBarProvider>
-                <Shell />
+                <FocusViewProvider>
+                  <Shell />
+                </FocusViewProvider>
               </MoveBarProvider>
             </ScoreProvider>
           </CubeProvider>

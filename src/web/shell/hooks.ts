@@ -4,6 +4,7 @@ import type { ViewPreset } from '../cube3d/types';
 import { MODES, useCube } from '../state/cube';
 import { useKeymap } from '../state/settings';
 import { keyToken, resolveMove, viewAction } from './keymap';
+import { useFocusView } from './focusView';
 import { useMoveBar } from './moveBar';
 
 export function useMediaQuery(query: string): boolean {
@@ -56,13 +57,14 @@ export function openShortcuts(): void {
  * Shift = the other way; ' or 2 first arms "other way" / "twice" for the next letter, like the
  * move bar's toggles). Ctrl+Z / Ctrl+Shift+Z undo and redo, Space play/pause, ←/→ one move,
  * Alt+←/→ one step. Turning and undo/redo only work while the move bar is shown (My cube, or
- * Learn's "Try it yourself"). View and mode keys (Alt+K/T/V/0/M, see keymap.ts) and "?" work
+ * Learn's "Try it yourself"). View and mode keys (Alt+K/T/V/0/M/F, see keymap.ts) and "?" work
  * everywhere except while typing.
  */
 export function useKeyboardShortcuts(): void {
   const cube = useCube();
   const { bindings } = useKeymap();
   const { visible: turnsOn, modifier, setModifier } = useMoveBar();
+  const { focus, setFocus } = useFocusView();
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || isTyping(e.target)) return;
@@ -91,6 +93,9 @@ export function useKeyboardShortcuts(): void {
           case 'resetView':
             cube.resetView();
             break;
+          case 'focus':
+            setFocus(!focus);
+            break;
           default: {
             // Round the header's modes: My cube → Learn → Patterns → My cube.
             const n = MODES.length;
@@ -98,6 +103,12 @@ export function useKeyboardShortcuts(): void {
             cube.setMode(MODES[(i + (action === 'nextMode' ? 1 : n - 1)) % n]!);
           }
         }
+        return;
+      }
+      // Esc leaves the focus view (panels on top handle their own Esc first).
+      if (e.key === 'Escape' && focus) {
+        e.preventDefault();
+        setFocus(false);
         return;
       }
       if (e.key === '?' && !ctrl && !e.altKey) {
@@ -164,5 +175,5 @@ export function useKeyboardShortcuts(): void {
       window.removeEventListener('keydown', onDown);
       window.removeEventListener('keyup', onUp);
     };
-  }, [cube, bindings, turnsOn, modifier, setModifier]);
+  }, [cube, bindings, turnsOn, modifier, setModifier, focus, setFocus]);
 }

@@ -2,18 +2,23 @@
 // skeleton toggle on the left, the three preset views on the right. Each button names what it
 // does: a tooltip on hover (mouse), and on touch screens a one-time hint the first time the
 // toolbar shows.
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 import type { ViewPreset } from '../cube3d/types';
 import { useCube } from '../state/cube';
 import { loadStored, saveStored } from '../storage';
 import { webglAvailable } from '../cube3d/NoWebGL';
+import { useFocusView } from './focusView';
+import { isStandalone } from './InstallHint';
 import { VIEW_KEYS, type ViewAction } from './keymap';
-import { CloseIcon, LockIcon, PresetIcon, SkeletonIcon, UnlockIcon } from './ui';
+import { CloseIcon, ExitFocusIcon, FocusIcon, LockIcon, PresetIcon, SkeletonIcon, UnlockIcon } from './ui';
 
 const PRESETS: readonly ViewPreset[] = ['front-right', 'front-left', 'below'];
 const HINT_KEY = 'hint.stageToolbar.v1';
+const INSTALL_TIP_KEY = 'hint.installTip.v1';
+/** The install tip waits for a roomy stage (sheet pulled down, focus view), so it never hides the cube. */
+const INSTALL_TIP_MIN_STAGE = 380;
 
 /** Two small pills in the top corners: stacked on phones (beside the cube), in a row on wider screens. */
 const PILL =
@@ -83,10 +88,68 @@ function useFirstHint(): [boolean, () => void] {
   return [show, dismiss];
 }
 
+/** On a phone in the browser (not installed): once, a small tip that the app can run full screen. */
+function useInstallTip(): [boolean, () => void] {
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    const phone = window.matchMedia('(pointer: coarse) and (max-width: 600px), (pointer: coarse) and (max-height: 600px)').matches;
+    if (phone && !isStandalone() && !loadStored(INSTALL_TIP_KEY, z.boolean(), false)) setShow(true);
+  }, []);
+  const dismiss = () => {
+    setShow(false);
+    saveStored(INSTALL_TIP_KEY, true);
+  };
+  return [show, dismiss];
+}
+
+function InstallTip({ onDone }: { onDone: () => void }) {
+  const { t } = useTranslation('shell');
+  const probe = useRef<HTMLDivElement>(null);
+  const [roomy, setRoomy] = useState(false);
+  useEffect(() => {
+    const el = probe.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setRoomy(el.offsetHeight >= INSTALL_TIP_MIN_STAGE));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const open = () => {
+    onDone();
+    // The how-to lives in Settings (general section, at the end).
+    window.dispatchEvent(new CustomEvent('cube:show-tab', { detail: 'colours' }));
+    window.setTimeout(() => document.getElementById('install-hint')?.scrollIntoView({ block: 'center' }), 350);
+  };
+  const sizer = <div ref={probe} aria-hidden="true" className="pointer-events-none absolute inset-0" />;
+  if (!roomy) return sizer;
+  return (
+    <>
+      {sizer}
+      <div
+        role="note"
+        className="absolute bottom-2 left-1/2 z-10 flex max-w-[calc(100%-16px)] -translate-x-1/2 items-center rounded-full border border-[var(--border)] bg-[color-mix(in_srgb,var(--surface)_90%,transparent)] pl-1 text-[13px] shadow-[var(--shadow)] backdrop-blur-sm"
+      >
+        <button type="button" onClick={open} className="flex h-11 min-w-0 items-center rounded-full px-3 font-semibold text-[var(--accent)]">
+          <span className="truncate">{t('install.tip')}</span>
+        </button>
+        <button
+          type="button"
+          aria-label={t('install.tipDismiss')}
+          onClick={onDone}
+          className="inline-flex size-11 shrink-0 items-center justify-center rounded-full text-[var(--muted)] hover:text-[var(--text)]"
+        >
+          <CloseIcon className="size-4" />
+        </button>
+      </div>
+    </>
+  );
+}
+
 export default function StageToolbar() {
   const { t } = useTranslation('shell');
   const cube = useCube();
+  const { focus, setFocus } = useFocusView();
   const [hint, dismissHint] = useFirstHint();
+  const [installTip, dismissInstallTip] = useInstallTip();
   const tap = (fn: () => void) => () => {
     if (hint) dismissHint();
     fn();
@@ -116,6 +179,16 @@ export default function StageToolbar() {
           onClick={tap(() => cube.setSkeleton(!cube.skeleton))}
         >
           <SkeletonIcon className="size-5" />
+        </ToolButton>
+        <ToolButton
+          label={focus ? t('focus.exit') : t('focus.enter')}
+          tip={focus ? t('focus.exit') : t('focus.tip')}
+          side="left"
+          pressed={focus}
+          keys={['focus']}
+          onClick={tap(() => setFocus(!focus))}
+        >
+          {focus ? <ExitFocusIcon className="size-5" /> : <FocusIcon className="size-5" />}
         </ToolButton>
       </div>
       <div role="toolbar" aria-label={t('view.presetsLabel')} className={`${PILL} right-2`}>
@@ -151,6 +224,10 @@ export default function StageToolbar() {
               <PresetIcon preset="front-right" className="size-4 shrink-0 text-[var(--accent)]" />
               {t('view.hint.presets')}
             </li>
+            <li className="flex items-center gap-2">
+              <FocusIcon className="size-4 shrink-0 text-[var(--accent)]" />
+              {t('view.hint.focus')}
+            </li>
           </ul>
           <button
             type="button"
@@ -162,6 +239,7 @@ export default function StageToolbar() {
           </button>
         </div>
       )}
+      {!hint && installTip && <InstallTip onDone={dismissInstallTip} />}
     </>
   );
 }

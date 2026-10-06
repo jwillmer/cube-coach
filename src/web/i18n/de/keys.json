@@ -36,7 +36,8 @@
     "prevMode": "Voriger Modus",
     "help": "Diese Liste öffnen",
     "close": "Oberstes Fenster schließen",
-    "blocked": "Manche Browser behalten eine Tastenkombination für sich. Wenn eine hier nichts tut, funktionieren die Schaltflächen auf dem Bildschirm trotzdem."
+    "blocked": "Manche Browser behalten eine Tastenkombination für sich. Wenn eine hier nichts tut, funktionieren die Schaltflächen auf dem Bildschirm trotzdem.",
+    "focus": "Fokusansicht an oder aus"
   },
   "player": {
     "title": "Abspielen und Verlauf",

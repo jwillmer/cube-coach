@@ -54,6 +54,7 @@ describe('keymap', () => {
     expect(viewAction(alt('KeyV', true))).toBe('prevView');
     expect(viewAction(alt('KeyM'))).toBe('nextMode');
     expect(viewAction(alt('KeyM', true))).toBe('prevMode');
+    expect(viewAction(alt('KeyF'))).toBe('focus');
     expect(viewAction(alt('Digit1'))).toBeNull();
     expect(viewAction({ ...alt('KeyK'), altKey: false })).toBeNull();
     expect(viewAction({ ...alt('KeyK'), ctrlKey: true })).toBeNull();

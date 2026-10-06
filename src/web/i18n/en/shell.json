@@ -12,7 +12,9 @@
   },
   "sheet": {
     "title": "Controls",
-    "description": "Drag the handle up for more room, down to see more of the cube."
+    "description": "Drag the handle up for more room, down to see more of the cube.",
+    "expand": "Show the {{mode}} panel",
+    "collapse": "Pull the panel down to its handle"
   },
   "moveBar": {
     "label": "Turn a layer",
@@ -180,7 +182,8 @@
       "lock": "Lock: every drag turns a layer",
       "skeleton": "See-through: fade the other pieces",
       "presets": "Cubes: look from right, left or below",
-      "dismiss": "Got it, hide this tip"
+      "dismiss": "Got it, hide this tip",
+      "focus": "Focus: hide everything but the cube"
     }
   },
   "help": {
@@ -207,7 +210,8 @@
       "look": "Drag beside the cube to turn the view and look around.",
       "lock": "The lock makes every drag turn a layer, so the view stays put.",
       "skeleton": "See-through fades all but the pieces that matter.",
-      "presets": "The cube buttons show the cube from the right, left or below."
+      "presets": "The cube buttons show the cube from the right, left or below.",
+      "focus": "Focus view hides the panel and keeps just the cube and the move bar — handy while you solve with your cube in hand. Leave it with the same button, Esc or Back."
     },
     "stuck": {
       "title": "Stuck on your cube?",
@@ -272,7 +276,10 @@
   "install": {
     "why": "Add Cube Coach to your home screen: it opens like an app, full screen, and works offline.",
     "button": "Install app",
-    "ios": "Tip: tap Share, then “Add to Home Screen” to open Cube Coach like an app, full screen."
+    "ios": "Tip: tap Share, then “Add to Home Screen” to open Cube Coach like an app, full screen.",
+    "tip": "Install Cube Coach for full screen",
+    "tipDismiss": "Hide this tip",
+    "menu": "Tip: open your browser's menu and choose “Install” or “Add to Home screen” to open Cube Coach like an app, full screen."
   },
   "paint": {
     "title": "Copy your real cube",
@@ -334,5 +341,10 @@
     "useThis": "Use this cube",
     "used": "Done. My cube now matches your real cube.",
     "countOff": "{{colour}}: {{count}} stickers (a cube has 9)"
+  },
+  "focus": {
+    "enter": "Focus view: only the cube and the move bar",
+    "exit": "Exit focus",
+    "tip": "Focus view: only the cube and the move bar — for solving with your cube in hand"
   }
 }

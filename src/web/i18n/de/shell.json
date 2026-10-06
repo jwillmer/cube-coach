@@ -12,7 +12,9 @@
   },
   "sheet": {
     "title": "Steuerung",
-    "description": "Zieh den Griff nach oben für mehr Platz, nach unten, um mehr vom Würfel zu sehen."
+    "description": "Zieh den Griff nach oben für mehr Platz, nach unten, um mehr vom Würfel zu sehen.",
+    "expand": "Bereich „{{mode}}“ zeigen",
+    "collapse": "Bereich bis auf den Griff einklappen"
   },
   "moveBar": {
     "label": "Eine Ebene drehen",
@@ -180,7 +182,8 @@
       "lock": "Sperren: Jedes Ziehen dreht eine Ebene",
       "skeleton": "Durchsichtig: die anderen Steine ausblenden",
       "presets": "Würfel: von rechts, links oder unten ansehen",
-      "dismiss": "Verstanden, Tipp ausblenden"
+      "dismiss": "Verstanden, Tipp ausblenden",
+      "focus": "Fokus: alles außer dem Würfel ausblenden"
     }
   },
   "help": {
@@ -207,7 +210,8 @@
       "look": "Zieh neben dem Würfel, um die Ansicht zu drehen und dich umzusehen.",
       "lock": "Mit dem Schloss dreht jedes Ziehen eine Ebene, die Ansicht bleibt dann stehen.",
       "skeleton": "Durchsichtig blendet alles außer den wichtigen Steinen aus.",
-      "presets": "Die Würfel-Knöpfe zeigen den Würfel von rechts, links oder unten."
+      "presets": "Die Würfel-Knöpfe zeigen den Würfel von rechts, links oder unten.",
+      "focus": "Die Fokusansicht blendet den Bereich unten aus und zeigt nur Würfel und Zugleiste – praktisch, wenn du mit dem Würfel in der Hand löst. Beenden mit derselben Taste, Esc oder Zurück."
     },
     "stuck": {
       "title": "Kommst du nicht weiter?",
@@ -272,7 +276,10 @@
   "install": {
     "why": "Leg Cube Coach auf deinen Startbildschirm: Es öffnet sich wie eine App, im Vollbild, und funktioniert auch offline.",
     "button": "App installieren",
-    "ios": "Tipp: Tippe auf Teilen, dann auf „Zum Home-Bildschirm“, um Cube Coach wie eine App im Vollbild zu öffnen."
+    "ios": "Tipp: Tippe auf Teilen, dann auf „Zum Home-Bildschirm“, um Cube Coach wie eine App im Vollbild zu öffnen.",
+    "tip": "Cube Coach installieren für Vollbild",
+    "tipDismiss": "Tipp ausblenden",
+    "menu": "Tipp: Öffne das Menü deines Browsers und wähle „Installieren“ oder „Zum Startbildschirm hinzufügen“, dann öffnet sich Cube Coach wie eine App im Vollbild."
   },
   "paint": {
     "title": "Echten Würfel nachbauen",
@@ -334,5 +341,10 @@
     "useThis": "Diesen Würfel nehmen",
     "used": "Fertig. Mein Würfel sieht jetzt aus wie dein echter Würfel.",
     "countOff": "{{colour}}: {{count}} Sticker (ein Würfel hat 9)"
+  },
+  "focus": {
+    "enter": "Fokusansicht: nur der Würfel und die Zugleiste",
+    "exit": "Fokus beenden",
+    "tip": "Fokusansicht: nur der Würfel und die Zugleiste – zum Lösen mit dem Würfel in der Hand"
   }
 }

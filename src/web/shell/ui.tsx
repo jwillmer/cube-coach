@@ -142,6 +142,9 @@ export const MyCubeIcon = icon(
 );
 export const ChevronIcon = icon(<path d="m6 9 6 6 6-6" />);
 export const BackIcon = icon(<path d="m15 18-6-6 6-6" />);
+/** Focus view: corners pointing out (enter) / in (leave). */
+export const FocusIcon = icon(<path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4" />);
+export const ExitFocusIcon = icon(<path d="M9 4v4a1 1 0 0 1-1 1H4M20 9h-4a1 1 0 0 1-1-1V4M15 20v-4a1 1 0 0 1 1-1h4M4 15h4a1 1 0 0 1 1 1v4" />);
 
 /** Tiny cube seen from one of the view presets: the shaded faces are the ones you see. */
 export function PresetIcon({ preset, className = 'size-6' }: { preset: 'front-right' | 'front-left' | 'below'; className?: string }) {

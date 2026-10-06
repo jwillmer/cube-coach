@@ -11,7 +11,7 @@ import { useSettings } from '../state/settings';
 import { useBackLayer } from './backNav';
 import { openShortcuts, useMediaQuery } from './hooks';
 import LanguageSwitcher from './LanguageSwitcher';
-import { Button, CloseIcon, IconButton, LearnIcon, LockIcon, MyCubeIcon, PatternsIcon, PresetIcon, SkeletonIcon } from './ui';
+import { Button, CloseIcon, FocusIcon, IconButton, LearnIcon, LockIcon, MyCubeIcon, PatternsIcon, PresetIcon, SkeletonIcon } from './ui';
 
 const WIDE_QUERY = '(min-width: 900px), (orientation: landscape) and (min-width: 560px)';
 
@@ -117,6 +117,7 @@ export default function Help({ onClose, onLegend }: { onClose: () => void; onLeg
               <Row icon={<LockIcon className="size-[18px]" />}>{t('help.turning.lock')}</Row>
               <Row icon={<SkeletonIcon className="size-[18px]" />}>{t('help.turning.skeleton')}</Row>
               <Row icon={<PresetIcon preset="front-right" className="size-[18px]" />}>{t('help.turning.presets')}</Row>
+              <Row icon={<FocusIcon className="size-[18px]" />}>{t('help.turning.focus')}</Row>
             </ul>
           </Section>
 

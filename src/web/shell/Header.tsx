@@ -5,7 +5,7 @@ import type { Mode } from '../state/types';
 import { MODES, useCube } from '../state/cube';
 import { useSettings } from '../state/settings';
 import Help from './Help';
-import { GearIcon, HelpIcon, IconButton, LearnIcon, MyCubeIcon, PatternsIcon } from './ui';
+import { ExitFocusIcon, GearIcon, HelpIcon, IconButton, LearnIcon, MyCubeIcon, PatternsIcon } from './ui';
 
 /** A tiny cube face in the user's own colours: the brand follows the cube in your hand. */
 export function Logo() {
@@ -92,6 +92,30 @@ export default function Header({ onLegend, onSettings }: { onLegend: () => void;
         </IconButton>
       </div>
       {help && <Help onClose={closeHelp} onLegend={onLegend} />}
+    </header>
+  );
+}
+
+/** The focus view's thin top bar: the logo and a way back out. */
+export function FocusBar({ onExit }: { onExit: () => void }) {
+  const { t } = useTranslation('shell');
+  return (
+    <header className="flex h-11 shrink-0 items-center gap-2 px-2 sm:px-3">
+      <div className="flex min-w-0 flex-1 items-center gap-2 pl-1">
+        <span className="scale-75">
+          <Logo />
+        </span>
+        <h1 className="truncate font-display text-[15px] font-semibold tracking-tight text-[var(--muted)]">{t('appName')}</h1>
+      </div>
+      <button
+        type="button"
+        onClick={onExit}
+        aria-keyshortcuts="Alt+F Escape"
+        className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-xl px-3 text-[14px] font-semibold text-[var(--accent)] hover:bg-[var(--surface-2)]"
+      >
+        <ExitFocusIcon className="size-[18px]" />
+        {t('focus.exit')}
+      </button>
     </header>
   );
 }

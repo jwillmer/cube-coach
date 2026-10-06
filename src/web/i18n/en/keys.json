@@ -36,7 +36,8 @@
     "prevMode": "Previous mode",
     "help": "Open this list",
     "close": "Close the panel on top",
-    "blocked": "Some browsers keep a key combination for themselves. If one does nothing here, the buttons on screen still work."
+    "blocked": "Some browsers keep a key combination for themselves. If one does nothing here, the buttons on screen still work.",
+    "focus": "Focus view on or off"
   },
   "player": {
     "title": "Player and history",

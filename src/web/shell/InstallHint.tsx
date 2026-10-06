@@ -1,6 +1,6 @@
 // "Install app" hint in Settings: a button where the browser offers installation (Android and
-// desktop Chrome/Edge fire `beforeinstallprompt`), a one-line how-to on iPhone/iPad Safari, and
-// nothing once the app already runs from the home screen.
+// desktop Chrome/Edge fire `beforeinstallprompt`), a one-line how-to on iPhone/iPad Safari and
+// other phone browsers, and nothing once the app already runs from the home screen.
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Hint } from './ui';
@@ -26,7 +26,7 @@ if (typeof window !== 'undefined') {
   });
 }
 
-function isStandalone() {
+export function isStandalone(): boolean {
   return (
     window.matchMedia?.('(display-mode: standalone)').matches ||
     window.matchMedia?.('(display-mode: fullscreen)').matches ||
@@ -53,7 +53,7 @@ export default function InstallHint() {
   if (deferred) {
     const prompt = deferred;
     return (
-      <div className="flex flex-col gap-2">
+      <div id="install-hint" className="flex flex-col gap-2">
         <Hint>{t('install.why')}</Hint>
         <Button
           className="self-start"
@@ -69,6 +69,8 @@ export default function InstallHint() {
       </div>
     );
   }
-  if (isIos()) return <Hint>{t('install.ios')}</Hint>;
+  if (isIos()) return <div id="install-hint"><Hint>{t('install.ios')}</Hint></div>;
+  // Other phone browsers (e.g. Firefox on Android) install from their own menu.
+  if (window.matchMedia?.('(pointer: coarse)').matches) return <div id="install-hint"><Hint>{t('install.menu')}</Hint></div>;
   return null;
 }
