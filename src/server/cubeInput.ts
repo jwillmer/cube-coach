@@ -109,7 +109,7 @@ export function parseCubeGrids(faces: Partial<Record<string, unknown>>): ParsedC
 }
 
 /** A plain explanation of why `f` is not a real cube, in the user's colour names; null if it is. */
-export function describeProblem(f: Facelets, names: Record<Face, string>): string | null {
+export function describeProblem(f: Facelets, names: Record<Face, string>, loc: (i: number) => string = where): string | null {
   const v = validate(f);
   if (v.ok) return null;
   const n = (letter: string) => names[letter as Face];
@@ -118,7 +118,7 @@ export function describeProblem(f: Facelets, names: Record<Face, string>): strin
   const pieceName = (letters: string) =>
     ([...EDGES, ...CORNERS] as string[]).find((id) => sortKey(id) === sortKey(letters)) ?? letters;
   const named = (letters: string) => pieceName(letters).split('').map(n).join('–');
-  const stickers = (slot: PieceId) => pieceStickers(slot).map(where).join(' and ');
+  const stickers = (slot: PieceId) => pieceStickers(slot).map(loc).join(' and ');
 
   switch (v.code) {
     case 'colour-count': {

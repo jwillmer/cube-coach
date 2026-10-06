@@ -88,7 +88,7 @@ describe('relay over HTTP', () => {
     expect(res.status).toBe(200);
     const json = (await res.json()) as { result: { tools: { name: string }[] } };
     expect(json.result.tools.map((t) => t.name).sort()).toEqual(
-      ['apply_moves', 'find_pattern', 'get_state', 'publish_pattern', 'set_colours', 'set_cube', 'set_focus', 'set_state', 'solve_beginner', 'teach_solution', 'verify'].sort(),
+      ['apply_moves', 'find_pattern', 'get_state', 'publish_pattern', 'set_colours', 'set_cube', 'set_cube_from_photo', 'set_focus', 'set_state', 'solve_beginner', 'teach_solution', 'verify'].sort(),
     );
   });
 });
@@ -525,5 +525,29 @@ describe('static page serving', () => {
     }
     expect((await app.request('/manifest.webmanifest')).headers.get('content-type')).toContain('application/manifest+json');
     expect((await app.request('/assets/index-abc123.js')).headers.get('cache-control')).toContain('immutable');
+  });
+});
+
+describe('set_cube_from_photo', () => {
+  it('puts the photographed cube on My cube and switches to its colours', () => {
+    const { relay, got, h } = connected();
+    relay.report(LINK, report(SOLVED, { colourNames: NEON_NAMES })); // page start colour: green
+    const f = applyMoves(SOLVED, SCRAMBLE);
+    const faces = ORDER.map((_, k) => [0, 1, 2].map((r) => [0, 1, 2].map((c) => NEON_NAMES[f[k * 9 + r * 3 + c] as Face])));
+    const text = h.set_cube_from_photo(LINK, { faces: [faces[2]!, faces[5]!, faces[0]!, faces[3]!, faces[1]!, faces[4]!], front: 'orange' });
+    expect(got.at(-1)).toEqual({ type: 'state', facelets: f });
+    expect(text).toContain('Start colour (bottom) chosen: green');
+  });
+
+  it('every MCP answer ends with the paired page link', async () => {
+    const { app, relay } = createApp();
+    relay.report(LINK, report());
+    const res = await app.request(`https://cube.example/mcp?link=${LINK}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', host: 'cube.example', 'x-forwarded-proto': 'https' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'get_state', arguments: {} } }),
+    });
+    const json = (await res.json()) as { result: { content: { text: string }[] } };
+    expect(json.result.content[0]!.text).toContain(`https://cube.example/#link=${LINK}`);
   });
 });
