@@ -18,6 +18,7 @@ import Header, { FocusBar } from './shell/Header';
 import { useKeyboardShortcuts, useMediaQuery, useViewportHeight } from './shell/hooks';
 import MoveButtons from './shell/MoveButtons';
 import { MoveBarProvider, useMoveBar } from './shell/moveBar';
+import MiniPlayer from './shell/MiniPlayer';
 import MyCubePanel from './shell/MyCubePanel';
 import ScoreLine from './shell/ScoreLine';
 import SettingsSheet, { SETTINGS_SECTIONS, type SettingsSection } from './shell/SettingsSheet';
@@ -91,8 +92,12 @@ function CubeStage() {
   );
 }
 
-function StageColumn({ onBarHeight }: { onBarHeight?: (h: number) => void }) {
+function StageColumn({ onBarHeight, miniPlayer = false }: { onBarHeight?: (h: number) => void; miniPlayer?: boolean }) {
   const moveBar = useMoveBar();
+  const { player } = useCube();
+  // The full player is out of sight: keep its controls here, under the cube.
+  const mini = miniPlayer && player.pattern !== null;
+  const bar = moveBar.visible || mini;
   // Report the move bar's height, so the phone layout can keep the cube big enough above it.
   const barRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -106,14 +111,19 @@ function StageColumn({ onBarHeight }: { onBarHeight?: (h: number) => void }) {
     ro.observe(el);
     onBarHeight(el.offsetHeight);
     return () => ro.disconnect();
-  }, [moveBar.visible, onBarHeight]);
+  }, [bar, onBarHeight]);
   return (
     <>
       <CubeStage />
-      {moveBar.visible && (
+      {bar && (
         <div ref={barRef} className="shrink-0">
-          <ScoreLine />
-          <MoveButtons />
+          {mini && <MiniPlayer />}
+          {moveBar.visible && (
+            <>
+              <ScoreLine />
+              <MoveButtons />
+            </>
+          )}
         </div>
       )}
     </>
@@ -365,7 +375,7 @@ function Shell() {
         <div className="pt-[env(safe-area-inset-top)]">{header}</div>
         <div className="flex min-h-0 flex-1">
           <section className="flex min-w-0 flex-1 flex-col pb-[env(safe-area-inset-bottom)]">
-            <StageColumn />
+            <StageColumn miniPlayer={focus} />
           </section>
           {!focus && (
             <aside className="flex w-[min(440px,48vw)] shrink-0 xl:w-[clamp(500px,40vw,760px)] xl:px-3 xl:[zoom:1.08] 2xl:px-5 2xl:[zoom:1.18] flex-col border-l border-[var(--border)] bg-[var(--surface)]">
@@ -385,7 +395,7 @@ function Shell() {
     return (
       <div className="flex h-dvh flex-col pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]">
         {header}
-        <StageColumn onBarHeight={setBarH} />
+        <StageColumn onBarHeight={setBarH} miniPlayer />
         {sheet}
       </div>
     );
@@ -399,7 +409,7 @@ function Shell() {
     <div className="flex h-dvh flex-col pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]">
       <div className="flex flex-col pt-[env(safe-area-inset-top)]" style={{ height: cubeArea }}>
         {header}
-        <StageColumn onBarHeight={setBarH} />
+        <StageColumn onBarHeight={setBarH} miniPlayer={level === 0 && moveBar.playerOpen} />
       </div>
       <MobileSheet
         snapPoints={snapPoints}
