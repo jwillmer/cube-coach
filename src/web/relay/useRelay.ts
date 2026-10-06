@@ -1,7 +1,7 @@
 // Page side of the relay (docs/adr/0002): keeps an SSE connection to /relay/<link>/events,
 // reports the cube to the server and applies what the AI sends. Call useRelay() once inside the
 // providers (App); other components read the status with useRelayStatus().
-import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { isFaceletString, isPieceId, validate, type PieceId } from '@shared/cube';
 import { PatternSchema, verifyPattern } from '@shared/patterns';
@@ -42,6 +42,9 @@ const clientId = (() => {
 /** Failed attempts (never connected) before the UI says the relay is unavailable. */
 const UNAVAILABLE_AFTER = 3;
 const MAX_BACKOFF_MS = 30_000;
+/** Wait this long after (re)connecting before reporting, so queued messages are applied first. */
+const REPORT_AFTER_CONNECT_MS = 400;
+const MAX_INBOX = 50;
 
 export function useRelay(): { status: RelayStatus } {
   const settingsApi = useSettings();
@@ -79,6 +82,17 @@ export function useRelay(): { status: RelayStatus } {
 
   const connectedRef = useRef(false);
 
+  // Incoming messages are applied one per render, so each sees the state the previous one made
+  // (a burst arrives right after reconnecting: what the AI sent while the page was hidden).
+  const inboxRef = useRef<unknown[]>([]);
+  const [inboxTick, setInboxTick] = useState(0);
+  useEffect(() => {
+    const msg = inboxRef.current.shift();
+    if (msg === undefined) return;
+    handleMessage(msg, cubeRef.current, patternsRef.current, settingsRef.current);
+    if (inboxRef.current.length) setInboxTick((t) => t + 1);
+  }, [inboxTick]);
+
   // Connection with reconnect + backoff.
   useEffect(() => {
     if (!isValidLinkCode(link)) {
@@ -106,18 +120,25 @@ export function useRelay(): { status: RelayStatus } {
       } catch {
         return;
       }
-      handleMessage(msg, cubeRef.current, patternsRef.current, settingsRef.current);
+      if (inboxRef.current.length >= MAX_INBOX) inboxRef.current.shift();
+      inboxRef.current.push(msg);
+      setInboxTick((t) => t + 1);
     };
 
+    let reportTimer: ReturnType<typeof setTimeout> | undefined;
     const connect = () => {
       if (stopped) return;
+      clearTimeout(timer);
       if (failures === 0) setStatus('connecting');
       es = new EventSource(`/relay/${link}/events`);
       es.onopen = () => {
         failures = 0;
         connectedRef.current = true;
         setStatus('connected');
-        send(); // the server may have restarted: tell it our cube again
+        // The server may have restarted, or the page was in the background: tell it our cube
+        // again, once what was queued for us has been applied.
+        clearTimeout(reportTimer);
+        reportTimer = setTimeout(send, REPORT_AFTER_CONNECT_MS);
       };
       es.onmessage = onMessage;
       es.onerror = () => {
@@ -132,8 +153,33 @@ export function useRelay(): { status: RelayStatus } {
     };
     connect();
 
+    // A phone drops the connection of a background tab, sometimes without the page noticing.
+    // When the page comes back, open a fresh connection at once instead of waiting for the
+    // backoff or a stream that silently died.
+    const reconnectNow = () => {
+      if (stopped || document.visibilityState === 'hidden') return;
+      es?.close();
+      es = null;
+      connectedRef.current = false;
+      failures = 0;
+      connect();
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') reconnectNow();
+    };
+    const onPageShow = (ev: PageTransitionEvent) => {
+      if (ev.persisted) reconnectNow(); // restored from the back/forward cache
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pageshow', onPageShow);
+    window.addEventListener('online', reconnectNow);
+
     return () => {
       stopped = true;
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pageshow', onPageShow);
+      window.removeEventListener('online', reconnectNow);
+      clearTimeout(reportTimer);
       clearTimeout(timer);
       es?.close();
       connectedRef.current = false;

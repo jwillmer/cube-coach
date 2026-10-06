@@ -43,9 +43,10 @@ export function createApp(opts: AppOptions = {}) {
             cleanup();
           }
         };
+        const send = (msg: RelayMessage) => write(`data: ${JSON.stringify(msg)}\n\n`);
         let unsubscribe: () => void;
         try {
-          unsubscribe = relay.subscribe(link, (msg: RelayMessage) => write(`data: ${JSON.stringify(msg)}\n\n`));
+          unsubscribe = relay.subscribe(link, send);
         } catch (e) {
           if (!(e instanceof RelayFullError)) throw e;
           write(`event: full\ndata: {}\n\n`);
@@ -67,6 +68,8 @@ export function createApp(opts: AppOptions = {}) {
         };
         c.req.raw.signal?.addEventListener('abort', cleanup);
         write('retry: 3000\n: connected\n\n');
+        // What the AI sent while the page was in the background, in order.
+        for (const msg of relay.takeQueued(link)) send(msg);
       },
       cancel() {
         cleanup();

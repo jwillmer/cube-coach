@@ -27,6 +27,9 @@ backups, no migrations.
   only "Connect your AI" is unavailable.
 - A server restart loses nothing; pages reconnect and report again.
 - Clearing browser data deletes the user's patterns — the UI says so and offers export.
-- MCP only works while a page with that link code is open ("no page connected" otherwise).
+- MCP works while a page with that link code is open, or was within the last 30 minutes (a phone
+  drops a background tab's connection while the user talks to the AI in another app): the AI
+  reads the last reported cube, and what it sends is queued in memory (bounded) until the page
+  reconnects. After that, "no page connected".
 - Anyone who knows a link code can push to those pages; acceptable because codes are long and
   random and nothing is stored to read.

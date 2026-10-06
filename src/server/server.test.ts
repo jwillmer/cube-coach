@@ -1,9 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SOLVED, applyMoves } from '@shared/cube';
 import { solveBeginner } from '@shared/solver';
 import { createApp } from './app';
-import { Relay, type RelayMessage, type Report } from './relay';
-import { ToolError, asciiNet, createHandlers, progress } from './tools';
+import { DEFAULT_IDLE_TTL_MS, Relay, type RelayMessage, type Report, enqueue } from './relay';
+import { QUEUED_TEXT, ToolError, asciiNet, createHandlers, progress } from './tools';
 
 const LINK = 'test-link-1';
 const names = { U: 'yellow', R: 'red', F: 'blue', D: 'white', L: 'orange', B: 'green' };
@@ -246,6 +246,95 @@ describe('MCP tool handlers', () => {
     const { relay, h } = connected();
     relay.report(LINK, report(applyMoves(SOLVED, 'R')));
     expect(() => h.solve_beginner(LINK, {})).toThrow(ToolError);
+  });
+});
+
+describe('page in the background (connection dropped)', () => {
+  afterEach(() => vi.useRealTimers());
+
+  const BG = /\(The page is in the background right now; this is the cube as it was (less than a minute|\d+ min) ago\.\)/;
+
+  function backgrounded() {
+    vi.useFakeTimers();
+    vi.setSystemTime(0);
+    const relay = new Relay();
+    const page = connected(relay);
+    relay.report(LINK, report(applyMoves(SOLVED, 'R U')));
+    page.unsubscribe();
+    return { relay, h: page.h };
+  }
+
+  it('read tools work from the last report and say so', () => {
+    const { h } = backgrounded();
+    vi.advanceTimersByTime(5 * 60_000);
+    const text = h.get_state(LINK);
+    expect(text).toMatch(BG);
+    expect(text).toContain('5 min ago');
+    expect(text).toContain(`Facelets (URFDLB): ${applyMoves(SOLVED, 'R U')}`);
+    expect(h.find_pattern(LINK, {})).toMatch(BG);
+    expect(h.verify(LINK, { moves: "U' R'", goal: 'solved' })).toMatch(BG);
+    expect(h.verify(LINK, { moves: "U' R'", goal: 'solved' })).toContain('REACHED');
+  });
+
+  it('queues pushes, collapses superseded ones and flushes them in order on reconnect', async () => {
+    const { relay, h } = backgrounded();
+    expect(h.set_focus(LINK, { pieces: ['FR'] })).toBe(QUEUED_TEXT);
+    expect(h.set_colours(LINK, { colours: { D: '#39e75f' } })).toContain(QUEUED_TEXT);
+    expect(h.set_state(LINK, { scramble: 'R' })).toContain(QUEUED_TEXT);
+    h.publish_pattern(LINK, {
+      pattern: { name: 'Undo', stage: 'corners', goal: 'solved', focus: [], steps: [{ title: 'Back', moves: "R'", explain: 'x' }] },
+    });
+    expect(h.set_colours(LINK, { names: { D: 'green' } })).toContain(QUEUED_TEXT);
+    expect(h.apply_moves(LINK, { moves: 'U' })).toContain(QUEUED_TEXT);
+    expect(h.set_focus(LINK, { pieces: ['DRF'] })).toBe(QUEUED_TEXT);
+    // The optimistic state: get_state already shows what the page will show.
+    expect(h.get_state(LINK)).toContain(`Facelets (URFDLB): ${applyMoves(SOLVED, 'R U')}`);
+
+    // A page connects again over HTTP and gets the queue right after "connected".
+    vi.useRealTimers();
+    const { app } = createApp({ relay });
+    const ac = new AbortController();
+    const res = await app.request(`/relay/${LINK}/events`, { signal: ac.signal });
+    const reader = res.body!.getReader();
+    const dec = new TextDecoder();
+    let text = '';
+    while ((text.match(/^data: /gm) ?? []).length < 4) text += dec.decode((await reader.read()).value);
+    expect(text.indexOf(': connected')).toBeLessThan(text.indexOf('data: '));
+    const msgs = [...text.matchAll(/^data: (.*)$/gm)].map((m) => JSON.parse(m[1]!) as RelayMessage);
+    expect(msgs.map((m) => m.type)).toEqual(['pattern', 'colours', 'state', 'focus']); // superseded ones move to the newest's place
+    expect(msgs[1]).toEqual({ type: 'colours', colours: { D: '#39e75f' }, names: { D: 'green' } });
+    expect(msgs[2]).toEqual({ type: 'state', facelets: applyMoves(SOLVED, 'R U') });
+    expect(msgs[3]).toEqual({ type: 'focus', pieces: ['DRF'] });
+    expect(relay.takeQueued(LINK)).toEqual([]);
+    // Connected again: no background note.
+    expect(h.get_state(LINK)).not.toMatch(BG);
+    await reader.cancel();
+    ac.abort();
+  });
+
+  it('keeps the queue bounded and a preset starts the colours over', () => {
+    const pattern = (i: number) => ({ type: 'pattern', pattern: { id: `ai/${i}` } }) as unknown as RelayMessage;
+    let q: RelayMessage[] = [];
+    for (let i = 0; i < 25; i++) q = enqueue(q, pattern(i), 20);
+    expect(q).toHaveLength(20);
+    expect(q[0]).toEqual(pattern(5));
+    q = enqueue([{ type: 'colours', startFace: 'U' }], { type: 'colours', body: '#111111' }, 20);
+    expect(q).toHaveLength(2); // a start-face turn must stay before later changes
+    q = enqueue(q, { type: 'colours', preset: 'neon' }, 20);
+    expect(q).toEqual([{ type: 'colours', preset: 'neon' }]);
+  });
+
+  it('expires 30 minutes after the last page went away', () => {
+    const { relay, h } = backgrounded();
+    expect(DEFAULT_IDLE_TTL_MS).toBe(30 * 60_000);
+    vi.advanceTimersByTime(29 * 60_000);
+    expect(h.get_state(LINK)).toContain('29 min ago');
+    // Pushing while in the background does not keep the link alive.
+    h.set_focus(LINK, { pieces: [] });
+    vi.advanceTimersByTime(2 * 60_000);
+    expect(() => h.get_state(LINK)).toThrow(/No page is connected for link test-link-1/);
+    expect(() => h.set_focus(LINK, { pieces: [] })).toThrow(/No page is connected/);
+    expect(relay.takeQueued(LINK)).toEqual([]);
   });
 });
 

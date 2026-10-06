@@ -26,7 +26,7 @@ import {
   verifyPattern,
 } from '@shared/patterns';
 import { solveBeginner } from '@shared/solver';
-import type { Relay, RelayMessage, Report } from './relay';
+import type { PushResult, Relay, RelayMessage, Report } from './relay';
 
 export class ToolError extends Error {}
 
@@ -146,15 +146,49 @@ function noPage(link: string, pageUrl?: string): ToolError {
   return new ToolError(`No page is connected for link ${link}.${pair}`);
 }
 
-function requirePage(relay: Relay, link: string, pageUrl?: string): void {
-  if (relay.connectedPages(link) === 0) throw noPage(link, pageUrl);
+/** Text for a push that was queued because the page is in the background. */
+export const QUEUED_TEXT =
+  'Sent. The Cube Coach page is in the background — it will show this as soon as the user switches back to it.';
+
+function ago(ms: number): string {
+  const min = Math.round(ms / 60_000);
+  return min < 1 ? 'less than a minute ago' : `${min} min ago`;
 }
 
-function requireReport(relay: Relay, link: string, pageUrl?: string): Report {
-  requirePage(relay, link, pageUrl);
+export function backgroundNote(ms: number): string {
+  return `(The page is in the background right now; this is the cube as it was ${ago(ms)}.)`;
+}
+
+interface Current {
+  report: Report;
+  /** One line for the AI when no page is connected right now, else ''. */
+  note: string;
+}
+
+/**
+ * The cube to work on: the latest report. A page that is in the background (its connection
+ * dropped, recently) still counts; only a link that never had a page, or expired, is an error.
+ */
+function requireReport(relay: Relay, link: string, pageUrl?: string): Current {
   const r = relay.latest(link);
-  if (!r) throw new ToolError(`The page for link ${link} is open but has not sent its cube yet — try again in a moment.`);
-  return r;
+  const pages = relay.connectedPages(link);
+  if (!r) {
+    if (pages === 0) throw noPage(link, pageUrl);
+    throw new ToolError(`The page for link ${link} is open but has not sent its cube yet — try again in a moment.`);
+  }
+  return { report: r, note: pages === 0 ? backgroundNote(relay.backgroundFor(link)) : '' };
+}
+
+/** A page is open, or was recently (so a message can wait for it). */
+function requirePage(relay: Relay, link: string, pageUrl?: string): void {
+  if (relay.connectedPages(link) === 0 && !relay.latest(link)) throw noPage(link, pageUrl);
+}
+
+const withNote = (note: string, text: string) => (note ? `${note}\n\n${text}` : text);
+
+/** "sent to N open page(s)" or the background text. */
+function delivered(res: PushResult, now: (n: number) => string): string {
+  return res.queued ? QUEUED_TEXT : now(res.pages);
 }
 
 function movesOf(alg: string): string[] {
@@ -244,33 +278,38 @@ function stateText(r: Report, f: Facelets = r.facelets): string {
 
 export function createHandlers(relay: Relay, opts: { pageUrl?: string } = {}) {
   const current = (link: string) => requireReport(relay, link, opts.pageUrl);
+  const fromPage = (link: string) => {
+    const { report, note } = current(link);
+    return { f: report.facelets, note };
+  };
 
   return {
     get_state(link: string, _args: Args<'get_state'> = {}): string {
-      return stateText(current(link));
+      const { report, note } = current(link);
+      return withNote(note, stateText(report));
     },
 
     set_state(link: string, args: Args<'set_state'>): string {
-      const r = current(link);
+      const { report: r } = current(link);
       let f: Facelets;
       if (args.facelets && args.scramble) throw new ToolError('Give either facelets or scramble, not both.');
       if (args.facelets) f = args.facelets;
       else if (args.scramble !== undefined) f = applyMoves(SOLVED, movesOf(args.scramble));
       else throw new ToolError('Give facelets (54 letters) or a scramble (moves from solved).');
       requireValid(f);
-      const n = relay.push(link, { type: 'state', facelets: f });
-      return `The cube on ${n} open page(s) is now set.\n\n${stateText(r, f)}`;
+      const res = relay.push(link, { type: 'state', facelets: f });
+      return `${delivered(res, (n) => `The cube on ${n} open page(s) is now set.`)}\n\n${stateText(r, f)}`;
     },
 
     apply_moves(link: string, args: Args<'apply_moves'>): string {
-      const r = current(link);
+      const { report: r } = current(link);
       const f = applyMoves(r.facelets, movesOf(args.moves));
-      const n = relay.push(link, { type: 'state', facelets: f });
-      return `Applied ${args.moves} on ${n} open page(s).\n\n${stateText(r, f)}`;
+      const res = relay.push(link, { type: 'state', facelets: f });
+      return `${delivered(res, (n) => `Applied ${args.moves} on ${n} open page(s).`)}\n\n${stateText(r, f)}`;
     },
 
     solve_beginner(link: string, args: Args<'solve_beginner'>): string {
-      const f = args.facelets ?? current(link).facelets;
+      const { f, note } = args.facelets ? { f: args.facelets, note: '' } : fromPage(link);
       requireValid(f);
       let stages;
       try {
@@ -279,16 +318,16 @@ export function createHandlers(relay: Relay, opts: { pageUrl?: string } = {}) {
         throw new ToolError(`The beginner solver could not solve this position: ${(e as Error).message}`);
       }
       const total = stages.reduce((n, s) => n + s.steps.reduce((m, st) => m + movesOf(st.moves).length, 0), 0);
-      return [
+      return withNote(note, [
         `Beginner's-method solution${args.upTo ? ` up to ${describeGoal(args.upTo)}` : ''}: ${total} moves in ${stages.length} stage(s).`,
         'Text may contain {start}/{last} = start colour / last-layer colour; replace them with the user\'s colour names.',
         '',
         JSON.stringify(stages, null, 2),
-      ].join('\n');
+      ].join('\n'));
     },
 
     find_pattern(link: string, args: Args<'find_pattern'>): string {
-      const f = current(link).facelets;
+      const { f, note } = fromPage(link);
       const matches: unknown[] = [];
       for (const p of BUILTIN_PATTERNS) {
         if (args.stage && p.stage !== args.stage) continue;
@@ -312,33 +351,33 @@ export function createHandlers(relay: Relay, opts: { pageUrl?: string } = {}) {
         });
       }
       if (matches.length === 0) {
-        return 'No built-in pattern solves a case from this exact position. Use solve_beginner instead.';
+        return withNote(note, 'No built-in pattern solves a case from this exact position. Use solve_beginner instead.');
       }
-      return [
+      return withNote(note, [
         `${matches.length} built-in pattern(s) work from this position (preTurn = turn the top this way first).`,
         'Text may contain {start}/{last} = start colour / last-layer colour.',
         '',
         JSON.stringify(matches, null, 2),
-      ].join('\n');
+      ].join('\n'));
     },
 
     verify(link: string, args: Args<'verify'>): string {
-      const f = args.facelets ?? current(link).facelets;
+      const { f, note } = args.facelets ? { f: args.facelets, note: '' } : fromPage(link);
       requireValid(f);
       const end = applyMoves(f, movesOf(args.moves));
       const reached = goalReached(end, args.goal);
       const { reached: done } = progress(end);
-      return [
+      return withNote(note, [
         `Goal ${describeGoal(args.goal)}: ${reached ? 'REACHED' : 'NOT reached'}.`,
         `After the moves, done so far: ${done ? describeGoal(done) : 'nothing'}.`,
         `Resulting facelets: ${end}`,
         asciiNet(end),
-      ].join('\n');
+      ].join('\n'));
     },
 
     publish_pattern(link: string, args: Args<'publish_pattern'>): string {
       const input = args.pattern;
-      const start = input.setup === undefined && input.start === undefined ? current(link).facelets : input.start;
+      const start = input.setup === undefined && input.start === undefined ? current(link).report.facelets : input.start;
       requirePage(relay, link, opts.pageUrl);
       const pattern: Pattern = {
         ...input,
@@ -353,8 +392,10 @@ export function createHandlers(relay: Relay, opts: { pageUrl?: string } = {}) {
           `Pattern rejected: ${v.message} Use solve_beginner or find_pattern for the moves instead of writing them yourself, then publish again.`,
         );
       }
-      const n = relay.push(link, { type: 'pattern', pattern });
-      return `Pattern "${pattern.name}" verified and sent to ${n} open page(s); it is saved there under AI patterns (id ${pattern.id}).`;
+      const res = relay.push(link, { type: 'pattern', pattern });
+      return res.queued
+        ? `Pattern "${pattern.name}" verified (id ${pattern.id}). ${QUEUED_TEXT}`
+        : `Pattern "${pattern.name}" verified and sent to ${res.pages} open page(s); it is saved there under AI patterns (id ${pattern.id}).`;
     },
 
     set_colours(link: string, args: Args<'set_colours'>): string {
@@ -399,7 +440,7 @@ export function createHandlers(relay: Relay, opts: { pageUrl?: string } = {}) {
       if (Object.keys(names).length) msg.names = names;
       if (args.body) msg.body = normHex(args.body);
       if (args.startFace) msg.startFace = args.startFace;
-      const n = relay.push(link, msg);
+      const res = relay.push(link, msg);
       const parts = [
         args.preset && `preset ${args.preset}`,
         Object.keys(colours).length && `colours ${Object.entries(colours).map(([f, h]) => `${f} ${h}`).join(', ')}`,
@@ -407,16 +448,17 @@ export function createHandlers(relay: Relay, opts: { pageUrl?: string } = {}) {
         args.body && `body ${normHex(args.body)}`,
         args.startFace && `start colour from ${args.startFace}`,
       ].filter(Boolean);
-      return `Colour scheme sent to ${n} open page(s): ${parts.join('; ')}. The page saves it in its colour settings; call get_state to see the result.`;
+      if (res.queued) return `${QUEUED_TEXT} Colour scheme: ${parts.join('; ')}.`;
+      return `Colour scheme sent to ${res.pages} open page(s): ${parts.join('; ')}. The page saves it in its colour settings; call get_state to see the result.`;
     },
 
     set_focus(link: string, args: Args<'set_focus'>): string {
       requirePage(relay, link, opts.pageUrl);
       const pieces = args.pieces as PieceId[];
-      const n = relay.push(link, { type: 'focus', pieces });
-      return pieces.length
-        ? `Skeleton focus set to ${pieces.join(', ')} on ${n} open page(s).`
-        : `Focus cleared on ${n} open page(s).`;
+      const res = relay.push(link, { type: 'focus', pieces });
+      return delivered(res, (n) =>
+        pieces.length ? `Skeleton focus set to ${pieces.join(', ')} on ${n} open page(s).` : `Focus cleared on ${n} open page(s).`,
+      );
     },
   };
 }
