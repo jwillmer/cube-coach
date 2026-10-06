@@ -88,7 +88,7 @@ describe('relay over HTTP', () => {
     expect(res.status).toBe(200);
     const json = (await res.json()) as { result: { tools: { name: string }[] } };
     expect(json.result.tools.map((t) => t.name).sort()).toEqual(
-      ['apply_moves', 'find_pattern', 'get_state', 'publish_pattern', 'set_colours', 'set_cube', 'set_cube_from_photo', 'set_focus', 'set_state', 'solve_beginner', 'teach_solution', 'verify'].sort(),
+      ['apply_moves', 'find_pattern', 'get_state', 'publish_pattern', 'set_colours', 'set_cube', 'set_cube_from_photo', 'set_focus', 'set_state', 'show_moves', 'solve_beginner', 'teach_solution', 'verify'].sort(),
     );
   });
 });
@@ -549,5 +549,30 @@ describe('set_cube_from_photo', () => {
     });
     const json = (await res.json()) as { result: { content: { text: string }[] } };
     expect(json.result.content[0]!.text).toContain(`https://cube.example/#link=${LINK}`);
+  });
+});
+
+describe('show_moves', () => {
+  it('puts the moves on My cube from the page cube, highlighting what they bring home', () => {
+    const { relay, got, h } = connected();
+    const start = applyMoves(SOLVED, "R U R' U'");
+    relay.report(LINK, report(start));
+    const text = h.show_moves(LINK, { title: 'Undo it', moves: "U R U' R'", explain: 'Back home.' });
+    const msg = got.at(-1)!;
+    expect(msg).toMatchObject({ type: 'pattern', on: 'mine' });
+    if (msg.type !== 'pattern') return;
+    expect(msg.pattern.start).toBe(start);
+    expect(msg.pattern.goal).toEqual({ state: SOLVED });
+    expect(msg.pattern.focus.length).toBeGreaterThan(0);
+    expect(text).toContain('step through');
+  });
+
+  it('refuses moves that miss the goal or undo a finished stage', () => {
+    const { relay, got, h } = connected();
+    relay.report(LINK, report(SOLVED));
+    expect(() => h.show_moves(LINK, { title: 'x', moves: 'R', goal: 'solved' })).toThrow(/do not reach/);
+    expect(() => h.show_moves(LINK, { title: 'x', moves: 'R' })).toThrow(/undo the finished/);
+    expect(() => h.show_moves(LINK, { title: 'x', moves: 'R', keepAnyway: true })).not.toThrow();
+    expect(got).toHaveLength(1);
   });
 });

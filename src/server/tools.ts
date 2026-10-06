@@ -7,8 +7,10 @@ import {
   type Facelets,
   type Goal,
   type GoalName,
+  PIECES,
   type PieceId,
   SOLVED,
+  pieceSolved,
   applyMoves,
   goalReached,
   parseMoves,
@@ -154,6 +156,21 @@ export const inputs = {
     body: Hex.optional().describe('Optional: colour of the cube body, e.g. "#111" for a black cube. A neon cube gets a black body by default.'),
     holding: z.string().max(500).optional().describe('Optional free text on how the user holds the cube (ignored; for your own notes).'),
   },
+  show_moves: {
+    title: z.string().min(1).max(80).describe('Short name shown on the page, e.g. "Green–pink–yellow corner into place".'),
+    moves: Moves.optional().describe('The moves, from the cube as the page shows it now. Or give steps instead.'),
+    explain: z.string().max(500).optional().describe('One or two plain sentences: what the moves do (with moves).'),
+    steps: z
+      .array(StepSchema)
+      .max(30)
+      .optional()
+      .describe('Instead of moves: small steps {title, moves, explain} the user can click through one by one.'),
+    goal: GoalSchema.optional().describe(
+      'Optional: what the moves must achieve, e.g. {"pieces": ["DFL"]} or "first-layer". Checked before anything is shown.',
+    ),
+    focus: z.array(PieceIdSchema).optional().describe('Pieces to highlight. Default: the pieces the moves bring home.'),
+    keepAnyway: z.boolean().optional().describe('Show the moves even though they undo a finished stage (only if that is intended).'),
+  },
   set_cube_from_photo: {
     faces: z
       .array(z.array(z.array(z.string().max(40)).max(3)).max(3))
@@ -189,6 +206,18 @@ export const inputs = {
 type Args<K extends keyof typeof inputs> = z.infer<z.ZodObject<(typeof inputs)[K]>>;
 
 // ---------- helpers ----------
+
+/** The pattern stage that teaches reaching a goal. */
+const STAGE_OF_GOAL: Record<GoalName, Stage> = {
+  daisy: 'cross',
+  cross: 'cross',
+  'first-layer': 'corners',
+  'two-layers': 'middle',
+  'll-cross': 'll-cross',
+  'll-edges': 'll-edges',
+  'll-corners-position': 'll-corners-position',
+  solved: 'll-corners-twist',
+};
 
 function noPage(link: string, pageUrl?: string): ToolError {
   const pair = pageUrl
@@ -583,6 +612,60 @@ export function createHandlers(relay: Relay, opts: { pageUrl?: string } = {}) {
       const extra = loose.filled.length ? [`Filled in ${loose.filled.length} unseen sticker(s): ${loose.filled.join('; ')}.`] : [];
       if (!args.bottom) extra.push(`Start colour (bottom) chosen: ${loose.names.D}. If the user builds the first layer from another colour, call again with bottom set to it.`);
       return putCube(link, r, loose.facelets, loose.names, args, extra);
+    },
+
+    show_moves(link: string, args: Args<'show_moves'>): string {
+      const { report: r, note } = current(link);
+      const start = r.facelets;
+      requireValid(start);
+      requirePage(relay, link, opts.pageUrl);
+      const steps =
+        args.steps ??
+        (args.moves !== undefined ? [{ title: args.title, moves: args.moves, explain: args.explain ?? '' }] : undefined);
+      if (!steps?.length) throw new ToolError('Give the moves (or steps) to show.');
+      const end = steps.reduce((f, st) => applyMoves(f, movesOf(st.moves)), start);
+      if (args.goal !== undefined && !goalReached(end, args.goal)) {
+        throw new ToolError(
+          `These moves do not reach ${describeGoal(args.goal)} from the user's cube, so nothing was shown. Take the moves from find_pattern or solve_beginner (or check them with verify), then try again.`,
+        );
+      }
+      const { reached, next } = progress(start);
+      if (reached && !goalReached(end, reached) && !args.keepAnyway) {
+        throw new ToolError(
+          `These moves undo the finished ${describeGoal(reached)} on the user's cube, so nothing was shown. Beginner algorithms bring finished pieces back by the end — check the moves with verify or take them from find_pattern / solve_beginner. If breaking it is intended, call again with keepAnyway.`,
+        );
+      }
+      const focus =
+        args.focus ??
+        (typeof args.goal === 'object' && 'pieces' in args.goal
+          ? args.goal.pieces
+          : PIECES.filter((p) => !pieceSolved(start, p) && pieceSolved(end, p)));
+      const pattern: Pattern = {
+        id: `ai/${Date.now()}`,
+        source: 'ai',
+        stage: STAGE_OF_GOAL[next ?? 'solved'],
+        name: args.title,
+        ...(args.explain && args.steps ? { description: args.explain } : {}),
+        start,
+        goal: args.goal ?? { state: end },
+        focus,
+        steps,
+        createdAt: new Date().toISOString(),
+      };
+      const v = verifyPattern(pattern);
+      if (!v.ok) throw new ToolError(`The moves could not be shown: ${v.message}`);
+      const res = relay.push(link, { type: 'pattern', pattern, on: 'mine' });
+      const count = steps.reduce((n, st) => n + movesOf(st.moves).length, 0);
+      const after = progress(end).reached;
+      return withNote(
+        note,
+        [
+          res.queued
+            ? `"${pattern.name}" checked. ${QUEUED_TEXT}`
+            : `"${pattern.name}" is on My cube on ${res.pages} open page(s): the user can watch it animated and step through it (also saved under Patterns → AI).`,
+          `${steps.length} step(s), ${count} moves.${focus.length ? ` Highlighted: ${focus.join(', ')}.` : ''} After it: ${after ? describeGoal(after) : 'no stage finished yet'}.`,
+        ].join('\n'),
+      );
     },
 
     teach_solution: (link: string, args: Args<'teach_solution'>): string => teachSolution(link, args),

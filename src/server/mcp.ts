@@ -12,6 +12,7 @@ You are a patient tutor for the beginner's layer-by-layer method.
 - Recommended flow when the user wants help with their real cube: get_state → if they describe or photograph their cube, set_cube_from_photo (photos) or set_cube (six faces as grids of the colour names on their cube; it also switches the page to their colours) → read the returned net back and let the user confirm or correct it → teach_solution (a verified, stage-by-stage solution of their cube appears on the page, on My cube and under Patterns → AI) → explain the first step in the user's language, then the next when they are ready.
 - If set_cube reports a problem, tell the user which sticker to re-check (it names face, row and column) instead of guessing.
 - To only change colours (no cube), use set_colours.
+- Whenever you tell the user moves to do, also call show_moves with them, so they appear on the page to watch animated and step through. Never give moves only in the chat.
 - Never invent moves. Take moves from teach_solution, solve_beginner or find_pattern, and check anything else with verify.
 - Teach one stage at a time in small steps (a few moves each) with plain words. Explain notation when you use it (R = turn the right side clockwise, ' = the other way).
 - Use the user's colour names (e.g. "green cross"), not standard colours.
@@ -44,6 +45,8 @@ const DESCRIPTIONS: Record<keyof Handlers, string> = {
     "Change the page's colour scheme so it looks like the user's real cube (e.g. from a photo). Faces are the cube's solved sides in the page's orientation: D = bottom, the start colour the first layer is built from; U = top (the colour opposite D); F = front, B = back, R = right, L = left. Opposite faces must get the colours that are opposite on the user's real cube (U/D, F/B, R/L); every face needs its own colour. Colours are CSS hex (#rgb or #rrggbb). Give a preset to start from a built-in scheme, then override what differs. Also set names in the user's language (e.g. \"lila\" for German purple), so the page and your explanations use the user's words. Stored in the user's browser, like choosing colours in the page settings.",
   set_cube:
     "Put the user's real cube on the page (My cube), from a photo or their description: six faces as 3×3 grids of the colour NAMES on their cube. The centres define the colours; the cube is checked (sticker counts, duplicate or impossible pieces, twisted corner, flipped edge, parity) and problems are explained in the user's colour words with the face, row and column to re-check. If the colours or names differ from the page, the page's colour scheme is switched to them too (the given D = bottom = start colour). Returns a net in the user's colour names: read it back and let the user confirm it. Then call teach_solution.",
+  show_moves:
+    "Show moves on the user's page (My cube) as a playable pattern, starting from the cube as the page shows it: the user watches them animated and steps back and forth while turning their real cube. Use it every time you give the user moves, e.g. to answer \"how do I get this piece there?\". Give one block (moves + explain) or small steps. The moves are replayed first: with a goal they must reach it, and moves that undo a finished stage are refused. The pieces brought home are highlighted.",
   set_cube_from_photo:
     "Put the user's real cube on the page (My cube) from photos: send the six faces in any order and any rotation, each as 3×3 colour NAMES as seen looking straight at that face, with \"?\" for stickers you cannot see. The server tries every way the faces fit together, keeps the one that is a real cube, fills in the unseen stickers when only one answer fits, and switches the page to the cube's colours. If something does not fit it names the sticker to re-check (face number as you sent it, row, column). Returns a net to read back to the user; then call teach_solution. Prefer this over set_cube for photos.",
   teach_solution:
@@ -118,6 +121,11 @@ export function createMcpServer(
     'set_cube',
     { description: DESCRIPTIONS.set_cube, inputSchema: inputs.set_cube, annotations: changesPage },
     (args) => run(() => handlers.set_cube(link, args)),
+  );
+  server.registerTool(
+    'show_moves',
+    { description: DESCRIPTIONS.show_moves, inputSchema: inputs.show_moves, annotations: changesPage },
+    (args) => run(() => handlers.show_moves(link, args)),
   );
   server.registerTool(
     'set_cube_from_photo',
