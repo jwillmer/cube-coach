@@ -1,0 +1,198 @@
+/* In-chat cube. System fonts only: the host iframe has no network. */
+:root {
+  color-scheme: light;
+  --bg: #eef1f8;
+  --stage: #f8f9fd;
+  --surface: #ffffff;
+  --text: #1c2040;
+  --muted: #5c6285;
+  --accent: #3947c8;
+  --accent-text: #ffffff;
+  --accent-soft: #dfe3fb;
+  --border: #d3d8e8;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #151a2c;
+  --stage: #1c2238;
+  --surface: #262d4a;
+  --text: #eceefa;
+  --muted: #a3a9c9;
+  --accent: #8e9bff;
+  --accent-text: #111633;
+  --accent-soft: #2e3666;
+  --border: #353d61;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 14px/1.35 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+.cc {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+.cc-loading {
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+}
+
+.cc-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px 0;
+  min-height: 36px;
+}
+
+.cc-caption {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.cc-stage {
+  position: relative;
+  flex: 1;
+  min-height: 120px;
+  margin: 0 10px;
+  border-radius: 14px;
+  background: var(--stage);
+}
+
+.cc-player {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 10px 10px;
+}
+
+.cc-step-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cc-step-k {
+  flex: none;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.cc-step-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cc-explain {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.cc-full .cc-explain {
+  display: block;
+}
+
+.cc-moves {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.cc-move {
+  flex: none;
+  min-width: 34px;
+  height: 28px;
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: 600 13px ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  cursor: pointer;
+}
+
+.cc-move.cc-done {
+  opacity: 0.45;
+}
+
+.cc-move.cc-now {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.cc-controls {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+
+.cc-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 40px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.cc-icon.cc-primary {
+  width: 56px;
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.cc-icon.cc-small {
+  flex: none;
+  width: 34px;
+  height: 30px;
+  border-radius: 9px;
+}
+
+.cc-icon.cc-on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.cc-icon:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
