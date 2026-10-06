@@ -12,6 +12,7 @@ import Legend from './Legend';
 import ScoreSettings from './ScoreSettings';
 import { SpeedSetting } from './SetupPanel';
 import ShortcutsPanel from './ShortcutsPanel';
+import VersionLine from './VersionLine';
 import { CloseIcon, IconButton } from './ui';
 
 export type SettingsSection = 'colours' | 'legend' | 'keys' | 'mine' | 'connect';
@@ -113,7 +114,7 @@ export default function SettingsSheet({
                 <SpeedSetting />
                 <ScoreSettings />
                 <InstallHint />
-                <p className="text-[13px] text-[var(--muted)]">{t('settings.version', { version: __APP_VERSION__ })}</p>
+                <VersionLine />
               </div>
             )}
             {section === 'legend' && <Legend />}

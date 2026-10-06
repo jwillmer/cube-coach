@@ -239,7 +239,9 @@
     "mine": "Meine Aufnahmen",
     "connect": "KI verbinden",
     "language": "Sprache",
-    "languageHint": "Ändert alle Texte in der App."
+    "languageHint": "Ändert alle Texte in der App.",
+    "reload": "Tippen, um die neueste Version zu laden",
+    "reloading": "Neueste Version wird geladen …"
   },
   "mycube": {
     "title": "Mein Würfel",

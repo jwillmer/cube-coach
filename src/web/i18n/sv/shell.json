@@ -239,7 +239,9 @@
     "mine": "Mina inspelningar",
     "connect": "Koppla in din AI",
     "language": "Språk",
-    "languageHint": "Ändrar alla texter i appen."
+    "languageHint": "Ändrar alla texter i appen.",
+    "reload": "Tryck för att ladda den senaste versionen",
+    "reloading": "Laddar den senaste versionen …"
   },
   "mycube": {
     "title": "Min kub",

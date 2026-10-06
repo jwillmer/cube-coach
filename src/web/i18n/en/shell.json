@@ -239,7 +239,9 @@
     "mine": "My recordings",
     "connect": "Connect your AI",
     "language": "Language",
-    "languageHint": "Changes all texts in the app."
+    "languageHint": "Changes all texts in the app.",
+    "reload": "Tap to load the newest version",
+    "reloading": "Loading the newest version…"
   },
   "mycube": {
     "title": "My cube",
