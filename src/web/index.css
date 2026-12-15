@@ -1,4 +1,9 @@
-@import url('https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=Fredoka:wght@500;600&display=swap');
+/* Fonts come with the page, so opening it sends nothing to a font service. */
+@import '@fontsource/atkinson-hyperlegible-next/latin-400.css';
+@import '@fontsource/atkinson-hyperlegible-next/latin-600.css';
+@import '@fontsource/atkinson-hyperlegible-next/latin-700.css';
+@import '@fontsource/fredoka/latin-500.css';
+@import '@fontsource/fredoka/latin-600.css';
 @import 'tailwindcss';
 
 /* Theme tokens. Calm, cool paper by day, deep ink by night; the user's own cube colours are

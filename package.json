@@ -1,18 +1,27 @@
 {
   "name": "cube-coach",
   "private": true,
-  "version": "0.0.0",
+  "version": "0.2.0",
+  "description": "Learn to solve the Rubik's cube step by step: an interactive 3D cube, guided lessons and an optional connection to your own AI.",
+  "license": "MIT",
+  "author": "Jens Willmer (https://jwillmer.de)",
+  "homepage": "https://jwillmer.github.io/cube-coach/",
+  "repository": { "type": "git", "url": "git+https://github.com/jwillmer/cube-coach.git" },
+  "engines": { "node": ">=22.12" },
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build && npm run build:app",
     "build:app": "vite build --config vite.app.config.ts",
-    "preview": "vite preview --host 0.0.0.0",
+    "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "server": "tsx src/server/index.ts"
+    "server": "tsx src/server/index.ts",
+    "start": "tsx src/server/index.ts --page"
   },
   "dependencies": {
+    "@fontsource/atkinson-hyperlegible-next": "^5.3.1",
+    "@fontsource/fredoka": "^5.3.1",
     "@hono/node-server": "^2.1.3",
     "@modelcontextprotocol/ext-apps": "1.7.5",
     "@modelcontextprotocol/sdk": "^1.32.0",
