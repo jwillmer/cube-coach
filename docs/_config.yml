@@ -1,0 +1,6 @@
+# The docs next to the app on GitHub Pages (built by .github/workflows/pages.yml).
+title: Cube Coach
+description: Learn to solve the Rubik's cube step by step
+theme: jekyll-theme-primer
+url: https://jwillmer.github.io
+baseurl: /cube-coach/docs

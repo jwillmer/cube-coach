@@ -1,4 +1,6 @@
-# Cube Coach — glossary
+# Glossary
+
+The words used in the app, the code and these docs.
 
 - **Audience** — beginners learning to solve the cube, reached via shared links. Everything is explained in plain words; notation is never assumed (legend + hover highlight).
 - **Teaching principle** — teach the method a beginner gets consistent results with (beginner's layer-by-layer method, few algorithms, repeated), never the shortest solution.
@@ -15,11 +17,11 @@
 - **Verified** — a pattern whose setup plus moves was replayed by the engine and reaches its goal; only verified patterns are shown or saved.
 - **Learn mode** — the guided course: the seven stages in order, each with a short intro, its patterns and a try-it-yourself check; progress is kept in the browser.
 - **Try it yourself** — the user performs a stage or step by turning the cube; the engine checks whether the stage goal is reached and can show the next step as a hint.
-- **Your AI** — an AI the user brings and connects through the MCP endpoint (e.g. Claude Desktop/Code). The tool itself has no built-in AI and never pays for one; everything works without AI.
-- **Algorithm set** — the six fixed algorithms the tool teaches (see PLAN.md); solver, patterns and Learn mode use only these.
+- **Your AI** — an AI the user brings and connects through the MCP endpoint (e.g. Claude). The tool itself has no built-in AI and never pays for one; everything works without AI.
+- **Algorithm set** — the six fixed algorithms the tool teaches (see [the method](method.md)); solver, patterns and Learn mode use only these.
 - **Daisy** — the taught way to make the first-layer cross: start-colour edges gathered around the opposite centre, then each brought down with a double turn.
 - **Next level** — optional pattern group beyond the beginner method (e.g. direct cross); never part of Learn mode.
-- **Language** — English only for now; every text the page shows lives in one language file so more languages can be added by translation.
+- **Language** — English (default), German and Swedish. Every text the page shows lives in language files, so another language is a translation, not a code change.
 - **Mode** — the three ways to use the page, each showing only its own controls: **Learn** (guided course), **Patterns** (watch examples), **My cube** (mirror and solve your real cube).
 - **My cube** — the user's own cube state, kept in the browser; only changed by the user (or their AI). Never touched by examples or practice.
 - **Example cube** — the cube patterns and practice play on, separate from My cube. In Patterns the user can switch a pattern onto My cube if it fits.
