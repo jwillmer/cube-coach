@@ -10,6 +10,7 @@
     "unavailable": "Inte tillgängligt på den här webbplatsen"
   },
   "unavailable": "AI-anslutningen finns inte på den här servern. Resten av Cube Coach fungerar som vanligt.",
+  "selfHost": "Så kör du en egen kopia med AI-anslutning (på engelska)",
   "address": {
     "label": "Din AI-adress",
     "help": "Ge adressen till din AI en gång. Den innehåller din länkkod, så du behöver aldrig skriva koden i en chatt."

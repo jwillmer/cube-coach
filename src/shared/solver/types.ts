@@ -1,5 +1,5 @@
 // Contract for the beginner's-method solver. It teaches only the fixed algorithm set
-// (PLAN.md "The algorithm set we teach"); first layer = D face, last layer = U face.
+// (docs/method.md "The six algorithms"); first layer = D face, last layer = U face.
 import type { Facelets, Goal } from '../cube';
 import type { Stage, Step } from '../patterns/schema';
 

@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCube } from '../state/cube';
 import { useSettings } from '../state/settings';
-import { type RelayStatus, isValidLinkCode, useRelayStatus } from './useRelay';
+import { RELAY_ENABLED, type RelayStatus, isValidLinkCode, useRelayStatus } from './useRelay';
 
 const TOOLS = [
   'get_state',
@@ -112,6 +112,25 @@ export default function ConnectAI() {
   const [draft, setDraft] = useState(link);
   useEffect(() => setDraft(link), [link]);
   const draftValid = isValidLinkCode(draft);
+
+  // Hosted without the server: an address or link code would lead nowhere.
+  if (!RELAY_ENABLED) {
+    return (
+      <div className="flex flex-col gap-4 text-[var(--text)]">
+        <h2 className="text-xl font-semibold">{t('title')}</h2>
+        <p>{t('intro')}</p>
+        <p className="rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2">{t('unavailable')}</p>
+        <a
+          href={`${import.meta.env.BASE_URL}docs/self-hosting.html`}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex min-h-11 items-center self-start font-semibold text-[var(--accent)] underline underline-offset-4"
+        >
+          {t('selfHost')}
+        </a>
+      </div>
+    );
+  }
 
   const origin = typeof location !== 'undefined' ? location.origin : '';
   const mcpUrl = `${origin}/mcp?link=${link}`;

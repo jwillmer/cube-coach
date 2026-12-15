@@ -10,6 +10,7 @@
     "unavailable": "Auf dieser Website nicht verfügbar"
   },
   "unavailable": "Die KI-Verbindung ist auf diesem Server nicht verfügbar. Der Rest von Cube Coach funktioniert wie gewohnt.",
+  "selfHost": "So betreibst du deine eigene Kopie mit KI-Verbindung (Englisch)",
   "address": {
     "label": "Deine KI-Adresse",
     "help": "Gib diese Adresse einmal deiner KI. Sie enthält deinen Verbindungscode, du musst den Code also nie in einen Chat tippen."

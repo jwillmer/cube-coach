@@ -10,6 +10,7 @@
     "unavailable": "Unavailable on this site"
   },
   "unavailable": "The AI connection is not available on this host. The rest of Cube Coach works as usual.",
+  "selfHost": "How to run your own copy with the AI connection",
   "address": {
     "label": "Your AI address",
     "help": "Give this address to your AI once. It contains your link code, so you never need to type the code in a chat."

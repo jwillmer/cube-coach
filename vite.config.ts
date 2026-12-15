@@ -17,7 +17,11 @@ function appVersion(): string {
   return `${commit} · ${built} UTC`;
 }
 
+/** Where the page is served: '/' by default, '/cube-coach/' on GitHub Pages (BASE_PATH). */
+const base = process.env.BASE_PATH ?? '/';
+
 export default defineConfig({
+  base,
   define: { __APP_VERSION__: JSON.stringify(appVersion()) },
   plugins: [
     react(),
@@ -29,12 +33,12 @@ export default defineConfig({
       injectRegister: false, // registered from src/web/main.tsx (auto-reload on update)
       includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'icon.svg'],
       manifest: {
-        id: '/',
+        id: base,
         name: 'Cube Coach',
         short_name: 'Cube Coach',
         description: 'A friendly coach that teaches beginners to solve the Rubik\'s cube, step by step.',
-        start_url: '/',
-        scope: '/',
+        start_url: base,
+        scope: base,
         display: 'standalone',
         orientation: 'any',
         theme_color: '#e9edf5',
@@ -50,17 +54,12 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff,woff2,webmanifest}'],
         // The three.js chunk is about 1 MB; precache it too so the cube renders offline.
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
-        navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/relay\//, /^\/mcp/, /^\/healthz/],
+        navigateFallback: `${base}index.html`,
+        // Not the app: the server's routes, and the docs published next to the page.
+        navigateFallbackDenylist: [/^\/relay\//, /^\/mcp/, /^\/healthz/, new RegExp(`^${base}docs/`)],
         cleanupOutdatedCaches: true,
         runtimeCaching: [
           { urlPattern: ({ url }) => /^\/(relay|mcp)/.test(url.pathname), handler: 'NetworkOnly' },
-          // Google Fonts (index.css imports them): keep a copy so the type survives offline.
-          {
-            urlPattern: ({ url }) => url.origin === 'https://fonts.googleapis.com' || url.origin === 'https://fonts.gstatic.com',
-            handler: 'StaleWhileRevalidate',
-            options: { cacheName: 'google-fonts', expiration: { maxEntries: 30, maxAgeSeconds: 60 * 60 * 24 * 365 } },
-          },
         ],
       },
     }),
@@ -96,9 +95,7 @@ export default defineConfig({
     },
   },
   server: {
-    host: '0.0.0.0',
     port: 5173,
-    allowedHosts: true,
     proxy: {
       '/relay': 'http://127.0.0.1:8134',
       '/mcp': 'http://127.0.0.1:8134',

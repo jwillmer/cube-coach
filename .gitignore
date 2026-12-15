@@ -5,3 +5,8 @@ coverage
 test-results
 playwright-report
 *.local
+*.tsbuildinfo
+.impeccable
+.env*
+cube-coach.log
+cube-coach.pid

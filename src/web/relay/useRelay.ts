@@ -12,11 +12,14 @@ import type { SettingsApi } from '../state/types';
 
 export type RelayStatus = 'off' | 'connecting' | 'connected' | 'unavailable';
 
+/** False in a build for static hosting: there is no server to connect to, so don't try. */
+export const RELAY_ENABLED = import.meta.env.VITE_RELAY !== 'off';
+
 export const LINK_CODE_RE = /^[a-z0-9-]{6,32}$/;
 export const isValidLinkCode = (s: string) => LINK_CODE_RE.test(s);
 
 // ---- tiny status store shared by all components ----
-let status: RelayStatus = 'off';
+let status: RelayStatus = RELAY_ENABLED ? 'off' : 'unavailable';
 const listeners = new Set<() => void>();
 function setStatus(s: RelayStatus) {
   if (s === status) return;
@@ -95,6 +98,7 @@ export function useRelay(): { status: RelayStatus } {
 
   // Connection with reconnect + backoff.
   useEffect(() => {
+    if (!RELAY_ENABLED) return;
     if (!isValidLinkCode(link)) {
       setStatus('off');
       return;

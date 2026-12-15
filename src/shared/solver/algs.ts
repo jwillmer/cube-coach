@@ -1,4 +1,4 @@
-// The fixed algorithm set we teach (PLAN.md "The algorithm set we teach"), plus the helper that
+// The fixed algorithm set we teach (docs/method.md "The six algorithms"), plus the helper that
 // re-letters an algorithm for "hold this side in front" without a whole-cube rotation.
 
 export const TRIGGER = "R U R' U'";

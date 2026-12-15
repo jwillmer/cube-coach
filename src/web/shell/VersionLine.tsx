@@ -5,15 +5,18 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 async function forceReload(): Promise<void> {
+  let scope = '';
   try {
     const reg = await navigator.serviceWorker?.getRegistration();
+    scope = reg?.scope ?? '';
     await reg?.update();
     await reg?.unregister();
   } catch {
     // No service worker (or blocked): a plain reload still fetches the newest page.
   }
   try {
-    for (const key of await caches.keys()) await caches.delete(key);
+    // Workbox ends cache names with the app's scope; other apps on this origin keep theirs.
+    for (const key of await caches.keys()) if (scope && key.endsWith(scope)) await caches.delete(key);
   } catch {
     // Cache API unavailable: nothing to clear.
   }

@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # (Re)start the Cube Coach server (page from dist/ + relay + MCP) in the background.
-# PORT defaults to 8133; the log goes to ~/scratch/cube-coach-server.log.
+# For a Linux machine you keep it running on; build first (npm run build). PORT defaults to 8133;
+# log and pid file go to the project folder.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 PORT="${PORT:-8133}"
-LOG="cube-coach-server.log"
-PIDFILE="cube-coach-server.pid"
+LOG="cube-coach.log"
+PIDFILE="cube-coach.pid"
 
 if [[ -f "$PIDFILE" ]] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then
   # The pid is the process group leader (setsid): stop the whole group (npm → tsx → node).
