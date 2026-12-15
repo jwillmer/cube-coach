@@ -4,6 +4,15 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ page.title | default: site.title | escape }} · Cube Coach</title>
+    <!-- The card shown when a link is shared; it needs a full address. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="{{ page.title | default: site.title | escape }} · Cube Coach" />
+    <meta property="og:description" content="{{ site.description | escape }}" />
+    <meta property="og:image" content="https://jwillmer.github.io/cube-coach/docs/media/social-preview.png" />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="640" />
+    <meta property="og:image:alt" content="Cube Coach: learn to solve the cube, next to a scrambled 3D cube" />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="{{ '/../icon.svg' | relative_url }}" type="image/svg+xml">
     <link rel="stylesheet" href="{{ '/assets/css/style.css' | relative_url }}">
   </head>
